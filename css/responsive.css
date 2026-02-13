@@ -1,0 +1,456 @@
+/* 童心陪诊 - 响应式样式 */
+
+/* 桌面设备 (> 1024px) - 多列布局 */
+@media (min-width: 1025px) {
+    #main-content {
+        max-width: 1400px;
+        padding: var(--spacing-xl);
+    }
+    
+    .grid-4 {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    /* 首页桌面样式 - 多列布局 */
+    .quick-links {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .features-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(5, 1fr);
+    }
+    
+    .video-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* 平板设备 (768px - 1024px) - 中等屏幕布局 */
+@media (min-width: 768px) and (max-width: 1024px) {
+    :root {
+        --font-size-base: 16px;
+        --font-size-large: 18px;
+        --font-size-xlarge: 22px;
+        --font-size-xxlarge: 28px;
+    }
+    
+    #main-content {
+        max-width: 1024px;
+        padding: var(--spacing-lg);
+    }
+    
+    .grid-4 {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    /* 首页平板样式 - 中等布局 */
+    .welcome-title {
+        font-size: 2rem;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1.2rem;
+    }
+    
+    .quick-links {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .features-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    
+    .gallery-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    
+    .video-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 手机设备 (< 768px) - 单列布局 */
+@media (max-width: 767px) {
+    :root {
+        --font-size-base: 16px;      /* 保持16px最小字号,符合儿童阅读标准 */
+        --font-size-large: 18px;
+        --font-size-xlarge: 22px;
+        --font-size-xxlarge: 26px;
+        --spacing-lg: 16px;
+        --spacing-xl: 24px;
+    }
+    
+    #main-content {
+        padding: var(--spacing-md);
+    }
+    
+    /* 单列布局 */
+    .grid-4,
+    .grid-3,
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+    
+    /* 导航栏移动端样式 */
+    .navigation {
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+    
+    /* 隐藏桌面端菜单 */
+    .desktop-menu {
+        display: none !important;
+    }
+    
+    /* 显示汉堡菜单按钮 */
+    .hamburger-menu {
+        display: flex;
+        min-width: 44px;    /* 确保最小触摸目标 */
+        min-height: 44px;   /* 确保最小触摸目标 */
+    }
+    
+    /* 显示移动端菜单遮罩层 */
+    .mobile-menu-overlay {
+        display: block;
+    }
+    
+    /* Logo在移动端缩小 */
+    .navigation-logo .logo-text {
+        font-size: 1.2rem;
+    }
+    
+    .navigation-logo .logo-icon {
+        font-size: 1.5rem;
+    }
+    
+    /* 工具栏移动端样式 */
+    .toolbar {
+        flex-direction: column;
+    }
+    
+    .toolbar-section {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    /* 模态框移动端样式 */
+    .modal {
+        max-width: 95%;
+        padding: var(--spacing-lg);
+    }
+    
+    /* 图片查看器移动端样式 */
+    .image-viewer-nav {
+        width: 50px;
+        height: 50px;
+        min-width: 50px;    /* 确保最小触摸目标 */
+        min-height: 50px;   /* 确保最小触摸目标 */
+    }
+    
+    .image-viewer-nav.prev {
+        left: var(--spacing-sm);
+    }
+    
+    .image-viewer-nav.next {
+        right: var(--spacing-sm);
+    }
+    
+    /* 首页移动端样式 - 单列布局 */
+    .welcome-section {
+        padding: var(--spacing-lg) var(--spacing-sm);
+    }
+    
+    .welcome-icon {
+        font-size: 3rem;
+    }
+    
+    .welcome-title {
+        font-size: 1.8rem;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1.1rem;
+    }
+    
+    .welcome-description {
+        font-size: 1rem;
+    }
+    
+    .section-title {
+        font-size: 1.5rem;
+    }
+    
+    .quick-links {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-md);
+    }
+    
+    .quick-link-card {
+        padding: var(--spacing-lg);
+        min-height: 200px;
+        min-width: 100%;    /* 确保卡片宽度足够 */
+    }
+    
+    .card-icon {
+        font-size: 3rem;
+    }
+    
+    .card-title {
+        font-size: 1.3rem;
+    }
+    
+    .features-section {
+        padding: var(--spacing-lg) var(--spacing-sm);
+    }
+    
+    .features-grid {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-md);
+    }
+    
+    .feature-item {
+        padding: var(--spacing-md);
+    }
+    
+    .feature-icon {
+        font-size: 2.5rem;
+    }
+    
+    .feature-title {
+        font-size: 1rem;
+    }
+    
+    .feature-text {
+        font-size: 0.9rem;
+    }
+    
+    .tips-card {
+        flex-direction: column;
+        text-align: center;
+        padding: var(--spacing-lg);
+    }
+    
+    .tips-icon {
+        font-size: 2.5rem;
+    }
+    
+    .tips-title {
+        font-size: 1.1rem;
+    }
+    
+    .tips-text {
+        font-size: 0.95rem;
+    }
+    
+    /* 画册和视频网格 - 单列布局 */
+    .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--spacing-md);
+    }
+    
+    .video-grid {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-md);
+    }
+}
+
+/* 小屏手机 (< 480px) - 优化单列布局 */
+@media (max-width: 480px) {
+    :root {
+        --font-size-base: 16px;      /* 保持16px最小字号 */
+        --font-size-large: 18px;
+        --font-size-xlarge: 20px;
+        --font-size-xxlarge: 24px;
+    }
+    
+    .grid-4,
+    .grid-3,
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+    
+    .navigation-logo .logo-text {
+        font-size: 1rem;
+    }
+    
+    .navigation-logo .logo-icon {
+        font-size: 1.3rem;
+    }
+    
+    /* 移动端菜单占满屏幕 */
+    .mobile-menu {
+        width: 100%;
+        max-width: 100%;
+    }
+    
+    /* 首页小屏样式 */
+    .welcome-icon {
+        font-size: 2.5rem;
+    }
+    
+    .welcome-title {
+        font-size: 1.5rem;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1rem;
+    }
+    
+    .welcome-description {
+        font-size: 0.95rem;
+    }
+    
+    .section-title {
+        font-size: 1.3rem;
+    }
+    
+    .quick-link-card {
+        min-height: 180px;
+    }
+    
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    /* 画册网格保持2列 */
+    .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* 确保所有可交互元素满足最小触摸目标 (44x44像素) */
+@media (hover: none) and (pointer: coarse) {
+    /* 按钮 */
+    button,
+    .btn,
+    .tool-btn,
+    .action-btn,
+    .control-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    
+    /* 导航项 */
+    .navigation-item {
+        min-width: 44px;
+        min-height: 44px;
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+    
+    /* 颜色选择器 */
+    .color-option {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    
+    /* 大小选择器 */
+    .size-option {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    
+    /* 卡片 */
+    .gallery-item,
+    .video-item {
+        min-height: 44px;
+    }
+    
+    /* 链接 */
+    a {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+    
+    /* 图片查看器导航 */
+    .image-viewer-nav,
+    .image-viewer-close {
+        min-width: 50px;
+        min-height: 50px;
+    }
+    
+    /* 录音按钮 */
+    .record-button {
+        min-width: 80px;
+        min-height: 80px;
+    }
+    
+    /* 汉堡菜单 */
+    .hamburger-menu {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    
+    /* 面板关闭按钮 */
+    .panel-close,
+    .mobile-menu-close,
+    .video-modal-close {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+/* 横屏模式优化 */
+@media (max-width: 768px) and (orientation: landscape) {
+    .welcome-section {
+        padding: var(--spacing-md) var(--spacing-sm);
+    }
+    
+    .welcome-icon {
+        font-size: 2rem;
+    }
+    
+    .welcome-title {
+        font-size: 1.5rem;
+    }
+    
+    .canvas-container {
+        max-height: 70vh;
+    }
+    
+    .artwork-image,
+    .image-viewer-image {
+        max-height: 60vh;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    .navigation,
+    .toolbar,
+    .hamburger-menu,
+    .mobile-menu-overlay,
+    button,
+    .btn {
+        display: none !important;
+    }
+    
+    #main-content {
+        max-width: 100%;
+        padding: 0;
+    }
+    
+    .artwork-image,
+    .gallery-image {
+        page-break-inside: avoid;
+    }
+}

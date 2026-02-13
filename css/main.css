@@ -1,0 +1,640 @@
+/* 童心陪诊 - 主要布局样式 */
+
+#app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-secondary) 50%, var(--bg-tertiary) 100%);
+}
+
+#navigation {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-small);
+    border-radius: 0 0 var(--radius-large) var(--radius-large);
+    transition: all var(--transition-normal);
+}
+
+#main-content {
+    flex: 1;
+    padding: var(--spacing-lg);
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    /* 确保内容立即可见,无动画 */
+    opacity: 1 !important;
+    visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+
+/* 加载状态指示器 - 彩虹旋转 */
+.loading {
+    display: inline-block;
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--bg-primary);
+    border-top-color: var(--primary-pink);
+    border-radius: var(--radius-round);
+    animation: spin-rainbow 1.5s linear infinite;
+}
+
+@keyframes spin-rainbow {
+    0% {
+        transform: rotate(0deg);
+        border-top-color: var(--primary-pink);
+    }
+    33% {
+        border-top-color: var(--primary-blue);
+    }
+    66% {
+        border-top-color: var(--primary-yellow);
+    }
+    100% {
+        transform: rotate(360deg);
+        border-top-color: var(--primary-pink);
+    }
+}
+
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-md);
+    min-height: 200px;
+}
+
+.loading-text {
+    color: var(--text-secondary);
+    font-size: var(--font-size-large);
+    font-weight: var(--font-weight-medium);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* 提示消息 - 童趣设计 */
+.toast {
+    position: fixed;
+    bottom: var(--spacing-xl);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-white);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--radius-xlarge);
+    box-shadow: var(--shadow-large);
+    z-index: 2000;
+    animation: slideUpBounce var(--transition-bounce) ease;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+@keyframes slideUpBounce {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(30px);
+    }
+    60% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(-5px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+.toast.success {
+    border: 3px solid var(--primary-green);
+    background: linear-gradient(135deg, #ffffff 0%, var(--primary-green) 100%);
+}
+
+.toast.error {
+    border: 3px solid var(--primary-pink);
+    background: linear-gradient(135deg, #ffffff 0%, var(--primary-pink) 100%);
+}
+
+.toast-icon {
+    font-size: 1.5rem;
+}
+
+/* 模态框 - 童趣弹出效果 */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(93, 78, 109, 0.6);
+    backdrop-filter: blur(5px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1500;
+    animation: fadeIn var(--transition-normal) ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.modal {
+    background: var(--bg-white);
+    border-radius: var(--radius-xlarge);
+    padding: var(--spacing-xl);
+    max-width: 90%;
+    max-height: 90%;
+    overflow: auto;
+    box-shadow: var(--shadow-xl);
+    animation: bounceIn var(--transition-bounce) ease;
+    border: 3px solid var(--primary-pink);
+}
+
+@keyframes bounceIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+    70% {
+        transform: scale(0.9);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* 网格布局 */
+.grid {
+    display: grid;
+    gap: var(--spacing-lg);
+}
+
+.grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+/* 工具类 */
+.text-center {
+    text-align: center;
+}
+
+.mt-sm { margin-top: var(--spacing-sm); }
+.mt-md { margin-top: var(--spacing-md); }
+.mt-lg { margin-top: var(--spacing-lg); }
+
+.mb-sm { margin-bottom: var(--spacing-sm); }
+.mb-md { margin-bottom: var(--spacing-md); }
+.mb-lg { margin-bottom: var(--spacing-lg); }
+
+.hidden {
+    display: none !important;
+}
+
+/* 页面通用样式 */
+.page {
+    /* 禁用动画,防止文字跳动 */
+    animation: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* 首页特殊处理 - 完全禁用所有动画效果 */
+.home-page,
+.home-page * {
+    animation: none !important;
+    transition: none !important;
+}
+
+.page h1 {
+    font-size: 2rem;
+    margin-bottom: var(--spacing-lg);
+    color: var(--text-primary);
+}
+
+.page p {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* 首页样式 */
+.home-page {
+    text-align: center;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* 欢迎区域 - 童趣温馨 */
+.welcome-section {
+    padding: var(--spacing-lg) var(--spacing-md);
+    margin-bottom: var(--spacing-xl);
+    background: var(--gradient-pink-blue);
+    border-radius: var(--radius-xlarge);
+    box-shadow: var(--shadow-medium);
+    /* 防止内容跳动 - 固定高度和禁用动画 */
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    /* 确保内容立即可见 */
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* 禁用欢迎区域所有元素的动画和过渡 */
+.welcome-section,
+.welcome-section *,
+.welcome-icon,
+.welcome-title,
+.welcome-subtitle,
+.welcome-description {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+}
+
+.welcome-icon {
+    font-size: 3.5rem;
+    margin-bottom: var(--spacing-sm);
+    filter: drop-shadow(0 4px 8px rgba(255, 182, 217, 0.3));
+    /* 固定行高,防止跳动 */
+    line-height: 1;
+    display: block;
+    width: 100%;
+    text-align: center;
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+    25% {
+        transform: translateY(-10px) rotate(-5deg);
+    }
+    50% {
+        transform: translateY(-15px) rotate(0deg);
+    }
+    75% {
+        transform: translateY(-10px) rotate(5deg);
+    }
+}
+
+.welcome-title {
+    font-size: 2.2rem;
+    color: white;
+    margin-bottom: var(--spacing-sm);
+    font-weight: var(--font-weight-bold);
+    text-shadow: 2px 2px 4px rgba(93, 78, 109, 0.2);
+    /* 固定行高,防止跳动 */
+    line-height: 1.2;
+    width: 100%;
+    text-align: center;
+}
+
+.welcome-subtitle {
+    font-size: 1.15rem;
+    color: white;
+    margin-bottom: var(--spacing-xs);
+    font-weight: var(--font-weight-medium);
+    text-shadow: 1px 1px 2px rgba(93, 78, 109, 0.2);
+    /* 固定行高,防止跳动 */
+    line-height: 1.5;
+    width: 100%;
+    text-align: center;
+}
+
+.welcome-description {
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.95);
+    max-width: 700px;
+    margin: 0 auto;
+    /* 固定行高,防止跳动 */
+    line-height: 1.7;
+    text-shadow: 1px 1px 2px rgba(93, 78, 109, 0.1);
+    width: 100%;
+    text-align: center;
+}
+
+/* 功能快捷入口区域 - 童趣卡片 */
+.quick-links-section {
+    margin-bottom: var(--spacing-xl);
+}
+
+.section-title {
+    font-size: 2rem;
+    background: var(--gradient-purple-pink);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: var(--spacing-lg);
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+}
+
+.quick-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--spacing-lg);
+    margin-top: var(--spacing-lg);
+}
+
+.quick-link-card {
+    background: var(--bg-white);
+    border-radius: var(--radius-xlarge);
+    padding: var(--spacing-xl);
+    text-decoration: none;
+    color: var(--text-primary);
+    box-shadow: var(--shadow-medium);
+    /* 移除初始过渡,避免页面加载时的动画 */
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-height: 240px;
+    border: 3px solid transparent;
+}
+
+.quick-link-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--gradient-pink-blue);
+    transform: scaleX(0);
+    transition: transform var(--transition-normal);
+    border-radius: var(--radius-xlarge) var(--radius-xlarge) 0 0;
+}
+
+.quick-link-card:hover::before {
+    transform: scaleX(1);
+}
+
+.quick-link-card:hover {
+    transform: translateY(-10px) scale(1.02);
+    box-shadow: var(--shadow-xl);
+    border-color: var(--primary-pink);
+    /* 添加过渡效果,但只在悬停时生效 */
+    transition: all var(--transition-normal);
+}
+
+.card-icon {
+    font-size: 4rem;
+    margin-bottom: var(--spacing-md);
+    /* 移除初始过渡,避免页面加载时的动画 */
+    filter: drop-shadow(0 4px 8px rgba(255, 182, 217, 0.3));
+}
+
+.quick-link-card:hover .card-icon {
+    transform: scale(1.2) rotate(10deg);
+    animation: wiggle 0.5s ease;
+    /* 悬停时才添加过渡 */
+    transition: all var(--transition-bounce);
+}
+
+@keyframes wiggle {
+    0%, 100% {
+        transform: scale(1.2) rotate(10deg);
+    }
+    25% {
+        transform: scale(1.2) rotate(-10deg);
+    }
+    50% {
+        transform: scale(1.2) rotate(10deg);
+    }
+    75% {
+        transform: scale(1.2) rotate(-10deg);
+    }
+}
+
+.card-title {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-sm);
+    background: var(--gradient-pink-blue);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: var(--font-weight-semibold);
+}
+
+.card-description {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    flex: 1;
+}
+
+.card-arrow {
+    font-size: 1.5rem;
+    color: var(--primary-pink);
+    margin-top: var(--spacing-md);
+    /* 移除初始过渡 */
+}
+
+.quick-link-card:hover .card-arrow {
+    transform: translateX(10px);
+    animation: bounce-horizontal 0.6s ease infinite;
+    /* 悬停时才添加过渡 */
+    transition: all var(--transition-bounce);
+}
+
+@keyframes bounce-horizontal {
+    0%, 100% {
+        transform: translateX(10px);
+    }
+    50% {
+        transform: translateX(15px);
+    }
+}
+
+/* 不同卡片的渐变背景 */
+.card-gallery:hover {
+    background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+}
+
+.card-drawing:hover {
+    background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-primary) 100%);
+}
+
+.card-portfolio:hover {
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--primary-blue) 100%);
+}
+
+.card-family:hover {
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--primary-pink) 100%);
+}
+
+/* 特色功能区域 - 童趣卡片 */
+.features-section {
+    margin-bottom: var(--spacing-xl);
+    padding: var(--spacing-xl) var(--spacing-md);
+    background: var(--bg-white);
+    border-radius: var(--radius-xlarge);
+    box-shadow: var(--shadow-small);
+    border: 3px solid var(--primary-blue);
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--spacing-lg);
+    margin-top: var(--spacing-lg);
+}
+
+.feature-item {
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-large);
+    background: var(--gradient-yellow-green);
+    /* 移除初始过渡 */
+    text-align: center;
+    border: 2px solid transparent;
+}
+
+.feature-item:hover {
+    transform: translateY(-6px) scale(1.05);
+    box-shadow: var(--shadow-medium);
+    border-color: var(--primary-pink);
+    /* 悬停时才添加过渡 */
+    transition: all var(--transition-bounce);
+}
+
+.feature-icon {
+    font-size: 3rem;
+    margin-bottom: var(--spacing-sm);
+    /* 禁用动画,避免页面加载时的跳动 */
+    animation: none !important;
+    filter: drop-shadow(0 2px 4px rgba(93, 78, 109, 0.2));
+}
+
+@keyframes bounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.feature-title {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.feature-text {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* 温馨提示区域 - 可爱设计 */
+.tips-section {
+    margin-bottom: var(--spacing-xl);
+}
+
+.tips-card {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-xl);
+    background: var(--gradient-peach-yellow);
+    border-radius: var(--radius-xlarge);
+    box-shadow: var(--shadow-medium);
+    text-align: left;
+    border: 3px solid var(--primary-peach);
+    /* 移除初始过渡 */
+}
+
+.tips-card:hover {
+    transform: scale(1.02);
+    box-shadow: var(--shadow-large);
+    /* 悬停时才添加过渡 */
+    transition: all var(--transition-normal);
+}
+
+.tips-icon {
+    font-size: 3rem;
+    flex-shrink: 0;
+    /* 禁用动画,避免页面加载时的跳动 */
+    animation: none !important;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+.tips-content {
+    flex: 1;
+}
+
+.tips-title {
+    font-size: 1.3rem;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tips-text {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* 返回链接 */
+.back-link {
+    display: inline-block;
+    margin-top: var(--spacing-lg);
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--primary-blue);
+    color: white;
+    text-decoration: none;
+    border-radius: var(--radius-medium);
+    transition: background 0.3s ease;
+}
+
+.back-link:hover {
+    background: var(--primary-pink);
+}
