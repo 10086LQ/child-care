@@ -285,3 +285,5 @@ class StorageService {
 
 // 导出单例实例
 const storageService = new StorageService();
+window.storageService = storageService;
+export { storageService, StorageService };

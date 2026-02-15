@@ -187,3 +187,5 @@ class PrivacyManager {
 
 // 创建全局隐私管理器实例
 const Privacy = new PrivacyManager();
+window.Privacy = Privacy;
+export { Privacy, PrivacyManager };

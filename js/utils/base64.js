@@ -88,3 +88,5 @@ const Base64Encoder = {
         return match ? match[1] : null;
     }
 };
+window.Base64Encoder = Base64Encoder;
+export { Base64Encoder };

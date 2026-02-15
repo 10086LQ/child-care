@@ -350,3 +350,5 @@ class AudioService {
 
 // 创建全局音频服务实例
 const audioService = new AudioService();
+window.audioService = audioService;
+export { audioService, AudioService };

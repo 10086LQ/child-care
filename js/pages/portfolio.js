@@ -339,3 +339,6 @@ class PortfolioPage {
     }
 }
 
+// 导出供其他模块使用
+window.PortfolioPage = PortfolioPage;
+export { PortfolioPage };

@@ -861,3 +861,5 @@ class ToolbarComponent {
         console.log('工具栏组件已销毁');
     }
 }
+window.ToolbarComponent = ToolbarComponent;
+export { ToolbarComponent };

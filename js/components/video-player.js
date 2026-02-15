@@ -102,14 +102,15 @@ class VideoPlayerComponent {
      */
     async toggleFullscreen() {
         console.log('toggleFullscreen被调用');
-        const playerElement = this.container.querySelector('.video-player');
+        // 直接对视频元素全屏,而不是容器
+        const videoElement = this.videoElement;
         
-        if (!playerElement) {
-            console.error('找不到视频播放器元素');
+        if (!videoElement) {
+            console.error('找不到视频元素');
             return;
         }
         
-        console.log('找到播放器元素:', playerElement);
+        console.log('找到视频元素:', videoElement);
 
         try {
             const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
@@ -118,17 +119,17 @@ class VideoPlayerComponent {
             if (!isFullscreen) {
                 // 进入全屏
                 console.log('尝试进入全屏');
-                if (playerElement.requestFullscreen) {
-                    await playerElement.requestFullscreen();
+                if (videoElement.requestFullscreen) {
+                    await videoElement.requestFullscreen();
                     console.log('使用requestFullscreen');
-                } else if (playerElement.webkitRequestFullscreen) {
-                    playerElement.webkitRequestFullscreen();
+                } else if (videoElement.webkitRequestFullscreen) {
+                    videoElement.webkitRequestFullscreen();
                     console.log('使用webkitRequestFullscreen');
-                } else if (playerElement.mozRequestFullScreen) {
-                    playerElement.mozRequestFullScreen();
+                } else if (videoElement.mozRequestFullScreen) {
+                    videoElement.mozRequestFullScreen();
                     console.log('使用mozRequestFullScreen');
-                } else if (playerElement.msRequestFullscreen) {
-                    playerElement.msRequestFullscreen();
+                } else if (videoElement.msRequestFullscreen) {
+                    videoElement.msRequestFullscreen();
                     console.log('使用msRequestFullscreen');
                 } else {
                     console.error('浏览器不支持全屏API');
@@ -191,7 +192,7 @@ class VideoPlayerComponent {
     _createPlayer(videoPath) {
         this.container.innerHTML = `
             <div class="video-player">
-                <video class="video-element" preload="metadata">
+                <video class="video-element" preload="metadata" controlslist="nodownload nofullscreen" disablepictureinpicture>
                     <source src="${videoPath}" type="video/mp4">
                     你的浏览器不支持视频播放。
                 </video>
@@ -459,3 +460,4 @@ class VideoPlayerComponent {
 
 // 将组件暴露到全局
 window.VideoPlayerComponent = VideoPlayerComponent;
+export { VideoPlayerComponent };

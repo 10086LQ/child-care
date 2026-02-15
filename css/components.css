@@ -693,19 +693,25 @@
     width: 100vw !important;
     height: 100vh !important;
     background: #000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .video-player:fullscreen .video-element,
 .video-player:-webkit-full-screen .video-element,
 .video-player:-moz-full-screen .video-element,
 .video-player:-ms-fullscreen .video-element {
-    width: 100% !important;
-    height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    min-width: 100% !important;
-    min-height: 100% !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+    min-width: 100vw !important;
+    min-height: 100vh !important;
     object-fit: cover !important;
+    object-position: center !important;
 }
 
 /* 全屏时控制栏样式调整 */
@@ -4612,4 +4618,565 @@
         justify-content: center;
         min-width: unset;
     }
+}
+
+
+/* 临床支持页面样式 */
+.clinical-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-lg);
+}
+
+.page-header {
+  text-align: center;
+  margin-bottom: var(--spacing-xl);
+}
+
+.page-header h1 {
+  font-size: 2.5rem;
+  background: var(--gradient-pink-blue);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: var(--spacing-sm);
+}
+
+.page-subtitle {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+}
+
+/* 快捷操作区 */
+.quick-actions-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.quick-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  background: var(--gradient-yellow-green);
+  border: 3px solid transparent;
+  border-radius: var(--radius-large);
+  cursor: pointer;
+  transition: all var(--transition-bounce);
+}
+
+.quick-action-btn:hover {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: var(--shadow-large);
+  border-color: var(--primary-pink);
+}
+
+.quick-action-btn .action-icon {
+  font-size: 3rem;
+}
+
+.quick-action-btn .action-text {
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+/* 情绪日历 */
+.emotion-calendar-section {
+  margin-bottom: var(--spacing-xl);
+  padding: var(--spacing-xl);
+  background: var(--bg-white);
+  border-radius: var(--radius-xlarge);
+  box-shadow: var(--shadow-medium);
+  border: 3px solid var(--primary-blue);
+}
+
+.emotion-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--spacing-md);
+  background: var(--bg-primary);
+  border-radius: var(--radius-medium);
+  border: 2px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.calendar-day.has-records {
+  background: var(--gradient-peach-yellow);
+  border-color: var(--primary-peach);
+}
+
+.day-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.day-emotions {
+  display: flex;
+  gap: 4px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.day-emoji {
+  font-size: 1.5rem;
+}
+
+.no-record {
+  color: var(--text-light);
+  font-size: 1.2rem;
+}
+
+.day-date {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: var(--spacing-xs);
+}
+
+/* 情绪档案区 */
+.emotion-profile-section {
+  margin-bottom: var(--spacing-xl);
+}
+
+.section-description {
+  text-align: center;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-lg);
+}
+
+.emotion-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.emotion-card {
+  background: var(--bg-white);
+  border-radius: var(--radius-large);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-small);
+  border: 2px solid var(--bg-primary);
+  transition: all var(--transition-fast);
+  position: relative;
+}
+
+.emotion-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-medium);
+  border-color: var(--primary-pink);
+}
+
+.emotion-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+  position: relative;
+}
+
+.emotion-emoji {
+  font-size: 2.5rem;
+}
+
+.emotion-name {
+  font-size: 1.3rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.delete-emotion-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 28px;
+  height: 28px;
+  background: var(--primary-pink);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  line-height: 1;
+}
+
+.delete-emotion-btn:hover {
+  background: #FF5BA8;
+  transform: rotate(90deg);
+}
+
+.emotion-datetime {
+  display: flex;
+  gap: var(--spacing-sm);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.emotion-intensity {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-sm);
+}
+
+.intensity-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.intensity-bar {
+  font-size: 1rem;
+}
+
+.emotion-note {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* 空状态 */
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xxl);
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 4rem;
+}
+
+.empty-text {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+}
+
+/* 医疗视频区 */
+.medical-videos-section {
+  margin-bottom: var(--spacing-xl);
+}
+
+.medical-videos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.medical-video-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  background: var(--gradient-pink-blue);
+  border-radius: var(--radius-large);
+  cursor: pointer;
+  transition: all var(--transition-bounce);
+  border: 3px solid transparent;
+}
+
+.medical-video-card:hover {
+  transform: translateY(-8px) scale(1.05);
+  box-shadow: var(--shadow-large);
+  border-color: white;
+}
+
+.medical-video-card .video-icon {
+  font-size: 3rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.medical-video-card .video-name {
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-semibold);
+  color: white;
+  text-align: center;
+}
+
+.medical-video-card .video-play-btn {
+  font-size: 0.9rem;
+  color: white;
+  opacity: 0.9;
+}
+
+/* 评估表单区 */
+.assessment-section {
+  margin-bottom: var(--spacing-xl);
+}
+
+.assessment-questionnaire {
+  background: var(--bg-white);
+  border-radius: var(--radius-large);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-small);
+}
+
+.form-question {
+  margin-bottom: var(--spacing-xl);
+}
+
+.question-label {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.question-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.radio-option,
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--bg-primary);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: 2px solid transparent;
+}
+
+.radio-option:hover,
+.checkbox-option:hover {
+  background: var(--bg-secondary);
+  border-color: var(--primary-pink);
+}
+
+.radio-option input,
+.checkbox-option input {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.option-text {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.question-textarea {
+  width: 100%;
+  padding: var(--spacing-md);
+  border: 2px solid var(--bg-primary);
+  border-radius: var(--radius-medium);
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color var(--transition-fast);
+}
+
+.question-textarea:focus {
+  outline: none;
+  border-color: var(--primary-pink);
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  margin-top: var(--spacing-xl);
+}
+
+.btn {
+  padding: var(--spacing-md) var(--spacing-xl);
+  border: none;
+  border-radius: var(--radius-medium);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-primary {
+  background: var(--primary-pink);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #FF5BA8;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-medium);
+}
+
+.btn-secondary {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-secondary);
+}
+
+/* 情绪对话框 */
+.emotion-dialog {
+  max-width: 500px;
+  width: 90%;
+}
+
+.emotion-dialog h3 {
+  text-align: center;
+  color: var(--primary-pink);
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-group {
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-group label {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.emotion-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.emotion-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  background: var(--bg-primary);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  border: 2px solid transparent;
+}
+
+.emotion-option:hover {
+  background: var(--bg-secondary);
+  border-color: var(--primary-pink);
+}
+
+.emotion-option input {
+  display: none;
+}
+
+.emotion-option input:checked + span {
+  font-weight: var(--font-weight-bold);
+}
+
+.emotion-option:has(input:checked) {
+  background: var(--gradient-pink-blue);
+  color: white;
+  border-color: var(--primary-pink);
+}
+
+.emotion-option span {
+  font-size: 1rem;
+}
+
+.intensity-slider {
+  width: 100%;
+  height: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--bg-primary);
+  border-radius: 4px;
+  outline: none;
+  margin-bottom: var(--spacing-sm);
+}
+
+.intensity-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  background: var(--primary-pink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.intensity-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  background: var(--primary-pink);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+.intensity-display {
+  text-align: center;
+  font-size: 1.5rem;
+}
+
+.form-group textarea {
+  width: 100%;
+  padding: var(--spacing-md);
+  border: 2px solid var(--bg-primary);
+  border-radius: var(--radius-medium);
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary-pink);
+}
+
+.dialog-actions {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  margin-top: var(--spacing-lg);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .emotion-calendar {
+    gap: 4px;
+  }
+  
+  .calendar-day {
+    padding: var(--spacing-sm);
+  }
+  
+  .day-emoji {
+    font-size: 1.2rem;
+  }
+  
+  .emotion-options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .quick-actions-section {
+    grid-template-columns: 1fr;
+  }
 }

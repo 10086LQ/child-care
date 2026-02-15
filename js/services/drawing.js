@@ -707,3 +707,5 @@ class DrawingService {
         this.saveState();
     }
 }
+window.DrawingService = DrawingService;
+export { DrawingService };

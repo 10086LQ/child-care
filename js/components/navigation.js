@@ -242,3 +242,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const navigation = new Navigation();
     navigation.init();
 });
+
+// 导出供其他模块使用
+export { Navigation };

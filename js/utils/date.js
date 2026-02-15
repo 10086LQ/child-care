@@ -99,3 +99,5 @@ const DateFormatter = {
         return Date.now();
     }
 };
+window.DateFormatter = DateFormatter;
+export { DateFormatter };

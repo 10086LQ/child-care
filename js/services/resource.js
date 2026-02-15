@@ -333,3 +333,5 @@ class ResourceLoader {
 
 // 创建全局资源加载器实例
 const resourceLoader = new ResourceLoader();
+window.resourceLoader = resourceLoader;
+export { resourceLoader, ResourceLoader };

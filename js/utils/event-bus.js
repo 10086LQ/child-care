@@ -102,3 +102,7 @@ class EventBusClass {
 
 // 创建全局事件总线实例
 const EventBus = new EventBusClass();
+
+// 导出供其他模块使用
+window.EventBus = EventBus;
+export { EventBus, EventBusClass };

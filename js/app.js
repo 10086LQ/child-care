@@ -2,6 +2,37 @@
  * 童心陪诊应用初始化
  */
 
+// 导入所有依赖模块
+import './utils/event-bus.js';
+import './utils/base64.js';
+import './utils/date.js';
+import './utils/compatibility.js';
+import './utils/privacy.js';
+import './utils/performance.js';
+
+import './services/storage.js';
+import './services/drawing.js';
+import './services/audio.js';
+import './services/resource.js';
+import './services/data-manager.js';
+
+import './components/notification.js';
+import './components/navigation.js';
+import './components/image-viewer.js';
+import './components/video-player.js';
+import './components/canvas.js';
+import './components/toolbar.js';
+import './components/audio-recorder.js';
+
+import './pages/home.js';
+import './pages/gallery.js';
+import './pages/drawing-board.js';
+import './pages/portfolio.js';
+import './pages/clinical.js';
+import './pages/family.js';
+
+import './router.js';
+
 // 检查浏览器兼容性
 function checkBrowserCompatibility() {
     // 使用兼容性检查器

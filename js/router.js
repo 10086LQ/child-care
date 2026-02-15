@@ -202,3 +202,7 @@ class Router {
 
 // 创建全局路由器实例
 const router = new Router();
+
+// 导出供其他模块使用
+window.router = router;
+export { router };

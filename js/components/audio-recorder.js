@@ -760,3 +760,5 @@ class AudioRecorderComponent {
         console.log('录音器组件已销毁');
     }
 }
+window.AudioRecorderComponent = AudioRecorderComponent;
+export { AudioRecorderComponent };

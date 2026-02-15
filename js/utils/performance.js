@@ -281,3 +281,5 @@ class PerformanceUtils {
         return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
     }
 }
+window.PerformanceUtils = PerformanceUtils;
+export { PerformanceUtils };

@@ -295,3 +295,5 @@ class NotificationComponent {
 
 // 创建全局通知实例
 const Notification = new NotificationComponent();
+window.Notification = Notification;
+export { Notification, NotificationComponent };

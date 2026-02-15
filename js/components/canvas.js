@@ -296,3 +296,5 @@ class CanvasComponent {
         console.log('画布组件已销毁');
     }
 }
+window.CanvasComponent = CanvasComponent;
+export { CanvasComponent };

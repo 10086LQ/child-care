@@ -325,7 +325,6 @@ class FamilyPage {
   }
 }
 
-// 导出页面类
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = FamilyPage;
-}
+// 导出供其他模块使用
+window.FamilyPage = FamilyPage;
+export { FamilyPage };

@@ -319,3 +319,7 @@ class DrawingBoardPage {
         console.log('绘画板页面已销毁');
     }
 }
+
+// 导出供其他模块使用
+window.DrawingBoardPage = DrawingBoardPage;
+export { DrawingBoardPage };

@@ -271,3 +271,7 @@ class CompatibilityChecker {
 
 // 创建全局兼容性检查器实例
 const CompatibilityCheck = new CompatibilityChecker();
+
+// 导出供其他模块使用
+window.CompatibilityCheck = CompatibilityCheck;
+export { CompatibilityCheck };

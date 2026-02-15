@@ -243,3 +243,4 @@ class ImageViewerComponent {
 
 // 将组件暴露到全局
 window.ImageViewerComponent = ImageViewerComponent;
+export { ImageViewerComponent };

@@ -255,6 +255,119 @@
     margin: 0 auto;
 }
 
+/* 今日心情区域 */
+.mood-section {
+    margin-bottom: var(--spacing-xl);
+    padding: var(--spacing-xl) var(--spacing-md);
+    background: var(--bg-white);
+    border-radius: var(--radius-xlarge);
+    box-shadow: var(--shadow-medium);
+    border: 3px solid var(--primary-yellow);
+}
+
+.mood-subtitle {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    margin-bottom: var(--spacing-lg);
+}
+
+.mood-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+}
+
+.mood-item {
+    background: var(--gradient-yellow-green);
+    border: 3px solid transparent;
+    border-radius: var(--radius-large);
+    padding: var(--spacing-lg);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+    transition: all var(--transition-bounce);
+}
+
+.mood-item:hover {
+    transform: translateY(-8px) scale(1.05);
+    box-shadow: var(--shadow-large);
+    border-color: var(--primary-pink);
+}
+
+.mood-item.selected {
+    background: var(--gradient-pink-blue);
+    border-color: var(--primary-pink);
+    box-shadow: var(--shadow-large);
+    transform: scale(1.1);
+}
+
+.mood-emoji {
+    font-size: 3rem;
+    filter: drop-shadow(0 2px 4px rgba(93, 78, 109, 0.2));
+}
+
+.mood-item:hover .mood-emoji {
+    animation: bounce 0.6s ease infinite;
+}
+
+.mood-label {
+    font-size: 1rem;
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+}
+
+.mood-history {
+    min-height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.mood-today {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: var(--gradient-peach-yellow);
+    border-radius: var(--radius-large);
+    border: 2px solid var(--primary-peach);
+}
+
+.mood-today-emoji {
+    font-size: 2.5rem;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.mood-today-text {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.mood-today-text strong {
+    color: var(--primary-pink);
+    font-weight: var(--font-weight-bold);
+}
+
+.mood-prompt {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    color: var(--text-secondary);
+}
+
+.mood-prompt-icon {
+    font-size: 1.5rem;
+    animation: bounce 1s ease-in-out infinite;
+}
+
+.mood-prompt-text {
+    font-size: 1rem;
+}
+
 /* 欢迎区域 - 童趣温馨 */
 .welcome-section {
     padding: var(--spacing-lg) var(--spacing-md);

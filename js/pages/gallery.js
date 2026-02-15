@@ -389,3 +389,7 @@ class GalleryPage {
         console.log('画册导读页面已销毁');
     }
 }
+
+// 导出供其他模块使用
+window.GalleryPage = GalleryPage;
+export { GalleryPage };
