@@ -1,8 +1,86 @@
-// 家庭延伸页面 - 仅UI展示
+// 家庭延伸页面 - 完整功能实现
 class FamilyPage {
   constructor(container, params = {}) {
     this.container = container;
     this.params = params;
+    this.completedTasks = this.loadCompletedTasks();
+    this.messages = this.loadMessages();
+  }
+
+  // 加载已完成的任务
+  loadCompletedTasks() {
+    try {
+      const saved = localStorage.getItem('family_completed_tasks');
+      return saved ? JSON.parse(saved) : [];
+    } catch (error) {
+      console.error('加载任务数据失败:', error);
+      return [];
+    }
+  }
+
+  // 保存已完成的任务
+  saveCompletedTasks() {
+    try {
+      localStorage.setItem('family_completed_tasks', JSON.stringify(this.completedTasks));
+    } catch (error) {
+      console.error('保存任务数据失败:', error);
+    }
+  }
+
+  // 加载消息
+  loadMessages() {
+    try {
+      const saved = localStorage.getItem('family_messages');
+      return saved ? JSON.parse(saved) : this.getDefaultMessages();
+    } catch (error) {
+      console.error('加载消息失败:', error);
+      return this.getDefaultMessages();
+    }
+  }
+
+  // 保存消息
+  saveMessages() {
+    try {
+      localStorage.setItem('family_messages', JSON.stringify(this.messages));
+    } catch (error) {
+      console.error('保存消息失败:', error);
+    }
+  }
+
+  // 获取默认消息
+  getDefaultMessages() {
+    return [
+      {
+        id: 1,
+        from: '李医生',
+        subject: '关于孩子的情绪变化',
+        preview: '您好,根据您的描述,孩子最近的情绪波动是正常的...',
+        content: '您好,根据您的描述,孩子最近的情绪波动是正常的。在医疗环境中,儿童出现焦虑、恐惧等情绪是很常见的反应。建议您:\n\n1. 保持耐心和理解,给予孩子足够的安全感\n2. 通过绘画、游戏等方式帮助孩子表达情绪\n3. 建立规律的作息,保持日常活动的稳定性\n4. 如有需要,可以预约心理咨询\n\n祝孩子早日康复!',
+        date: '2024-02-10 14:30',
+        unread: true,
+        avatar: '👨‍⚕️'
+      },
+      {
+        id: 2,
+        from: '王护士',
+        subject: '明天的检查安排',
+        preview: '明天上午9点需要做常规检查,请提前做好准备...',
+        content: '明天上午9点需要做常规检查,请提前做好准备:\n\n1. 早上空腹,不要进食\n2. 穿着宽松舒适的衣服\n3. 提前15分钟到达\n4. 带上孩子喜欢的玩具或绘本\n\n如有任何问题,请随时联系我们。',
+        date: '2024-02-09 16:45',
+        unread: false,
+        avatar: '👩‍⚕️'
+      },
+      {
+        id: 3,
+        from: '心理咨询师',
+        subject: '绘画作品分析反馈',
+        preview: '孩子的画作显示出积极的情绪变化,这是很好的信号...',
+        content: '孩子的画作显示出积极的情绪变化,这是很好的信号!\n\n从最近的作品中可以看到:\n- 色彩运用更加丰富明亮\n- 画面构图更加完整\n- 出现了更多积极的元素(太阳、花朵、笑脸等)\n\n这说明艺术疗法对孩子产生了积极影响。建议继续保持每天的创作习惯,让孩子通过艺术自由表达内心感受。',
+        date: '2024-02-08 10:20',
+        unread: false,
+        avatar: '👨‍🏫'
+      }
+    ];
   }
 
   // 渲染页面
@@ -10,16 +88,19 @@ class FamilyPage {
     this.container.innerHTML = `
       <div class="family-page">
         <div class="page-header">
-          <h1>家庭延伸</h1>
-          <span class="coming-soon-badge">即将推出 🚀</span>
+          <h1>👨‍👩‍👧 家庭延伸</h1>
+          <p class="page-subtitle">在家中继续情绪疗愈之旅</p>
         </div>
 
         <!-- 家庭疗愈任务部分 -->
         <section class="healing-tasks-section">
           <h2>家庭疗愈任务</h2>
           <p class="section-description">每天完成一个小任务,帮助孩子在家中继续情绪疗愈</p>
+          <div class="tasks-progress">
+            <span class="progress-text">已完成: ${this.completedTasks.length} 个任务</span>
+          </div>
           
-          <div class="tasks-list">
+          <div class="tasks-list" id="tasks-list">
             ${this.renderHealingTasks()}
           </div>
         </section>
@@ -54,11 +135,62 @@ class FamilyPage {
         </section>
       </div>
     `;
+
+    // 绑定事件
+    this.bindEvents();
+  }
+
+  // 绑定事件
+  bindEvents() {
+    // 任务按钮点击事件
+    const taskButtons = this.container.querySelectorAll('.task-action-btn');
+    taskButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const taskId = parseInt(e.target.dataset.taskId);
+        this.handleTaskAction(taskId);
+      });
+    });
+
+    // 文章阅读按钮
+    const articleButtons = this.container.querySelectorAll('.article-read-btn');
+    articleButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const articleId = parseInt(e.target.dataset.articleId);
+        this.showArticleModal(articleId);
+      });
+    });
+
+    // 视频播放按钮
+    const videoButtons = this.container.querySelectorAll('.video-play-btn');
+    videoButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const videoId = parseInt(e.target.dataset.videoId);
+        this.showVideoModal(videoId);
+      });
+    });
+
+    // 消息发送表单
+    const messageForm = this.container.querySelector('.message-form');
+    if (messageForm) {
+      messageForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.handleSendMessage();
+      });
+    }
+
+    // 消息项点击
+    const messageItems = this.container.querySelectorAll('.message-item');
+    messageItems.forEach(item => {
+      item.addEventListener('click', (e) => {
+        const messageId = parseInt(e.currentTarget.dataset.messageId);
+        this.showMessageModal(messageId);
+      });
+    });
   }
 
   // 渲染疗愈任务
   renderHealingTasks() {
-    const mockTasks = [
+    const tasks = [
       {
         id: 1,
         title: '画一幅"我的家"',
@@ -84,7 +216,7 @@ class FamilyPage {
         difficulty: '中等',
         duration: '30分钟',
         icon: '💌',
-        status: 'locked'
+        status: this.completedTasks.length >= 2 ? 'available' : 'locked'
       },
       {
         id: 4,
@@ -106,40 +238,110 @@ class FamilyPage {
       }
     ];
 
-    return mockTasks.map(task => `
-      <div class="task-card ${task.status}">
-        <div class="task-icon">${task.icon}</div>
-        <div class="task-content">
-          <h3 class="task-title">${task.title}</h3>
-          <p class="task-description">${task.description}</p>
-          <div class="task-meta">
-            <span class="task-difficulty">
-              <span class="meta-icon">📊</span>
-              ${task.difficulty}
-            </span>
-            <span class="task-duration">
-              <span class="meta-icon">⏱️</span>
-              ${task.duration}
-            </span>
+    return tasks.map(task => {
+      const isCompleted = this.completedTasks.includes(task.id);
+      const isLocked = task.status === 'locked';
+      
+      return `
+        <div class="task-card ${isCompleted ? 'completed' : ''} ${isLocked ? 'locked' : ''}">
+          <div class="task-icon">${task.icon}</div>
+          <div class="task-content">
+            <h3 class="task-title">${task.title}</h3>
+            <p class="task-description">${task.description}</p>
+            <div class="task-meta">
+              <span class="task-difficulty">
+                <span class="meta-icon">📊</span>
+                ${task.difficulty}
+              </span>
+              <span class="task-duration">
+                <span class="meta-icon">⏱️</span>
+                ${task.duration}
+              </span>
+            </div>
           </div>
+          <button 
+            class="task-action-btn" 
+            data-task-id="${task.id}"
+            ${isLocked ? 'disabled' : ''}
+          >
+            ${isLocked ? '🔒 未解锁' : isCompleted ? '✅ 已完成' : '开始任务'}
+          </button>
         </div>
-        <button class="task-action-btn" disabled>
-          ${task.status === 'locked' ? '🔒 未解锁' : '开始任务'}
-        </button>
-      </div>
-    `).join('');
+      `;
+    }).join('');
+  }
+
+  // 处理任务操作
+  handleTaskAction(taskId) {
+    if (this.completedTasks.includes(taskId)) {
+      // 已完成的任务,取消完成
+      this.completedTasks = this.completedTasks.filter(id => id !== taskId);
+      this.showNotification('任务已标记为未完成', 'info');
+    } else {
+      // 未完成的任务,标记为完成
+      this.completedTasks.push(taskId);
+      this.showNotification('恭喜完成任务! 🎉', 'success');
+    }
+    
+    this.saveCompletedTasks();
+    this.render(); // 重新渲染页面
   }
 
   // 渲染文章列表
   renderArticles() {
-    const mockArticles = [
+    const articles = [
       {
         id: 1,
         title: '如何帮助孩子克服就医恐惧',
         author: '儿童心理专家 李医生',
         date: '2024-02-10',
         cover: '📚',
-        excerpt: '了解孩子恐惧的根源,用正确的方法引导和安抚...'
+        excerpt: '了解孩子恐惧的根源,用正确的方法引导和安抚...',
+        content: `
+          <h3>如何帮助孩子克服就医恐惧</h3>
+          <p class="article-meta">作者: 儿童心理专家 李医生 | 发布时间: 2024-02-10</p>
+          
+          <h4>一、理解孩子的恐惧</h4>
+          <p>儿童对医疗环境的恐惧是正常的心理反应。主要原因包括:</p>
+          <ul>
+            <li>陌生的环境和设备</li>
+            <li>对疼痛的担忧</li>
+            <li>与父母分离的焦虑</li>
+            <li>失去控制感</li>
+          </ul>
+
+          <h4>二、有效的应对策略</h4>
+          <p><strong>1. 提前准备</strong></p>
+          <ul>
+            <li>用简单的语言解释即将发生的事情</li>
+            <li>通过绘本、视频等方式让孩子熟悉医疗场景</li>
+            <li>进行角色扮演游戏,让孩子当"小医生"</li>
+          </ul>
+
+          <p><strong>2. 情绪支持</strong></p>
+          <ul>
+            <li>认可孩子的感受,不要否定或忽视</li>
+            <li>保持冷静,给予安全感</li>
+            <li>允许孩子带上喜欢的玩具或物品</li>
+          </ul>
+
+          <p><strong>3. 积极强化</strong></p>
+          <ul>
+            <li>表扬孩子的勇敢行为</li>
+            <li>就医后给予适当的奖励</li>
+            <li>分享积极的就医经历</li>
+          </ul>
+
+          <h4>三、艺术疗法的应用</h4>
+          <p>绘画和手工活动可以帮助孩子:</p>
+          <ul>
+            <li>表达内心的恐惧和焦虑</li>
+            <li>建立对医疗过程的掌控感</li>
+            <li>转移注意力,减轻紧张情绪</li>
+          </ul>
+
+          <p class="article-conclusion">记住,每个孩子都是独特的,需要根据孩子的年龄和性格特点选择合适的方法。如果孩子的恐惧持续严重,建议寻求专业心理咨询师的帮助。</p>
+        `
       },
       {
         id: 2,
@@ -147,7 +349,46 @@ class FamilyPage {
         author: '艺术治疗师 王老师',
         date: '2024-02-08',
         cover: '🎨',
-        excerpt: '通过绘画、手工等艺术活动,帮助孩子表达情绪...'
+        excerpt: '通过绘画、手工等艺术活动,帮助孩子表达情绪...',
+        content: `
+          <h3>艺术疗法在儿童情绪管理中的应用</h3>
+          <p class="article-meta">作者: 艺术治疗师 王老师 | 发布时间: 2024-02-08</p>
+          
+          <h4>什么是艺术疗法?</h4>
+          <p>艺术疗法是一种通过创作艺术作品来表达情感、探索内心世界的心理治疗方法。对于儿童来说,艺术创作是一种自然而有效的情绪表达方式。</p>
+
+          <h4>艺术疗法的优势</h4>
+          <ul>
+            <li><strong>非语言表达:</strong> 适合语言表达能力有限的儿童</li>
+            <li><strong>安全的宣泄:</strong> 提供安全的情绪释放渠道</li>
+            <li><strong>增强自信:</strong> 完成作品带来成就感</li>
+            <li><strong>促进沟通:</strong> 作品成为与他人交流的桥梁</li>
+          </ul>
+
+          <h4>常用的艺术疗法技巧</h4>
+          <p><strong>1. 自由绘画</strong></p>
+          <p>让孩子随意画出心中所想,不加任何限制和评判。</p>
+
+          <p><strong>2. 情绪色彩</strong></p>
+          <p>用不同颜色代表不同情绪,帮助孩子识别和表达感受。</p>
+
+          <p><strong>3. 故事创作</strong></p>
+          <p>通过画面讲述故事,表达内心的想法和经历。</p>
+
+          <p><strong>4. 拼贴艺术</strong></p>
+          <p>使用各种材料进行拼贴,培养创造力和专注力。</p>
+
+          <h4>家长如何支持</h4>
+          <ul>
+            <li>提供丰富的艺术材料</li>
+            <li>创造安静舒适的创作环境</li>
+            <li>不要过度解读或评判作品</li>
+            <li>鼓励孩子分享创作过程和感受</li>
+            <li>保存孩子的作品,建立成长档案</li>
+          </ul>
+
+          <p class="article-conclusion">艺术疗法不需要专业的绘画技巧,重要的是创作过程本身。让我们用艺术的力量,帮助孩子建立健康的情绪管理能力!</p>
+        `
       },
       {
         id: 3,
@@ -155,13 +396,73 @@ class FamilyPage {
         author: '护理专家 张护士',
         date: '2024-02-05',
         cover: '❤️',
-        excerpt: '给家长的实用建议,让孩子在医院也能感到安心...'
+        excerpt: '给家长的实用建议,让孩子在医院也能感到安心...',
+        content: `
+          <h3>住院期间如何陪伴孩子</h3>
+          <p class="article-meta">作者: 护理专家 张护士 | 发布时间: 2024-02-05</p>
+          
+          <h4>建立安全感</h4>
+          <p><strong>1. 保持陪伴</strong></p>
+          <ul>
+            <li>尽可能多地陪在孩子身边</li>
+            <li>如需离开,提前告知并说明返回时间</li>
+            <li>保持承诺,建立信任</li>
+          </ul>
+
+          <p><strong>2. 维持日常习惯</strong></p>
+          <ul>
+            <li>保持规律的作息时间</li>
+            <li>继续睡前故事等日常仪式</li>
+            <li>带上孩子熟悉的物品</li>
+          </ul>
+
+          <h4>情绪支持技巧</h4>
+          <p><strong>1. 倾听和理解</strong></p>
+          <ul>
+            <li>认真倾听孩子的感受</li>
+            <li>用简单的语言确认情绪</li>
+            <li>避免说"不要哭"等否定性话语</li>
+          </ul>
+
+          <p><strong>2. 提供选择</strong></p>
+          <ul>
+            <li>在可能的范围内给予选择权</li>
+            <li>例如:选择打针的手臂、选择餐食等</li>
+            <li>增强孩子的控制感</li>
+          </ul>
+
+          <h4>丰富住院生活</h4>
+          <p><strong>1. 娱乐活动</strong></p>
+          <ul>
+            <li>准备绘本、玩具、平板电脑等</li>
+            <li>进行简单的手工活动</li>
+            <li>观看适合的动画片或视频</li>
+          </ul>
+
+          <p><strong>2. 社交互动</strong></p>
+          <ul>
+            <li>与病房其他小朋友交流</li>
+            <li>通过视频与家人朋友联系</li>
+            <li>参与医院组织的活动</li>
+          </ul>
+
+          <h4>照顾好自己</h4>
+          <p>家长也需要关注自己的身心健康:</p>
+          <ul>
+            <li>保证充足的休息</li>
+            <li>寻求家人朋友的支持</li>
+            <li>必要时寻求专业心理咨询</li>
+            <li>保持积极乐观的态度</li>
+          </ul>
+
+          <p class="article-conclusion">记住,您的情绪状态会直接影响孩子。保持冷静和乐观,是给孩子最好的支持!</p>
+        `
       }
     ];
 
     return `
       <div class="articles-list">
-        ${mockArticles.map(article => `
+        ${articles.map(article => `
           <div class="article-card">
             <div class="article-cover">${article.cover}</div>
             <div class="article-info">
@@ -171,7 +472,7 @@ class FamilyPage {
                 <span class="article-author">${article.author}</span>
                 <span class="article-date">${article.date}</span>
               </div>
-              <button class="article-read-btn" disabled>阅读全文</button>
+              <button class="article-read-btn" data-article-id="${article.id}">阅读全文</button>
             </div>
           </div>
         `).join('')}
@@ -179,49 +480,272 @@ class FamilyPage {
     `;
   }
 
+  // 显示文章模态框
+  showArticleModal(articleId) {
+    const articles = [
+      {
+        id: 1,
+        title: '如何帮助孩子克服就医恐惧',
+        author: '儿童心理专家 李医生',
+        date: '2024-02-10',
+        cover: '📚',
+        excerpt: '了解孩子恐惧的根源,用正确的方法引导和安抚...',
+        content: `
+          <h3>如何帮助孩子克服就医恐惧</h3>
+          <p class="article-meta">作者: 儿童心理专家 李医生 | 发布时间: 2024-02-10</p>
+          
+          <h4>一、理解孩子的恐惧</h4>
+          <p>儿童对医疗环境的恐惧是正常的心理反应。主要原因包括:</p>
+          <ul>
+            <li>陌生的环境和设备</li>
+            <li>对疼痛的担忧</li>
+            <li>与父母分离的焦虑</li>
+            <li>失去控制感</li>
+          </ul>
+
+          <h4>二、有效的应对策略</h4>
+          <p><strong>1. 提前准备</strong></p>
+          <ul>
+            <li>用简单的语言解释即将发生的事情</li>
+            <li>通过绘本、视频等方式让孩子熟悉医疗场景</li>
+            <li>进行角色扮演游戏,让孩子当"小医生"</li>
+          </ul>
+
+          <p><strong>2. 情绪支持</strong></p>
+          <ul>
+            <li>认可孩子的感受,不要否定或忽视</li>
+            <li>保持冷静,给予安全感</li>
+            <li>允许孩子带上喜欢的玩具或物品</li>
+          </ul>
+
+          <p><strong>3. 积极强化</strong></p>
+          <ul>
+            <li>表扬孩子的勇敢行为</li>
+            <li>就医后给予适当的奖励</li>
+            <li>分享积极的就医经历</li>
+          </ul>
+
+          <h4>三、艺术疗法的应用</h4>
+          <p>绘画和手工活动可以帮助孩子:</p>
+          <ul>
+            <li>表达内心的恐惧和焦虑</li>
+            <li>建立对医疗过程的掌控感</li>
+            <li>转移注意力,减轻紧张情绪</li>
+          </ul>
+
+          <p class="article-conclusion">记住,每个孩子都是独特的,需要根据孩子的年龄和性格特点选择合适的方法。如果孩子的恐惧持续严重,建议寻求专业心理咨询师的帮助。</p>
+        `
+      },
+      {
+        id: 2,
+        title: '艺术疗法在儿童情绪管理中的应用',
+        author: '艺术治疗师 王老师',
+        date: '2024-02-08',
+        cover: '🎨',
+        excerpt: '通过绘画、手工等艺术活动,帮助孩子表达情绪...',
+        content: `
+          <h3>艺术疗法在儿童情绪管理中的应用</h3>
+          <p class="article-meta">作者: 艺术治疗师 王老师 | 发布时间: 2024-02-08</p>
+          
+          <h4>什么是艺术疗法?</h4>
+          <p>艺术疗法是一种通过创作艺术作品来表达情感、探索内心世界的心理治疗方法。对于儿童来说,艺术创作是一种自然而有效的情绪表达方式。</p>
+
+          <h4>艺术疗法的优势</h4>
+          <ul>
+            <li><strong>非语言表达:</strong> 适合语言表达能力有限的儿童</li>
+            <li><strong>安全的宣泄:</strong> 提供安全的情绪释放渠道</li>
+            <li><strong>增强自信:</strong> 完成作品带来成就感</li>
+            <li><strong>促进沟通:</strong> 作品成为与他人交流的桥梁</li>
+          </ul>
+
+          <h4>常用的艺术疗法技巧</h4>
+          <p><strong>1. 自由绘画</strong></p>
+          <p>让孩子随意画出心中所想,不加任何限制和评判。</p>
+
+          <p><strong>2. 情绪色彩</strong></p>
+          <p>用不同颜色代表不同情绪,帮助孩子识别和表达感受。</p>
+
+          <p><strong>3. 故事创作</strong></p>
+          <p>通过画面讲述故事,表达内心的想法和经历。</p>
+
+          <p><strong>4. 拼贴艺术</strong></p>
+          <p>使用各种材料进行拼贴,培养创造力和专注力。</p>
+
+          <h4>家长如何支持</h4>
+          <ul>
+            <li>提供丰富的艺术材料</li>
+            <li>创造安静舒适的创作环境</li>
+            <li>不要过度解读或评判作品</li>
+            <li>鼓励孩子分享创作过程和感受</li>
+            <li>保存孩子的作品,建立成长档案</li>
+          </ul>
+
+          <p class="article-conclusion">艺术疗法不需要专业的绘画技巧,重要的是创作过程本身。让我们用艺术的力量,帮助孩子建立健康的情绪管理能力!</p>
+        `
+      },
+      {
+        id: 3,
+        title: '住院期间如何陪伴孩子',
+        author: '护理专家 张护士',
+        date: '2024-02-05',
+        cover: '❤️',
+        excerpt: '给家长的实用建议,让孩子在医院也能感到安心...',
+        content: `
+          <h3>住院期间如何陪伴孩子</h3>
+          <p class="article-meta">作者: 护理专家 张护士 | 发布时间: 2024-02-05</p>
+          
+          <h4>建立安全感</h4>
+          <p><strong>1. 保持陪伴</strong></p>
+          <ul>
+            <li>尽可能多地陪在孩子身边</li>
+            <li>如需离开,提前告知并说明返回时间</li>
+            <li>保持承诺,建立信任</li>
+          </ul>
+
+          <p><strong>2. 维持日常习惯</strong></p>
+          <ul>
+            <li>保持规律的作息时间</li>
+            <li>继续睡前故事等日常仪式</li>
+            <li>带上孩子熟悉的物品</li>
+          </ul>
+
+          <h4>情绪支持技巧</h4>
+          <p><strong>1. 倾听和理解</strong></p>
+          <ul>
+            <li>认真倾听孩子的感受</li>
+            <li>用简单的语言确认情绪</li>
+            <li>避免说"不要哭"等否定性话语</li>
+          </ul>
+
+          <p><strong>2. 提供选择</strong></p>
+          <ul>
+            <li>在可能的范围内给予选择权</li>
+            <li>例如:选择打针的手臂、选择餐食等</li>
+            <li>增强孩子的控制感</li>
+          </ul>
+
+          <h4>丰富住院生活</h4>
+          <p><strong>1. 娱乐活动</strong></p>
+          <ul>
+            <li>准备绘本、玩具、平板电脑等</li>
+            <li>进行简单的手工活动</li>
+            <li>观看适合的动画片或视频</li>
+          </ul>
+
+          <p><strong>2. 社交互动</strong></p>
+          <ul>
+            <li>与病房其他小朋友交流</li>
+            <li>通过视频与家人朋友联系</li>
+            <li>参与医院组织的活动</li>
+          </ul>
+
+          <h4>照顾好自己</h4>
+          <p>家长也需要关注自己的身心健康:</p>
+          <ul>
+            <li>保证充足的休息</li>
+            <li>寻求家人朋友的支持</li>
+            <li>必要时寻求专业心理咨询</li>
+            <li>保持积极乐观的态度</li>
+          </ul>
+
+          <p class="article-conclusion">记住,您的情绪状态会直接影响孩子。保持冷静和乐观,是给孩子最好的支持!</p>
+        `
+      }
+    ];
+
+    const article = articles.find(a => a.id === articleId);
+    if (!article) return;
+
+    this.showModal(`
+      <div class="article-modal-content">
+        ${article.content}
+      </div>
+    `, '关闭');
+  }
+
   // 渲染视频教程
   renderGuideVideos() {
-    const mockVideos = [
+    const videos = [
       {
         id: 1,
         title: '亲子沟通技巧',
         duration: '12:30',
         thumbnail: '🎬',
-        views: '1.2k'
+        views: '1.2k',
+        description: '学习如何与孩子进行有效沟通,建立良好的亲子关系。'
       },
       {
         id: 2,
         title: '儿童情绪识别指南',
         duration: '15:45',
         thumbnail: '🎬',
-        views: '856'
+        views: '856',
+        description: '帮助家长识别和理解孩子的各种情绪表现。'
       },
       {
         id: 3,
         title: '如何建立安全感',
         duration: '10:20',
         thumbnail: '🎬',
-        views: '2.1k'
+        views: '2.1k',
+        description: '通过日常互动帮助孩子建立稳定的安全感。'
       }
     ];
 
     return `
       <div class="videos-list">
-        ${mockVideos.map(video => `
+        ${videos.map(video => `
           <div class="video-card">
             <div class="video-thumbnail">${video.thumbnail}</div>
             <div class="video-info">
               <h4 class="video-title">${video.title}</h4>
+              <p class="video-description">${video.description}</p>
               <div class="video-meta">
                 <span class="video-duration">⏱️ ${video.duration}</span>
                 <span class="video-views">👁️ ${video.views}</span>
               </div>
-              <button class="video-play-btn" disabled>播放视频</button>
+              <button class="video-play-btn" data-video-id="${video.id}">播放视频</button>
             </div>
           </div>
         `).join('')}
       </div>
     `;
+  }
+
+  // 显示视频模态框
+  showVideoModal(videoId) {
+    const videos = [
+      {
+        id: 1,
+        title: '亲子沟通技巧',
+        description: '学习如何与孩子进行有效沟通,建立良好的亲子关系。'
+      },
+      {
+        id: 2,
+        title: '儿童情绪识别指南',
+        description: '帮助家长识别和理解孩子的各种情绪表现。'
+      },
+      {
+        id: 3,
+        title: '如何建立安全感',
+        description: '通过日常互动帮助孩子建立稳定的安全感。'
+      }
+    ];
+
+    const video = videos.find(v => v.id === videoId);
+    if (!video) return;
+
+    this.showModal(`
+      <div class="video-modal-content">
+        <h3>${video.title}</h3>
+        <p>${video.description}</p>
+        <div class="video-placeholder">
+          <div class="video-icon">🎬</div>
+          <p>视频播放功能即将推出</p>
+          <p class="video-tip">未来将集成真实的教学视频内容</p>
+        </div>
+      </div>
+    `, '关闭');
   }
 
   // 渲染留言表单
@@ -237,7 +761,7 @@ class FamilyPage {
               id="message-subject" 
               class="form-input"
               placeholder="请输入消息主题"
-              disabled
+              required
             >
           </div>
           <div class="form-group">
@@ -247,59 +771,72 @@ class FamilyPage {
               class="form-textarea"
               rows="5"
               placeholder="在这里写下你想咨询的问题或想说的话..."
-              disabled
+              required
             ></textarea>
           </div>
-          <button type="button" class="btn btn-primary" disabled>
+          <button type="submit" class="btn btn-primary">
             发送消息
           </button>
         </form>
-        <p class="form-notice">
-          <span class="notice-icon">ℹ️</span>
-          此功能即将推出,敬请期待!
-        </p>
       </div>
     `;
   }
 
+  // 处理发送消息
+  handleSendMessage() {
+    const subjectInput = this.container.querySelector('#message-subject');
+    const contentInput = this.container.querySelector('#message-content');
+    
+    const subject = subjectInput.value.trim();
+    const content = contentInput.value.trim();
+
+    if (!subject || !content) {
+      this.showNotification('请填写完整的消息内容', 'warning');
+      return;
+    }
+
+    // 创建新消息
+    const newMessage = {
+      id: Date.now(),
+      from: '我',
+      subject: subject,
+      preview: content.substring(0, 50) + (content.length > 50 ? '...' : ''),
+      content: content,
+      date: new Date().toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      unread: false,
+      avatar: '👤',
+      isSent: true
+    };
+
+    // 添加到消息列表
+    this.messages.unshift(newMessage);
+    this.saveMessages();
+
+    // 清空表单
+    subjectInput.value = '';
+    contentInput.value = '';
+
+    // 显示成功提示
+    this.showNotification('消息发送成功! 医护人员会尽快回复 📨', 'success');
+
+    // 重新渲染页面
+    this.render();
+  }
+
   // 渲染消息列表
   renderMessages() {
-    const mockMessages = [
-      {
-        id: 1,
-        from: '李医生',
-        subject: '关于孩子的情绪变化',
-        preview: '您好,根据您的描述,孩子最近的情绪波动是正常的...',
-        date: '2024-02-10 14:30',
-        unread: true,
-        avatar: '👨‍⚕️'
-      },
-      {
-        id: 2,
-        from: '王护士',
-        subject: '明天的检查安排',
-        preview: '明天上午9点需要做常规检查,请提前做好准备...',
-        date: '2024-02-09 16:45',
-        unread: false,
-        avatar: '👩‍⚕️'
-      },
-      {
-        id: 3,
-        from: '心理咨询师',
-        subject: '绘画作品分析反馈',
-        preview: '孩子的画作显示出积极的情绪变化,这是很好的信号...',
-        date: '2024-02-08 10:20',
-        unread: false,
-        avatar: '👨‍🏫'
-      }
-    ];
-
     return `
       <div class="messages-container">
         <h3>消息记录</h3>
         <div class="messages-list">
-          ${mockMessages.map(msg => `
-            <div class="message-item ${msg.unread ? 'unread' : ''}">
+          ${this.messages.map(msg => `
+            <div class="message-item ${msg.unread ? 'unread' : ''} ${msg.isSent ? 'sent' : ''}" data-message-id="${msg.id}">
               <div class="message-avatar">${msg.avatar}</div>
               <div class="message-content">
                 <div class="message-header">
@@ -315,6 +852,110 @@ class FamilyPage {
         </div>
       </div>
     `;
+  }
+
+  // 显示消息详情模态框
+  showMessageModal(messageId) {
+    const message = this.messages.find(m => m.id === messageId);
+    if (!message) return;
+
+    // 标记为已读
+    if (message.unread) {
+      message.unread = false;
+      this.saveMessages();
+    }
+
+    this.showModal(`
+      <div class="message-detail">
+        <div class="message-detail-header">
+          <div class="message-detail-avatar">${message.avatar}</div>
+          <div class="message-detail-info">
+            <h3>${message.subject}</h3>
+            <p class="message-detail-meta">
+              <span>来自: ${message.from}</span>
+              <span>${message.date}</span>
+            </p>
+          </div>
+        </div>
+        <div class="message-detail-content">
+          ${message.content.split('\n').map(line => `<p>${line}</p>`).join('')}
+        </div>
+      </div>
+    `, '关闭');
+
+    // 重新渲染消息列表以更新未读状态
+    const messagesList = this.container.querySelector('.messages-list');
+    if (messagesList) {
+      messagesList.innerHTML = this.messages.map(msg => `
+        <div class="message-item ${msg.unread ? 'unread' : ''} ${msg.isSent ? 'sent' : ''}" data-message-id="${msg.id}">
+          <div class="message-avatar">${msg.avatar}</div>
+          <div class="message-content">
+            <div class="message-header">
+              <span class="message-from">${msg.from}</span>
+              <span class="message-date">${msg.date}</span>
+            </div>
+            <h4 class="message-subject">${msg.subject}</h4>
+            <p class="message-preview">${msg.preview}</p>
+          </div>
+          ${msg.unread ? '<span class="unread-badge">新</span>' : ''}
+        </div>
+      `).join('');
+
+      // 重新绑定消息项点击事件
+      const messageItems = messagesList.querySelectorAll('.message-item');
+      messageItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+          const msgId = parseInt(e.currentTarget.dataset.messageId);
+          this.showMessageModal(msgId);
+        });
+      });
+    }
+  }
+
+  // 显示通用模态框
+  showModal(content, closeButtonText = '关闭') {
+    // 创建模态框
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal">
+        <button class="modal-close" aria-label="关闭">&times;</button>
+        <div class="modal-body">
+          ${content}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary modal-close-btn">${closeButtonText}</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // 绑定关闭事件
+    const closeButtons = modal.querySelectorAll('.modal-close, .modal-close-btn');
+    closeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modal.remove();
+      });
+    });
+
+    // 点击背景关闭
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.remove();
+      }
+    });
+  }
+
+  // 显示通知
+  showNotification(message, type = 'info') {
+    // 使用全局通知系统
+    if (window.NotificationManager) {
+      window.NotificationManager.show(message, type);
+    } else {
+      // 降级方案
+      alert(message);
+    }
   }
 
   // 销毁页面

@@ -53,13 +53,25 @@ class ResourceLoader {
             { name: '振动排痰', filename: '振动排痰.mp4' }
         ];
 
-        const videos = videoList.map((video, index) => ({
-            id: `video-${index + 1}`,
-            name: video.name,
-            path: `童心画语视频/${video.filename}`,
-            thumbnail: null, // 暂不提供缩略图
-            duration: null // 暂不提供时长
-        }));
+        const videos = videoList.map((video, index) => {
+            // 获取视频路径
+            let videoPath;
+            if (typeof OSSConfig !== 'undefined' && OSSConfig.isConfigured()) {
+                // 使用 OSS URL
+                videoPath = OSSConfig.getVideoUrl(video.filename);
+            } else {
+                // 使用本地路径
+                videoPath = `童心画语视频/${video.filename}`;
+            }
+            
+            return {
+                id: `video-${index + 1}`,
+                name: video.name,
+                path: videoPath,
+                thumbnail: null, // 暂不提供缩略图
+                duration: null // 暂不提供时长
+            };
+        });
 
         return videos;
     }

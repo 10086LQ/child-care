@@ -3,6 +3,7 @@
  */
 
 // 导入所有依赖模块
+import './config/oss-config.js';
 import './utils/event-bus.js';
 import './utils/base64.js';
 import './utils/date.js';

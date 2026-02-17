@@ -74,6 +74,9 @@ class DrawingBoardPage {
         // 创建绘画服务
         this.drawingService = new DrawingService(null);
         
+        // 将绘画服务暴露到全局，供录音组件使用
+        window.drawingService = this.drawingService;
+        
         // 创建画布组件
         this.canvasComponent = new CanvasComponent(canvasContainer, this.drawingService);
         this.canvasComponent.init();

@@ -79,10 +79,24 @@ class PortfolioPage {
         const date = artwork.timestamp ? new Date(artwork.timestamp).toLocaleDateString('zh-CN') : '未知日期';
         const title = artwork.title || `作品 ${index + 1}`;
         
+        // 检查是否有录音数据
+        const hasAudio = artwork.audioData && (
+            (typeof artwork.audioData === 'string' && artwork.audioData.length > 0) ||
+            (typeof artwork.audioData === 'object' && artwork.audioData.audioData)
+        );
+        
+        // 不再显示"听故事"按钮,只在查看时才能播放
+        const audioOverlay = hasAudio ? `
+            <div class="audio-indicator">
+                <span class="audio-badge">🎤</span>
+            </div>
+        ` : '';
+        
         return `
             <div class="artwork-card" data-index="${index}" data-id="${artwork.id}">
                 <div class="artwork-image">
                     <img src="${artwork.imageData}" alt="${title}">
+                    ${audioOverlay}
                 </div>
                 <div class="artwork-info">
                     <h3 class="artwork-title">${title}</h3>
@@ -150,8 +164,11 @@ class PortfolioPage {
         const artwork = this.artworks[index];
         if (!artwork) return;
 
-        // 检查是否有录音
-        const hasAudio = artwork.audioData && artwork.audioData.length > 0;
+        // 检查是否有录音 - 支持新旧两种格式
+        const hasAudio = artwork.audioData && (
+            (typeof artwork.audioData === 'string' && artwork.audioData.length > 0) ||
+            (typeof artwork.audioData === 'object' && artwork.audioData.audioData)
+        );
 
         // 创建模态框显示作品
         const modal = document.createElement('div');
@@ -162,17 +179,10 @@ class PortfolioPage {
                 <button class="modal-close">×</button>
                 <img src="${artwork.imageData}" alt="${artwork.title || '作品'}">
                 <div class="modal-audio-controls">
-                    ${hasAudio ? `
-                        <button class="btn-play-audio" data-index="${index}">
-                            <span class="audio-icon">🎤</span>
-                            <span class="audio-text">播放语音故事</span>
-                        </button>
-                    ` : `
-                        <button class="btn-no-audio" disabled>
-                            <span class="audio-icon">🔇</span>
-                            <span class="audio-text">暂无语音故事</span>
-                        </button>
-                    `}
+                    <button class="btn-play-modal-audio" data-index="${index}" ${!hasAudio ? 'disabled' : ''}>
+                        <span class="audio-icon">${hasAudio ? '🎤' : '🔇'}</span>
+                        <span class="audio-text">${hasAudio ? '播放语音故事' : '暂无语音故事'}</span>
+                    </button>
                 </div>
                 <div class="modal-info">
                     <h3>${artwork.title || `作品 ${index + 1}`}</h3>
@@ -185,10 +195,6 @@ class PortfolioPage {
 
         // 关闭模态框
         const closeModal = () => {
-            // 停止播放音频
-            if (typeof audioService !== 'undefined' && audioService.isCurrentlyPlaying()) {
-                audioService.stopAudio();
-            }
             modal.remove();
         };
 
@@ -197,64 +203,12 @@ class PortfolioPage {
 
         // 播放录音按钮
         if (hasAudio) {
-            const playAudioBtn = modal.querySelector('.btn-play-audio');
-            let isPlaying = false;
-
-            playAudioBtn.addEventListener('click', async () => {
-                if (typeof audioService === 'undefined') {
-                    this.showToast('音频服务未初始化 😢');
-                    return;
-                }
-
-                if (isPlaying) {
-                    // 停止播放
-                    audioService.stopAudio();
-                    playAudioBtn.querySelector('.audio-icon').textContent = '🎤';
-                    playAudioBtn.querySelector('.audio-text').textContent = '播放语音故事';
-                    isPlaying = false;
-                } else {
-                    // 开始播放
-                    try {
-                        await audioService.playAudio(artwork.audioData);
-                        playAudioBtn.querySelector('.audio-icon').textContent = '⏸️';
-                        playAudioBtn.querySelector('.audio-text').textContent = '停止播放';
-                        isPlaying = true;
-                    } catch (error) {
-                        console.error('播放音频失败:', error);
-                        this.showToast('播放失败，请重试 😢');
-                    }
-                }
+            const playAudioBtn = modal.querySelector('.btn-play-modal-audio');
+            
+            playAudioBtn.addEventListener('click', () => {
+                // 直接调用播放方法
+                this.playArtworkAudio(index);
             });
-
-            // 监听播放结束事件
-            if (typeof EventBus !== 'undefined') {
-                const handlePlaybackEnded = () => {
-                    if (playAudioBtn) {
-                        playAudioBtn.querySelector('.audio-icon').textContent = '🎤';
-                        playAudioBtn.querySelector('.audio-text').textContent = '播放语音故事';
-                        isPlaying = false;
-                    }
-                };
-
-                EventBus.on('audio:playback-ended', handlePlaybackEnded);
-                EventBus.on('audio:playback-stopped', handlePlaybackEnded);
-
-                // 清理事件监听
-                const originalCloseModal = closeModal;
-                modal.closeModal = () => {
-                    EventBus.off('audio:playback-ended', handlePlaybackEnded);
-                    EventBus.off('audio:playback-stopped', handlePlaybackEnded);
-                    originalCloseModal();
-                };
-            }
-        } else {
-            // 没有录音时，点击按钮显示提示
-            const noAudioBtn = modal.querySelector('.btn-no-audio');
-            if (noAudioBtn) {
-                noAudioBtn.addEventListener('click', () => {
-                    this.showToast('这件作品还没有录制语音故事哦 🎤');
-                });
-            }
         }
     }
 
@@ -328,6 +282,126 @@ class PortfolioPage {
                 }
             }, 300);
         }, 3000);
+    }
+
+    /**
+     * 播放作品的录音故事
+     */
+    playArtworkAudio(index) {
+        const artwork = this.artworks[index];
+        if (!artwork || !artwork.audioData) {
+            alert('该作品没有录音故事');
+            return;
+        }
+        
+        // 获取音频数据
+        let audioData = null;
+        
+        if (typeof artwork.audioData === 'string') {
+            // 旧格式：直接是base64字符串
+            audioData = artwork.audioData;
+        } else if (typeof artwork.audioData === 'object') {
+            // 新格式：包含segments的对象
+            if (artwork.audioData.segments && artwork.audioData.segments.length > 0) {
+                audioData = artwork.audioData.audioData || artwork.audioData.segments[0].audio;
+            } else {
+                audioData = artwork.audioData.audioData;
+            }
+        }
+        
+        if (!audioData) {
+            alert('音频数据格式错误');
+            return;
+        }
+        
+        // 直接播放音频，不显示对话框
+        const audio = new Audio(audioData);
+        audio.play().catch(error => {
+            console.error('播放失败:', error);
+            alert('播放失败，请重试');
+        });
+        
+        // 显示提示
+        this.showToast('🎵 正在播放故事...');
+    }
+    
+    /**
+     * 显示音频播放对话框
+     */
+    showAudioPlayerDialog(artwork, audioData, segments) {
+        const modal = document.createElement('div');
+        modal.className = 'audio-player-modal';
+        
+        const segmentsList = segments.length > 0 ? `
+            <div class="audio-segments">
+                <h4>故事片段 (${segments.length}个)</h4>
+                <div class="segments-list">
+                    ${segments.map((seg, idx) => `
+                        <div class="segment-item" data-index="${idx}">
+                            <span class="segment-number">${idx + 1}</span>
+                            <span class="segment-question">${seg.question}</span>
+                            <button class="btn-play-segment" data-audio="${seg.audio}">
+                                <span>▶️</span>
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        ` : '';
+        
+        modal.innerHTML = `
+            <div class="modal-overlay"></div>
+            <div class="modal-content audio-player-content">
+                <button class="modal-close">×</button>
+                <h2>🎙️ ${artwork.title || '作品故事'}</h2>
+                <div class="artwork-preview">
+                    <img src="${artwork.imageData}" alt="${artwork.title || '作品'}">
+                </div>
+                <div class="audio-player">
+                    <button class="btn-play-all" data-audio="${audioData}">
+                        <span class="icon">▶️</span>
+                        <span class="text">播放完整故事</span>
+                    </button>
+                </div>
+                ${segmentsList}
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        
+        // 绑定关闭事件
+        const closeBtn = modal.querySelector('.modal-close');
+        const overlay = modal.querySelector('.modal-overlay');
+        
+        const closeModal = () => {
+            // 停止所有正在播放的音频
+            const audios = document.querySelectorAll('audio');
+            audios.forEach(audio => {
+                audio.pause();
+                audio.remove();
+            });
+            modal.remove();
+        };
+        
+        closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', closeModal);
+        
+        // 绑定播放按钮事件
+        const playAllBtn = modal.querySelector('.btn-play-all');
+        if (playAllBtn) {
+            playAllBtn.addEventListener('click', (e) => {
+                const audio = new Audio(e.currentTarget.dataset.audio);
+                audio.play();
+            });
+        }
+        
+        const playSegmentBtns = modal.querySelectorAll('.btn-play-segment');
+        playSegmentBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const audio = new Audio(e.currentTarget.dataset.audio);
+                audio.play();
+            });
+        });
     }
 
     /**

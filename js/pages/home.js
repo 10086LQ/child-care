@@ -185,18 +185,61 @@ class HomePage {
      */
     saveMood(mood) {
         const today = new Date().toLocaleDateString('zh-CN');
+        const now = new Date();
         const moodData = {
             mood: mood,
             date: today,
             timestamp: Date.now()
         };
 
-        // 保存到localStorage
+        // 保存到localStorage (首页用)
         if (typeof storageService !== 'undefined') {
             storageService.setSetting('today_mood', moodData);
         } else {
             localStorage.setItem('today_mood', JSON.stringify(moodData));
         }
+
+        // 同时保存到临床支持的情绪记录
+        const moodEmojis = {
+            happy: '😊',
+            excited: '🤩',
+            calm: '😌',
+            sad: '😢',
+            angry: '😠',
+            tired: '😴'
+        };
+
+        const moodLabels = {
+            happy: '开心',
+            excited: '兴奋',
+            calm: '平静',
+            sad: '难过',
+            angry: '生气',
+            tired: '疲惫'
+        };
+
+        // 获取所有情绪记录
+        const emotionRecords = JSON.parse(localStorage.getItem('emotion_records') || '[]');
+        
+        // 删除今天所有来自首页的记录(确保每天只有一条今日心情)
+        const filteredRecords = emotionRecords.filter(r => 
+            !(r.date === today && r.note === '来自首页今日心情')
+        );
+        
+        // 添加新的今日心情记录
+        const emotionRecord = {
+            id: Date.now().toString(),
+            emotion: moodLabels[mood],
+            emoji: moodEmojis[mood],
+            intensity: 3, // 默认强度为3
+            note: '来自首页今日心情',
+            date: today,
+            time: now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+            timestamp: now.getTime()
+        };
+
+        filteredRecords.unshift(emotionRecord);
+        localStorage.setItem('emotion_records', JSON.stringify(filteredRecords));
 
         // 更新显示
         this.loadTodayMood();

@@ -740,6 +740,11 @@ class ToolbarComponent {
             });
         }
         
+        // 每次显示弹窗时都重新加载画作图片
+        if (this.audioRecorderComponent) {
+            this.audioRecorderComponent.loadDrawingImage();
+        }
+        
         // 如果已有录音数据，加载它
         if (this.currentAudioData) {
             this.audioRecorderComponent.loadAudioData(this.currentAudioData);

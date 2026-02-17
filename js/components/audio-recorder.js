@@ -3,13 +3,17 @@
  * 提供录音、停止、播放预览、重新录制、暂停、音量可视化等功能
  */
 
+import StoryGuideDialog from './story-guide-dialog.js';
+
 class AudioRecorderComponent {
     constructor(container, audioService) {
         this.container = container;
         this.audioService = audioService;
+        this.storyGuideDialog = new StoryGuideDialog();
         this.isRecording = false;
         this.isPaused = false;
         this.recordedAudio = null; // Base64格式的音频数据
+        this.recordedSegments = []; // 存储所有录音片段
         this.recordingStartTime = null;
         this.recordingTimer = null;
         this.recordingDuration = 0;
@@ -87,6 +91,11 @@ class AudioRecorderComponent {
                     <p class="recorder-hint">为你的作品录制一段精彩的语音故事吧！</p>
                 </div>
 
+                <!-- 画作展示区 -->
+                <div class="drawing-preview-recorder">
+                    <img src="" alt="你的画作" class="drawing-image-recorder">
+                </div>
+
                 <div class="recorder-status">
                     <div class="status-indicator" data-status="idle">
                         <span class="status-icon">⏸️</span>
@@ -104,11 +113,18 @@ class AudioRecorderComponent {
                 </div>
 
                 <div class="recorder-controls">
-                    <!-- 录音按钮 -->
-                    <button class="btn-record" data-action="record" title="开始录音">
-                        <span class="btn-icon">🎙️</span>
-                        <span class="btn-text">开始录音</span>
-                    </button>
+                    <!-- 录音按钮组 -->
+                    <div class="recording-mode-buttons">
+                        <button class="btn-record" data-action="record" title="直接开始录音">
+                            <span class="btn-icon">🎙️</span>
+                            <span class="btn-text">开始录音</span>
+                        </button>
+                        
+                        <button class="btn-guided-record" data-action="guided-record" title="故事引导录音">
+                            <span class="btn-icon">📖</span>
+                            <span class="btn-text">故事引导</span>
+                        </button>
+                    </div>
 
                     <!-- 暂停按钮 -->
                     <button class="btn-pause" data-action="pause" style="display: none;" title="暂停录音">
@@ -147,11 +163,6 @@ class AudioRecorderComponent {
                     </button>
                 </div>
 
-                <div class="recorder-info">
-                    <p class="info-text">💡 点击"开始录音"按钮，讲述你的创作故事</p>
-                    <p class="info-tips">✨ 提示：最长可录制3分钟，支持暂停和继续</p>
-                </div>
-
                 <!-- 录音列表（显示历史录音） -->
                 <div class="recording-history" style="display: none;">
                     <h4>📝 录音记录</h4>
@@ -166,6 +177,7 @@ class AudioRecorderComponent {
      */
     attachEventListeners() {
         const recordBtn = this.container.querySelector('[data-action="record"]');
+        const guidedRecordBtn = this.container.querySelector('[data-action="guided-record"]');
         const stopBtn = this.container.querySelector('[data-action="stop"]');
         const pauseBtn = this.container.querySelector('[data-action="pause"]');
         const resumeBtn = this.container.querySelector('[data-action="resume"]');
@@ -173,13 +185,49 @@ class AudioRecorderComponent {
         const resetBtn = this.container.querySelector('[data-action="reset"]');
         const saveBtn = this.container.querySelector('[data-action="save"]');
 
-        if (recordBtn) recordBtn.addEventListener('click', this.handleRecordClick);
+        if (recordBtn) recordBtn.addEventListener('click', () => this.handleDirectRecord());
+        if (guidedRecordBtn) guidedRecordBtn.addEventListener('click', () => this.handleGuidedRecord());
         if (stopBtn) stopBtn.addEventListener('click', this.handleStopClick);
         if (pauseBtn) pauseBtn.addEventListener('click', this.handlePauseClick);
         if (resumeBtn) resumeBtn.addEventListener('click', this.handleRecordClick); // 继续录音
         if (playBtn) playBtn.addEventListener('click', this.handlePlayClick);
         if (resetBtn) resetBtn.addEventListener('click', this.handleResetClick);
         if (saveBtn) saveBtn.addEventListener('click', this.handleSaveClick);
+        
+        // 不在初始化时加载画作图片,而是在弹窗显示时加载
+    }
+    
+    /**
+     * 加载画作图片 (公共方法,可以在弹窗显示时调用)
+     */
+    loadDrawingImage() {
+        console.log('录音器：开始加载画作图片...');
+        try {
+            // 尝试从画布服务获取图片
+            if (window.drawingService && typeof window.drawingService.exportAsImage === 'function') {
+                const drawingImage = window.drawingService.exportAsImage();
+                console.log('录音器：获取到的画作数据:', drawingImage ? `有数据(长度: ${drawingImage.length})` : '无数据');
+                
+                if (drawingImage) {
+                    const imgElement = this.container.querySelector('.drawing-image-recorder');
+                    if (imgElement) {
+                        imgElement.src = drawingImage;
+                        console.log('录音器：成功设置画作图片到img元素');
+                    } else {
+                        console.log('录音器：找不到.drawing-image-recorder元素');
+                    }
+                } else {
+                    console.log('录音器：画作图片为空');
+                }
+            } else {
+                console.log('录音器：画布服务不可用', {
+                    hasDrawingService: !!window.drawingService,
+                    hasExportMethod: window.drawingService ? typeof window.drawingService.exportAsImage : 'N/A'
+                });
+            }
+        } catch (error) {
+            console.error('录音器：加载画作图片失败:', error);
+        }
     }
 
     /**
@@ -222,9 +270,9 @@ class AudioRecorderComponent {
     }
 
     /**
-     * 处理录音按钮点击
+     * 处理直接录音按钮点击
      */
-    async handleRecordClick() {
+    async handleDirectRecord() {
         // 如果是暂停状态，恢复录音
         if (this.isPaused) {
             this.isPaused = false;
@@ -243,9 +291,105 @@ class AudioRecorderComponent {
             return;
         }
         
+        // 隐藏故事引导按钮
+        this.hideButton('guided-record');
+        
+        // 直接开始录音，不显示引导对话框
         const success = await this.audioService.startRecording();
         if (!success) {
             this.updateStatus('error', '无法开始录音');
+            // 如果录音失败，重新显示故事引导按钮
+            this.showButton('guided-record');
+        }
+    }
+    
+    /**
+     * 处理故事引导录音按钮点击
+     */
+    async handleGuidedRecord() {
+        // 获取画作图片
+        let drawingImage = null;
+        try {
+            // 尝试从画布服务获取图片
+            if (window.drawingService && typeof window.drawingService.exportAsImage === 'function') {
+                drawingImage = window.drawingService.exportAsImage();
+                console.log('成功获取画作图片:', drawingImage ? '有数据' : '无数据');
+            } else {
+                console.log('画布服务不可用');
+            }
+        } catch (error) {
+            console.error('获取画作图片失败:', error);
+        }
+        
+        // 显示故事引导对话框
+        const result = await this.storyGuideDialog.show(drawingImage);
+        
+        // 如果用户取消，不开始录音
+        if (!result) {
+            console.log('用户取消了故事引导录音');
+            return;
+        }
+        
+        // 处理录音片段
+        if (result.segments && result.segments.length > 0) {
+            console.log('故事引导录音完成，共', result.segments.length, '个片段');
+            
+            // 使用合并后的完整音频
+            this.recordedAudio = result.mergedAudio || result.segments[0].audio;
+            this.recordedSegments = result.segments; // 保存所有片段信息
+            this.isRecording = false;
+            this.recordingDuration = result.totalDuration * 1000; // 转换为毫秒
+            
+            console.log('使用合并后的音频，总时长:', result.totalDuration, '秒');
+            
+            // 更新UI为完成状态
+            this.updateStatus('completed', '录音完成');
+            this.updateInfo(`🎉 故事录制完成！共回答了 ${result.segments.length} 个问题，总时长 ${result.totalDuration} 秒，可以播放预览或保存`);
+            
+            // 隐藏录音模式按钮
+            this.hideButton('record');
+            this.hideButton('guided-record');
+            this.hideButton('pause');
+            this.hideButton('stop');
+            this.hideButton('resume');
+            
+            // 显示播放、重新录制、保存按钮
+            this.showButton('play');
+            this.showButton('reset');
+            this.showButton('save');
+            
+            // 隐藏音量可视化
+            this.hideVolumeVisualizer();
+            
+            // 触发录音完成事件
+            EventBus.emit('recorder:completed', {
+                audioData: this.recordedAudio,
+                segments: result.segments,
+                duration: this.recordingDuration
+            });
+        }
+    }
+
+    /**
+     * 处理录音按钮点击（用于恢复录音）
+     */
+    async handleRecordClick() {
+        // 如果是暂停状态，恢复录音
+        if (this.isPaused) {
+            this.isPaused = false;
+            this.pausedDuration += Date.now() - this.pauseStartTime;
+            this.pauseStartTime = null;
+            
+            // 更新UI
+            this.updateStatus('recording', '正在录音...');
+            this.hideButton('resume');
+            this.showButton('pause');
+            this.showButton('stop');
+            this.updateInfo('🎙️ 继续录音中，说出你的故事吧！');
+            
+            // 恢复音量可视化
+            this.startVolumeVisualization();
+            return;
         }
     }
 
@@ -313,6 +457,7 @@ class AudioRecorderComponent {
         this.showButton('pause');
         this.showButton('stop');
         this.hideButton('record');
+        this.hideButton('guided-record'); // 隐藏故事引导按钮
         this.hideButton('resume');
         this.hideButton('play');
         this.hideButton('reset');
@@ -348,7 +493,7 @@ class AudioRecorderComponent {
             this.recordedAudio = await this.audioService.blobToBase64(audioBlob);
 
             // 更新UI状态
-            this.updateStatus('completed', '录音完成!');
+            this.updateStatus('completed', '录音完成');
             this.hideButton('stop');
             this.hideButton('pause');
             this.hideButton('resume');
@@ -396,7 +541,7 @@ class AudioRecorderComponent {
             playBtn.querySelector('.btn-icon').textContent = '▶️';
             playBtn.querySelector('.btn-text').textContent = '播放预览';
         }
-        this.updateStatus('completed', '录音完成!');
+        this.updateStatus('completed', '录音完成');
     }
 
     /**
@@ -672,6 +817,7 @@ class AudioRecorderComponent {
         // 重置UI
         this.updateStatus('idle', '准备录音');
         this.showButton('record');
+        this.showButton('guided-record'); // 重新显示故事引导按钮
         this.hideButton('stop');
         this.hideButton('pause');
         this.hideButton('resume');
@@ -680,18 +826,21 @@ class AudioRecorderComponent {
         this.hideButton('save');
         this.hideTimer();
         this.hideVolumeVisualizer();
-        this.updateInfo('💡 点击"开始录音"按钮，讲述你的创作故事');
-
+        
         // 触发重置事件
         EventBus.emit('recorder:reset');
     }
 
     /**
      * 获取录音数据
-     * @returns {string|null} Base64编码的音频数据
+     * @returns {Object} 包含音频数据和片段信息的对象
      */
     getAudioData() {
-        return this.recordedAudio;
+        return {
+            audioData: this.recordedAudio,
+            segments: this.recordedSegments,
+            hasRecording: this.recordedAudio !== null
+        };
     }
 
     /**

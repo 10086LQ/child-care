@@ -4,10 +4,14 @@ class ClinicalPage {
     this.container = container;
     this.params = params;
     this.currentAssessment = null;
+    this.chartViewMode = 'today'; // 'today' 或 'week'
   }
 
   // 渲染页面
   render() {
+    // 初始化当前日期
+    this.currentDate = new Date();
+    
     this.container.innerHTML = `
       <div class="clinical-page">
         <div class="page-header">
@@ -25,17 +29,27 @@ class ClinicalPage {
             <span class="action-icon">📋</span>
             <span class="action-text">开始评估</span>
           </button>
-          <button class="quick-action-btn" id="view-videos-btn">
-            <span class="action-icon">🎬</span>
-            <span class="action-text">医疗视频</span>
-          </button>
         </section>
 
         <!-- 情绪日历 -->
         <section class="emotion-calendar-section">
-          <h2>📅 情绪日历</h2>
-          <p class="section-description">查看最近的情绪变化趋势</p>
-          <div id="emotion-calendar" class="emotion-calendar"></div>
+          <div class="calendar-header">
+            <h2>📅 情绪日历</h2>
+            <div class="calendar-controls">
+              <button class="calendar-nav-btn" id="prev-week" title="上一周">◀</button>
+              <div class="calendar-date-picker">
+                <input type="number" id="year-input" class="year-input" min="2020" max="2099" placeholder="年" title="输入年份">
+                <span class="date-separator">年</span>
+                <input type="number" id="month-input" class="month-input" min="1" max="12" placeholder="月" title="输入月份">
+                <span class="date-separator">月</span>
+                <input type="number" id="day-input" class="day-input" min="1" max="31" placeholder="日" title="输入日期">
+                <span class="date-separator">日</span>
+              </div>
+              <button class="calendar-nav-btn" id="next-week" title="下一周">▶</button>
+              <button class="calendar-today-btn" id="today-btn" title="回到本周">📍</button>
+            </div>
+          </div>
+          <div id="emotion-calendar" class="emotion-calendar-grid"></div>
         </section>
 
         <!-- 患儿情绪档案部分 -->
@@ -46,24 +60,86 @@ class ClinicalPage {
           <div class="emotion-cards-grid" id="emotion-cards-grid">
             ${this.renderEmotionCards()}
           </div>
-        </section>
-
-        <!-- 医疗场景视频库 -->
-        <section class="medical-videos-section">
-          <h2>🎬 医疗场景视频</h2>
-          <p class="section-description">通过视频了解各种医疗过程,减少恐惧</p>
-          <div class="medical-videos-grid" id="medical-videos-grid">
-            ${this.renderMedicalVideos()}
+          
+          <!-- 情绪趋势图 -->
+          <div class="emotion-chart-container">
+            <div class="chart-header">
+              <h3 class="chart-title">📈 情绪趋势</h3>
+              <div class="chart-toggle-buttons">
+                <button class="chart-toggle-btn active" data-mode="today">当天</button>
+                <button class="chart-toggle-btn" data-mode="week">本周</button>
+              </div>
+            </div>
+            <canvas id="emotion-chart" style="width: 100%; height: 450px;"></canvas>
           </div>
         </section>
 
-        <!-- 标准化评估工具部分 -->
-        <section class="assessment-section">
-          <h2>📋 心理评估</h2>
-          <p class="section-description">了解患儿的心理状态和需求</p>
+        <!-- 儿童抑郁障碍自评量表 -->
+        <section class="depression-scale-section">
+          <h2>📝 儿童抑郁障碍自评量表</h2>
+          <p class="section-description">Depression Self-rating Scale for Children (DSRSC)</p>
+          <p class="scale-instruction">填表说明：由儿童自我评判，在合适的地方打"√"。注：*为反向计分。</p>
           
-          <div class="assessment-form" id="assessment-form">
-            ${this.renderAssessmentForm()}
+          <div class="depression-scale-form" id="depression-scale-form">
+            ${this.renderDepressionScale()}
+          </div>
+          
+          <div class="scale-result" id="scale-result" style="display: none;">
+            <div class="result-card">
+              <h3>评估结果</h3>
+              <div class="result-score">
+                <span class="score-label">总分：</span>
+                <span class="score-value" id="total-score">0</span>
+                <span class="score-unit">分</span>
+              </div>
+              <div class="result-interpretation" id="result-interpretation"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 儿童焦虑性情绪障碍筛查表 -->
+        <section class="anxiety-scale-section">
+          <h2>📋 儿童焦虑性情绪障碍筛查表</h2>
+          <p class="section-description">Screen for Child Anxiety Related Emotional Disorders (SCARED)</p>
+          <p class="scale-instruction">填表说明：请根据孩子最近3个月的情况，选择最符合的选项。</p>
+          
+          <div class="anxiety-scale-form" id="anxiety-scale-form">
+            ${this.renderAnxietyScale()}
+          </div>
+          
+          <div class="scale-result" id="anxiety-scale-result" style="display: none;">
+            <div class="result-card">
+              <h3>评估结果</h3>
+              <div class="result-score">
+                <span class="score-label">总分：</span>
+                <span class="score-value" id="anxiety-total-score">0</span>
+                <span class="score-unit">分</span>
+              </div>
+              <div class="result-interpretation" id="anxiety-result-interpretation"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Wong-Baker 面部表情疼痛量表 -->
+        <section class="pain-scale-section">
+          <h2>😊 Wong-Baker 面部表情疼痛量表</h2>
+          <p class="section-description">Wong-Baker FACES™ Pain Rating Scale</p>
+          <p class="scale-instruction">评分说明：0分为无疼痛与不适；15分为疼痛与不适最严重。用于评估0~5岁儿童发热舒适度，以及疼痛等不适的评估。</p>
+          
+          <div class="pain-scale-form" id="pain-scale-form">
+            ${this.renderPainScale()}
+          </div>
+          
+          <div class="scale-result" id="pain-scale-result" style="display: none;">
+            <div class="result-card">
+              <h3>评估结果</h3>
+              <div class="result-score">
+                <span class="score-label">疼痛评分：</span>
+                <span class="score-value" id="pain-total-score">0</span>
+                <span class="score-unit">分</span>
+              </div>
+              <div class="result-interpretation" id="pain-result-interpretation"></div>
+            </div>
           </div>
         </section>
       </div>
@@ -73,6 +149,348 @@ class ClinicalPage {
     this.bindEvents();
     // 渲染情绪日历
     this.renderEmotionCalendar();
+    // 渲染情绪趋势图
+    this.renderEmotionChart();
+  }
+
+  // 渲染Wong-Baker面部表情疼痛量表
+  renderPainScale() {
+    const painLevels = [
+      { score: 0, emoji: '😊', label: 'No Hurt', description: '无痛' },
+      { score: 2, emoji: '🙂', label: 'Hurts Little Bit', description: '有点痛' },
+      { score: 4, emoji: '😐', label: 'Hurts Little More', description: '轻微疼痛' },
+      { score: 6, emoji: '😟', label: 'Hurts Even More', description: '疼痛明显' },
+      { score: 8, emoji: '😣', label: 'Hurts Whole Lot', description: '疼痛严重' },
+      { score: 10, emoji: '😭', label: 'Hurts Worst', description: '疼痛剧烈' }
+    ];
+
+    return `
+      <form class="pain-scale-selector" id="pain-scale-selector">
+        <div class="pain-faces-grid">
+          ${painLevels.map(level => `
+            <label class="pain-face-item">
+              <input type="radio" name="pain-level" value="${level.score}" data-score="${level.score}" required>
+              <div class="pain-face-card">
+                <div class="pain-face-image-container">
+                  <img src="assets/pain-faces/face-${level.score}.png" 
+                       alt="${level.description}" 
+                       class="pain-face-image"
+                       onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                  <div class="pain-face-emoji-fallback" style="display:none;">${level.emoji}</div>
+                </div>
+                <div class="pain-face-score">${level.score}</div>
+                <div class="pain-face-label">${level.description}</div>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+        
+        <div class="pain-scale-legend">
+          <p><strong>评分标准：</strong></p>
+          <ul>
+            <li>0分：无痛 (No Hurt)</li>
+            <li>2分：有点痛 (Hurts Little Bit)</li>
+            <li>4分：轻微疼痛 (Hurts Little More)</li>
+            <li>6分：疼痛明显 (Hurts Even More)</li>
+            <li>8分：疼痛严重 (Hurts Whole Lot)</li>
+            <li>10分：疼痛剧烈 (Hurts Worst)</li>
+          </ul>
+        </div>
+        
+        <div class="pain-scale-actions">
+          <button type="button" class="btn btn-primary" id="submit-pain-score-btn">
+            提交评分 📊
+          </button>
+          <button type="button" class="btn btn-secondary" id="reset-pain-scale-btn">
+            重新选择
+          </button>
+        </div>
+      </form>
+    `;
+  }
+
+  // 获取疼痛表情的SVG路径
+  getPainFaceSVG(score) {
+    switch(score) {
+      case 0: // 开心笑脸
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="32" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="38" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="62" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="68" cy="37" r="2" fill="#4A5568"/>
+          <path d="M 30 60 Q 50 75 70 60" stroke="#4A5568" stroke-width="3" fill="none" stroke-linecap="round"/>
+        `;
+      case 2: // 微笑
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="32" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="38" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="62" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="68" cy="37" r="2" fill="#4A5568"/>
+          <path d="M 30 65 Q 50 72 70 65" stroke="#4A5568" stroke-width="3" fill="none" stroke-linecap="round"/>
+        `;
+      case 4: // 平静
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="32" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="38" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="62" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="68" cy="37" r="2" fill="#4A5568"/>
+          <line x1="30" y1="65" x2="70" y2="65" stroke="#4A5568" stroke-width="3" stroke-linecap="round"/>
+        `;
+      case 6: // 不开心
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="32" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="38" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="62" cy="37" r="2" fill="#4A5568"/>
+          <circle cx="68" cy="37" r="2" fill="#4A5568"/>
+          <path d="M 30 70 Q 50 60 70 70" stroke="#4A5568" stroke-width="3" fill="none" stroke-linecap="round"/>
+        `;
+      case 8: // 难过
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <path d="M 28 32 L 32 36 L 38 32" stroke="#4A5568" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 62 32 L 68 36 L 72 32" stroke="#4A5568" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 30 72 Q 50 58 70 72" stroke="#4A5568" stroke-width="3" fill="none" stroke-linecap="round"/>
+        `;
+      case 10: // 哭泣
+        return `
+          <circle cx="35" cy="40" r="4" fill="#4A5568"/>
+          <circle cx="65" cy="40" r="4" fill="#4A5568"/>
+          <path d="M 28 32 L 32 36 L 38 32" stroke="#4A5568" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 62 32 L 68 36 L 72 32" stroke="#4A5568" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 30 75 Q 50 60 70 75" stroke="#4A5568" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="30" cy="50" r="2" fill="#4A90E2"/>
+          <circle cx="70" cy="50" r="2" fill="#4A90E2"/>
+          <path d="M 30 52 L 28 60" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/>
+          <path d="M 70 52 L 72 60" stroke="#4A90E2" stroke-width="2" stroke-linecap="round"/>
+        `;
+      default:
+        return '';
+    }
+  }
+
+  // 渲染儿童焦虑性情绪障碍筛查表
+  renderAnxietyScale() {
+    const questions = [
+      { id: 1, text: '当害怕时会感到呼吸困难' },
+      { id: 2, text: '在学校里感到头痛' },
+      { id: 3, text: '不喜欢与自己不太熟的人在一起' },
+      { id: 4, text: '不敢在外面过夜' },
+      { id: 5, text: '害怕喜欢自己的人' },
+      { id: 6, text: '受惊吓时有一种窒息感' },
+      { id: 7, text: '易紧张' },
+      { id: 8, text: '爸爸妈妈走到哪会跟到哪' },
+      { id: 9, text: '别人说我有点紧张' },
+      { id: 10, text: '与自己不太熟的人在一起感到紧张' },
+      { id: 11, text: '在学校里胃疼' },
+      { id: 12, text: '受惊吓时觉得自己要发疯' },
+      { id: 13, text: '害怕独自睡觉' },
+      { id: 14, text: '为成为一个好孩子而担心' },
+      { id: 15, text: '受惊吓时觉得周围事物不真实' },
+      { id: 16, text: '做关于父母都到不幸的噩梦' },
+      { id: 17, text: '担心去上学' },
+      { id: 18, text: '受惊吓时心跳厉害' },
+      { id: 19, text: '经常发抖' },
+      { id: 20, text: '做关于自己碰到不幸的噩梦' },
+      { id: 21, text: '担心某些事情会使自己崩溃/尽' },
+      { id: 22, text: '受惊吓时大汗淋漓' },
+      { id: 23, text: '是个"担心虫"' },
+      { id: 24, text: '无缘无故地害怕' },
+      { id: 25, text: '害怕自己单独呆在家里' },
+      { id: 26, text: '很难与自己不太熟悉的人交谈' },
+      { id: 27, text: '害怕时会有呕吐或恶心感' },
+      { id: 28, text: '别人说我担心太多' },
+      { id: 29, text: '不喜欢离开家' },
+      { id: 30, text: '害怕出现焦虑或惊恐发作' },
+      { id: 31, text: '担心不幸的事情会发生在父母身上' },
+      { id: 32, text: '与不太熟悉的人在一起会感到紧张' },
+      { id: 33, text: '对即将发生的事情担心' },
+      { id: 34, text: '受惊吓时有一种上吐的感觉' },
+      { id: 35, text: '对自己做事的能力担心' },
+      { id: 36, text: '害怕上学' },
+      { id: 37, text: '对已经发生的事情担心' },
+      { id: 38, text: '受惊吓时头晕目眩' },
+      { id: 39, text: '黑暗的儿童或成人在一起时感到紧张，当他们看我时，我总是想做点什么<br/>（如：大声朗读、讲话、游戏或体育活动）' },
+      { id: 40, text: '对参加有许多不熟悉的人在场的聚会、舞会或其他场合感到紧张' },
+      { id: 41, text: '害羞' }
+    ];
+
+    return `
+      <form class="anxiety-scale-table" id="anxiety-scale-table">
+        <table class="scale-table">
+          <thead>
+            <tr>
+              <th class="item-column">条目</th>
+              <th class="option-column">没有或几乎没有</th>
+              <th class="option-column">部分存在</th>
+              <th class="option-column">有或经常有</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${questions.map(q => `
+              <tr>
+                <td class="item-text">
+                  ${q.id}.${q.text}
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="aq${q.id}" value="0" data-score="0" required>
+                    <span class="radio-custom"></span>
+                    <span class="score-text">0分</span>
+                  </label>
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="aq${q.id}" value="1" data-score="1">
+                    <span class="radio-custom"></span>
+                    <span class="score-text">1分</span>
+                  </label>
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="aq${q.id}" value="2" data-score="2">
+                    <span class="radio-custom"></span>
+                    <span class="score-text">2分</span>
+                  </label>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" class="total-row">
+                <button type="button" class="btn btn-primary" id="calculate-anxiety-score-btn">
+                  计算总分 📊
+                </button>
+                <button type="button" class="btn btn-secondary" id="reset-anxiety-scale-btn">
+                  重新填写
+                </button>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+        
+        <div class="scale-factors">
+          <h4>因子分类</h4>
+          <div class="factors-grid">
+            <div class="factor-item">
+              <span class="factor-label">躯体化/惊恐因子分：</span>
+              <span class="factor-value" id="factor-panic">-</span>
+              <span class="factor-items">（题目：1,6,9,12,15,18,19,22,24,27,30,34,38）</span>
+            </div>
+            <div class="factor-item">
+              <span class="factor-label">广泛性焦虑因子分：</span>
+              <span class="factor-value" id="factor-general">-</span>
+              <span class="factor-items">（题目：5,7,14,21,23,28,33,35,37）</span>
+            </div>
+            <div class="factor-item">
+              <span class="factor-label">分离性焦虑因子分：</span>
+              <span class="factor-value" id="factor-separation">-</span>
+              <span class="factor-items">（题目：4,8,13,16,20,25,29,31）</span>
+            </div>
+            <div class="factor-item">
+              <span class="factor-label">社交恐怖因子分：</span>
+              <span class="factor-value" id="factor-social">-</span>
+              <span class="factor-items">（题目：3,10,26,32,39,40,41）</span>
+            </div>
+            <div class="factor-item">
+              <span class="factor-label">学校恐怖因子分：</span>
+              <span class="factor-value" id="factor-school">-</span>
+              <span class="factor-items">（题目：2,11,17,36）</span>
+            </div>
+          </div>
+        </div>
+      </form>
+    `;
+  }
+
+  // 渲染儿童抑郁障碍自评量表
+  renderDepressionScale() {
+    const questions = [
+      { id: 1, text: '盼望美好事物', reverse: true, scores: [2, 1, 0] },
+      { id: 2, text: '睡得很香', reverse: true, scores: [2, 1, 0] },
+      { id: 3, text: '总是想哭', reverse: false, scores: [0, 1, 2] },
+      { id: 4, text: '喜欢出去玩', reverse: true, scores: [2, 1, 0] },
+      { id: 5, text: '想离家出走', reverse: false, scores: [0, 1, 2] },
+      { id: 6, text: '肚子痛', reverse: false, scores: [0, 1, 2] },
+      { id: 7, text: '精力充沛', reverse: true, scores: [2, 1, 0] },
+      { id: 8, text: '吃东西香', reverse: true, scores: [2, 1, 0] },
+      { id: 9, text: '对自己有信心', reverse: true, scores: [2, 1, 0] },
+      { id: 10, text: '生活没意思', reverse: false, scores: [0, 1, 2] },
+      { id: 11, text: '做事令人满意', reverse: true, scores: [2, 1, 0] },
+      { id: 12, text: '喜欢各种事物', reverse: true, scores: [2, 1, 0] },
+      { id: 13, text: '爱与家人交谈', reverse: true, scores: [2, 1, 0] },
+      { id: 14, text: '做噩梦', reverse: false, scores: [0, 1, 2] },
+      { id: 15, text: '感到孤独', reverse: false, scores: [0, 1, 2] },
+      { id: 16, text: '容易高兴起来', reverse: true, scores: [2, 1, 0] },
+      { id: 17, text: '感到愉快', reverse: false, scores: [0, 1, 2] },
+      { id: 18, text: '感到烦恼', reverse: false, scores: [0, 1, 2] }
+    ];
+
+    return `
+      <form class="depression-scale-table" id="depression-scale-table">
+        <table class="scale-table">
+          <thead>
+            <tr>
+              <th class="item-column">条目</th>
+              <th class="option-column">没有</th>
+              <th class="option-column">有时有</th>
+              <th class="option-column">经常有</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${questions.map(q => `
+              <tr>
+                <td class="item-text">
+                  ${q.reverse ? '*' : ''}${q.id}.${q.text}
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="q${q.id}" value="0" data-score="${q.scores[0]}" required>
+                    <span class="radio-custom"></span>
+                    <span class="score-text">${q.scores[0]}分</span>
+                  </label>
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="q${q.id}" value="1" data-score="${q.scores[1]}">
+                    <span class="radio-custom"></span>
+                    <span class="score-text">${q.scores[1]}分</span>
+                  </label>
+                </td>
+                <td class="option-cell">
+                  <label class="radio-label">
+                    <input type="radio" name="q${q.id}" value="2" data-score="${q.scores[2]}">
+                    <span class="radio-custom"></span>
+                    <span class="score-text">${q.scores[2]}分</span>
+                  </label>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" class="total-row">
+                <button type="button" class="btn btn-primary" id="calculate-score-btn">
+                  计算总分 📊
+                </button>
+                <button type="button" class="btn btn-secondary" id="reset-scale-btn">
+                  重新填写
+                </button>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </form>
+    `;
   }
 
   // 渲染情绪记录卡片
@@ -218,32 +636,6 @@ class ClinicalPage {
     }
   }
 
-  // 渲染医疗场景视频
-  renderMedicalVideos() {
-    const videos = [
-      { name: '抽血', file: '抽血.mp4', icon: '💉' },
-      { name: '打疫苗', file: '打疫苗.mp4', icon: '💉' },
-      { name: '儿童B超', file: '儿童B超.mp4', icon: '🔍' },
-      { name: '肺部听诊', file: '肺部听诊.MP4', icon: '🩺' },
-      { name: '腹部触诊', file: '腹部触诊.mp4', icon: '👨‍⚕️' },
-      { name: '静脉输液', file: '静脉输液.mp4', icon: '💧' },
-      { name: '口服药物', file: '口服药物.mp4', icon: '💊' },
-      { name: '伤口消毒包扎', file: '伤口的消毒与包扎.mp4', icon: '🩹' },
-      { name: '雾化吸入', file: '雾化吸入.MP4', icon: '😷' },
-      { name: '心电图检查', file: '心电图检查.mp4', icon: '❤️' },
-      { name: '咽喉检查', file: '咽喉检查.mp4', icon: '👄' },
-      { name: '振动排痰', file: '振动排痰.mp4', icon: '🫁' }
-    ];
-
-    return videos.map(video => `
-      <div class="medical-video-card" data-video="${video.file}">
-        <div class="video-icon">${video.icon}</div>
-        <div class="video-name">${video.name}</div>
-        <div class="video-play-btn">▶️ 播放</div>
-      </div>
-    `).join('');
-  }
-
   // 绑定事件
   bindEvents() {
     // 添加情绪记录按钮
@@ -256,40 +648,101 @@ class ClinicalPage {
     const startAssessmentBtn = this.container.querySelector('#start-assessment-btn');
     if (startAssessmentBtn) {
       startAssessmentBtn.addEventListener('click', () => {
-        const assessmentSection = this.container.querySelector('.assessment-section');
-        if (assessmentSection) {
-          assessmentSection.scrollIntoView({ behavior: 'smooth' });
+        const scaleSection = this.container.querySelector('.depression-scale-section');
+        if (scaleSection) {
+          scaleSection.scrollIntoView({ behavior: 'smooth' });
         }
       });
     }
 
-    // 查看视频按钮
-    const viewVideosBtn = this.container.querySelector('#view-videos-btn');
-    if (viewVideosBtn) {
-      viewVideosBtn.addEventListener('click', () => {
-        const videosSection = this.container.querySelector('.medical-videos-section');
-        if (videosSection) {
-          videosSection.scrollIntoView({ behavior: 'smooth' });
+    // 日历导航按钮 - 按周切换
+    const prevWeekBtn = this.container.querySelector('#prev-week');
+    const nextWeekBtn = this.container.querySelector('#next-week');
+    const todayBtn = this.container.querySelector('#today-btn');
+    const yearInput = this.container.querySelector('#year-input');
+    const monthInput = this.container.querySelector('#month-input');
+    const dayInput = this.container.querySelector('#day-input');
+    
+    if (prevWeekBtn) {
+      prevWeekBtn.addEventListener('click', () => {
+        // 往前7天
+        this.currentDate.setDate(this.currentDate.getDate() - 7);
+        this.renderEmotionCalendar();
+      });
+    }
+    
+    if (nextWeekBtn) {
+      nextWeekBtn.addEventListener('click', () => {
+        // 往后7天
+        this.currentDate.setDate(this.currentDate.getDate() + 7);
+        this.renderEmotionCalendar();
+      });
+    }
+    
+    if (todayBtn) {
+      todayBtn.addEventListener('click', () => {
+        this.currentDate = new Date();
+        this.renderEmotionCalendar();
+      });
+    }
+    
+    // 年份输入框
+    if (yearInput) {
+      yearInput.addEventListener('change', () => {
+        const year = parseInt(yearInput.value);
+        if (year >= 2020 && year <= 2099) {
+          this.currentDate.setFullYear(year);
+          this.renderEmotionCalendar();
+        } else {
+          yearInput.value = this.currentDate.getFullYear();
+        }
+      });
+      
+      yearInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          yearInput.blur();
         }
       });
     }
-
-    // 删除情绪记录
-    this.container.addEventListener('click', (e) => {
-      if (e.target.classList.contains('delete-emotion-btn')) {
-        const id = e.target.dataset.id;
-        this.deleteEmotionRecord(id);
-      }
-    });
-
-    // 医疗视频点击
-    this.container.addEventListener('click', (e) => {
-      const videoCard = e.target.closest('.medical-video-card');
-      if (videoCard) {
-        const videoFile = videoCard.dataset.video;
-        this.playMedicalVideo(videoFile);
-      }
-    });
+    
+    // 月份输入框
+    if (monthInput) {
+      monthInput.addEventListener('change', () => {
+        const month = parseInt(monthInput.value);
+        if (month >= 1 && month <= 12) {
+          this.currentDate.setMonth(month - 1);
+          this.renderEmotionCalendar();
+        } else {
+          monthInput.value = this.currentDate.getMonth() + 1;
+        }
+      });
+      
+      monthInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          monthInput.blur();
+        }
+      });
+    }
+    
+    // 日期输入框
+    if (dayInput) {
+      dayInput.addEventListener('change', () => {
+        const day = parseInt(dayInput.value);
+        const maxDay = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 0).getDate();
+        if (day >= 1 && day <= maxDay) {
+          this.currentDate.setDate(day);
+          this.renderEmotionCalendar();
+        } else {
+          dayInput.value = this.currentDate.getDate();
+        }
+      });
+      
+      dayInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          dayInput.blur();
+        }
+      });
+    }
 
     // 评估表单提交
     const assessmentForm = this.container.querySelector('#assessment-questionnaire');
@@ -308,6 +761,376 @@ class ClinicalPage {
         if (form) form.reset();
       });
     }
+    
+    // 图表切换按钮
+    const chartToggleBtns = this.container.querySelectorAll('.chart-toggle-btn');
+    chartToggleBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        this.chartViewMode = mode;
+        
+        // 更新按钮状态
+        chartToggleBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        // 重新渲染图表
+        this.renderEmotionChart();
+      });
+    });
+    
+    // 删除情绪记录
+    this.container.addEventListener('click', (e) => {
+      if (e.target.classList.contains('delete-emotion-btn')) {
+        const id = e.target.dataset.id;
+        this.deleteEmotionRecord(id);
+      }
+    });
+    
+    // 抑郁量表计算按钮
+    const calculateScoreBtn = this.container.querySelector('#calculate-score-btn');
+    if (calculateScoreBtn) {
+      calculateScoreBtn.addEventListener('click', () => {
+        this.calculateDepressionScore();
+      });
+    }
+    
+    // 抑郁量表重置按钮
+    const resetScaleBtn = this.container.querySelector('#reset-scale-btn');
+    if (resetScaleBtn) {
+      resetScaleBtn.addEventListener('click', () => {
+        const form = this.container.querySelector('#depression-scale-table');
+        if (form) {
+          form.reset();
+          const resultDiv = this.container.querySelector('#scale-result');
+          if (resultDiv) {
+            resultDiv.style.display = 'none';
+          }
+        }
+      });
+    }
+    
+    // 焦虑量表计算按钮
+    const calculateAnxietyScoreBtn = this.container.querySelector('#calculate-anxiety-score-btn');
+    if (calculateAnxietyScoreBtn) {
+      calculateAnxietyScoreBtn.addEventListener('click', () => {
+        this.calculateAnxietyScore();
+      });
+    }
+    
+    // 焦虑量表重置按钮
+    const resetAnxietyScaleBtn = this.container.querySelector('#reset-anxiety-scale-btn');
+    if (resetAnxietyScaleBtn) {
+      resetAnxietyScaleBtn.addEventListener('click', () => {
+        const form = this.container.querySelector('#anxiety-scale-table');
+        if (form) {
+          form.reset();
+          const resultDiv = this.container.querySelector('#anxiety-scale-result');
+          if (resultDiv) {
+            resultDiv.style.display = 'none';
+          }
+        }
+      });
+    }
+    
+    // 疼痛量表提交按钮
+    const submitPainScoreBtn = this.container.querySelector('#submit-pain-score-btn');
+    if (submitPainScoreBtn) {
+      submitPainScoreBtn.addEventListener('click', () => {
+        this.submitPainScore();
+      });
+    }
+    
+    // 疼痛量表重置按钮
+    const resetPainScaleBtn = this.container.querySelector('#reset-pain-scale-btn');
+    if (resetPainScaleBtn) {
+      resetPainScaleBtn.addEventListener('click', () => {
+        const form = this.container.querySelector('#pain-scale-selector');
+        if (form) {
+          form.reset();
+          const resultDiv = this.container.querySelector('#pain-scale-result');
+          if (resultDiv) {
+            resultDiv.style.display = 'none';
+          }
+        }
+      });
+    }
+  }
+
+  // 提交疼痛评分
+  submitPainScore() {
+    const form = this.container.querySelector('#pain-scale-selector');
+    if (!form) return;
+    
+    const selectedInput = form.querySelector('input[name="pain-level"]:checked');
+    
+    if (!selectedInput) {
+      if (typeof Notification !== 'undefined' && Notification.show) {
+        Notification.show('请选择一个疼痛等级 😊', 'warning');
+      } else {
+        alert('请选择一个疼痛等级');
+      }
+      return;
+    }
+    
+    const score = parseInt(selectedInput.dataset.score);
+    
+    // 显示结果
+    const resultDiv = this.container.querySelector('#pain-scale-result');
+    const scoreValue = this.container.querySelector('#pain-total-score');
+    const interpretation = this.container.querySelector('#pain-result-interpretation');
+    
+    if (resultDiv && scoreValue && interpretation) {
+      scoreValue.textContent = score;
+      
+      // 根据得分给出解释
+      let interpretationText = '';
+      let interpretationClass = '';
+      
+      if (score === 0) {
+        interpretationText = '✅ 无痛：孩子目前没有疼痛感，状态良好。';
+        interpretationClass = 'normal';
+      } else if (score <= 2) {
+        interpretationText = '😊 有点痛：孩子感到轻微不适，可以通过安抚缓解。';
+        interpretationClass = 'normal';
+      } else if (score <= 4) {
+        interpretationText = '⚠️ 轻微疼痛：孩子有明显的不适感，建议给予关注和安慰。';
+        interpretationClass = 'mild';
+      } else if (score <= 6) {
+        interpretationText = '⚠️ 疼痛明显：孩子疼痛较为明显，建议采取适当的缓解措施。';
+        interpretationClass = 'moderate';
+      } else if (score <= 8) {
+        interpretationText = '🚨 疼痛严重：孩子疼痛严重，建议立即采取止痛措施或就医。';
+        interpretationClass = 'severe';
+      } else {
+        interpretationText = '🚨 疼痛剧烈：孩子疼痛剧烈，请立即就医处理！';
+        interpretationClass = 'severe';
+      }
+      
+      interpretation.innerHTML = `<p class="interpretation-text ${interpretationClass}">${interpretationText}</p>`;
+      resultDiv.style.display = 'block';
+      
+      // 滚动到结果区域
+      resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      // 保存评估结果
+      this.savePainScaleResult(score, interpretationText);
+    }
+  }
+
+  // 保存疼痛量表结果
+  savePainScaleResult(score, interpretation) {
+    const result = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      date: new Date().toLocaleDateString('zh-CN'),
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      score: score,
+      interpretation: interpretation
+    };
+    
+    const results = JSON.parse(localStorage.getItem('pain_scale_results') || '[]');
+    results.unshift(result);
+    localStorage.setItem('pain_scale_results', JSON.stringify(results));
+  }
+
+  // 计算焦虑量表得分
+  calculateAnxietyScore() {
+    const form = this.container.querySelector('#anxiety-scale-table');
+    if (!form) return;
+    
+    // 检查是否所有题目都已回答
+    const checkedInputs = form.querySelectorAll('input[type="radio"]:checked');
+    
+    if (checkedInputs.length < 41) {
+      if (typeof Notification !== 'undefined' && Notification.show) {
+        Notification.show('请完成所有题目后再计算得分 📝', 'warning');
+      } else {
+        alert('请完成所有题目后再计算得分');
+      }
+      return;
+    }
+    
+    // 计算总分和各因子分
+    let totalScore = 0;
+    const scores = {};
+    
+    checkedInputs.forEach(input => {
+      const questionId = parseInt(input.name.replace('aq', ''));
+      const score = parseInt(input.dataset.score);
+      scores[questionId] = score;
+      totalScore += score;
+    });
+    
+    // 计算各因子分
+    const panicScore = [1,6,9,12,15,18,19,22,24,27,30,34,38].reduce((sum, id) => sum + (scores[id] || 0), 0);
+    const generalScore = [5,7,14,21,23,28,33,35,37].reduce((sum, id) => sum + (scores[id] || 0), 0);
+    const separationScore = [4,8,13,16,20,25,29,31].reduce((sum, id) => sum + (scores[id] || 0), 0);
+    const socialScore = [3,10,26,32,39,40,41].reduce((sum, id) => sum + (scores[id] || 0), 0);
+    const schoolScore = [2,11,17,36].reduce((sum, id) => sum + (scores[id] || 0), 0);
+    
+    // 更新因子分显示
+    const factorPanic = this.container.querySelector('#factor-panic');
+    const factorGeneral = this.container.querySelector('#factor-general');
+    const factorSeparation = this.container.querySelector('#factor-separation');
+    const factorSocial = this.container.querySelector('#factor-social');
+    const factorSchool = this.container.querySelector('#factor-school');
+    
+    if (factorPanic) factorPanic.textContent = panicScore;
+    if (factorGeneral) factorGeneral.textContent = generalScore;
+    if (factorSeparation) factorSeparation.textContent = separationScore;
+    if (factorSocial) factorSocial.textContent = socialScore;
+    if (factorSchool) factorSchool.textContent = schoolScore;
+    
+    // 显示结果
+    const resultDiv = this.container.querySelector('#anxiety-scale-result');
+    const scoreValue = this.container.querySelector('#anxiety-total-score');
+    const interpretation = this.container.querySelector('#anxiety-result-interpretation');
+    
+    if (resultDiv && scoreValue && interpretation) {
+      scoreValue.textContent = totalScore;
+      
+      // 根据得分给出解释（以常模总分第80百分位≥23分作为划分外）
+      let interpretationText = '';
+      let interpretationClass = '';
+      
+      if (totalScore < 23) {
+        interpretationText = '✅ 正常范围：孩子的焦虑水平在正常范围内，没有明显的焦虑问题。';
+        interpretationClass = 'normal';
+      } else if (totalScore < 30) {
+        interpretationText = '⚠️ 轻度焦虑：孩子可能存在轻度焦虑倾向，建议关注并给予更多情感支持。';
+        interpretationClass = 'mild';
+      } else if (totalScore < 40) {
+        interpretationText = '⚠️ 中度焦虑：孩子的焦虑水平较高，建议寻求专业心理咨询师的帮助。';
+        interpretationClass = 'moderate';
+      } else {
+        interpretationText = '🚨 重度焦虑：孩子的焦虑问题严重，强烈建议立即寻求专业医生或心理治疗师的帮助。';
+        interpretationClass = 'severe';
+      }
+      
+      // 添加因子分析
+      let factorAnalysis = '<div class="factor-analysis"><h4>因子分析：</h4><ul>';
+      if (panicScore >= 7) factorAnalysis += '<li>⚠️ 躯体化/惊恐因子分较高，可能存在惊恐障碍倾向</li>';
+      if (generalScore >= 9) factorAnalysis += '<li>⚠️ 广泛性焦虑因子分较高，可能存在广泛性焦虑倾向</li>';
+      if (separationScore >= 5) factorAnalysis += '<li>⚠️ 分离性焦虑因子分较高，可能存在分离焦虑倾向</li>';
+      if (socialScore >= 8) factorAnalysis += '<li>⚠️ 社交恐怖因子分较高，可能存在社交焦虑倾向</li>';
+      if (schoolScore >= 3) factorAnalysis += '<li>⚠️ 学校恐怖因子分较高，可能存在学校焦虑倾向</li>';
+      if (panicScore < 7 && generalScore < 9 && separationScore < 5 && socialScore < 8 && schoolScore < 3) {
+        factorAnalysis += '<li>✅ 各因子分均在正常范围内</li>';
+      }
+      factorAnalysis += '</ul></div>';
+      
+      interpretation.innerHTML = `
+        <p class="interpretation-text ${interpretationClass}">${interpretationText}</p>
+        ${factorAnalysis}
+      `;
+      resultDiv.style.display = 'block';
+      
+      // 滚动到结果区域
+      resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      // 保存评估结果
+      this.saveAnxietyScaleResult(totalScore, interpretationText, {
+        panic: panicScore,
+        general: generalScore,
+        separation: separationScore,
+        social: socialScore,
+        school: schoolScore
+      });
+    }
+  }
+
+  // 保存焦虑量表结果
+  saveAnxietyScaleResult(score, interpretation, factors) {
+    const result = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      date: new Date().toLocaleDateString('zh-CN'),
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      score: score,
+      interpretation: interpretation,
+      factors: factors
+    };
+    
+    const results = JSON.parse(localStorage.getItem('anxiety_scale_results') || '[]');
+    results.unshift(result);
+    localStorage.setItem('anxiety_scale_results', JSON.stringify(results));
+  }
+
+  // 计算抑郁量表得分
+  calculateDepressionScore() {
+    const form = this.container.querySelector('#depression-scale-table');
+    if (!form) return;
+    
+    // 检查是否所有题目都已回答
+    const allInputs = form.querySelectorAll('input[type="radio"]');
+    const checkedInputs = form.querySelectorAll('input[type="radio"]:checked');
+    
+    if (checkedInputs.length < 18) {
+      if (typeof Notification !== 'undefined' && Notification.show) {
+        Notification.show('请完成所有题目后再计算得分 📝', 'warning');
+      } else {
+        alert('请完成所有题目后再计算得分');
+      }
+      return;
+    }
+    
+    // 计算总分
+    let totalScore = 0;
+    checkedInputs.forEach(input => {
+      totalScore += parseInt(input.dataset.score);
+    });
+    
+    // 显示结果
+    const resultDiv = this.container.querySelector('#scale-result');
+    const scoreValue = this.container.querySelector('#total-score');
+    const interpretation = this.container.querySelector('#result-interpretation');
+    
+    if (resultDiv && scoreValue && interpretation) {
+      scoreValue.textContent = totalScore;
+      
+      // 根据得分给出解释
+      let interpretationText = '';
+      let interpretationClass = '';
+      
+      if (totalScore <= 15) {
+        interpretationText = '✅ 正常范围：孩子的情绪状态良好，没有明显的抑郁倾向。';
+        interpretationClass = 'normal';
+      } else if (totalScore <= 20) {
+        interpretationText = '⚠️ 轻度抑郁：孩子可能存在轻度的情绪问题，建议关注并给予更多陪伴和支持。';
+        interpretationClass = 'mild';
+      } else if (totalScore <= 25) {
+        interpretationText = '⚠️ 中度抑郁：孩子的情绪问题较为明显，建议寻求专业心理咨询师的帮助。';
+        interpretationClass = 'moderate';
+      } else {
+        interpretationText = '🚨 重度抑郁：孩子的情绪问题严重，强烈建议立即寻求专业医生或心理治疗师的帮助。';
+        interpretationClass = 'severe';
+      }
+      
+      interpretation.innerHTML = `<p class="interpretation-text ${interpretationClass}">${interpretationText}</p>`;
+      resultDiv.style.display = 'block';
+      
+      // 滚动到结果区域
+      resultDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      
+      // 保存评估结果
+      this.saveDepressionScaleResult(totalScore, interpretationText);
+    }
+  }
+
+  // 保存抑郁量表结果
+  saveDepressionScaleResult(score, interpretation) {
+    const result = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      date: new Date().toLocaleDateString('zh-CN'),
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      score: score,
+      interpretation: interpretation
+    };
+    
+    const results = JSON.parse(localStorage.getItem('depression_scale_results') || '[]');
+    results.unshift(result);
+    localStorage.setItem('depression_scale_results', JSON.stringify(results));
   }
 
   // 显示添加情绪对话框
@@ -348,17 +1171,23 @@ class ClinicalPage {
             </div>
           </div>
           <div class="form-group">
-            <label>情绪强度 (1-5):</label>
-            <input type="range" name="intensity" min="1" max="5" value="3" class="intensity-slider">
-            <div class="intensity-display">⭐⭐⭐</div>
+            <label>情绪强度:</label>
+            <div class="star-rating">
+              <span class="star" data-value="1">⭐</span>
+              <span class="star" data-value="2">⭐</span>
+              <span class="star" data-value="3">⭐</span>
+              <span class="star" data-value="4">⭐</span>
+              <span class="star" data-value="5">⭐</span>
+            </div>
+            <input type="hidden" name="intensity" value="3">
           </div>
           <div class="form-group">
             <label>备注 (可选):</label>
             <textarea name="note" rows="3" placeholder="今天发生了什么呢?"></textarea>
           </div>
           <div class="dialog-actions">
-            <button type="submit" class="btn btn-primary">保存</button>
-            <button type="button" class="btn btn-secondary" id="cancel-emotion">取消</button>
+            <button type="submit" class="btn btn-primary">💾 保存</button>
+            <button type="button" class="btn btn-secondary" id="cancel-emotion">❌ 取消</button>
           </div>
         </form>
       </div>
@@ -366,13 +1195,61 @@ class ClinicalPage {
 
     document.body.appendChild(dialog);
 
-    // 强度滑块事件
-    const slider = dialog.querySelector('.intensity-slider');
-    const display = dialog.querySelector('.intensity-display');
-    slider.addEventListener('input', (e) => {
-      const value = parseInt(e.target.value);
-      display.textContent = '⭐'.repeat(value);
+    // 星星评分点击事件
+    const stars = dialog.querySelectorAll('.star');
+    const intensityInput = dialog.querySelector('input[name="intensity"]');
+    
+    // 初始化默认选中3颗星
+    updateStars(3);
+    
+    stars.forEach(star => {
+      // 点击事件
+      star.addEventListener('click', () => {
+        const value = parseInt(star.dataset.value);
+        intensityInput.value = value;
+        updateStars(value);
+        
+        // 添加点击反馈音效(如果需要)
+        star.style.animation = 'none';
+        setTimeout(() => {
+          star.style.animation = '';
+        }, 10);
+      });
+      
+      // 鼠标悬停效果
+      star.addEventListener('mouseenter', () => {
+        const value = parseInt(star.dataset.value);
+        highlightStars(value);
+      });
     });
+    
+    // 鼠标离开星星区域时恢复到当前选中状态
+    const starRating = dialog.querySelector('.star-rating');
+    starRating.addEventListener('mouseleave', () => {
+      updateStars(parseInt(intensityInput.value));
+    });
+    
+    // 更新星星显示(选中状态)
+    function updateStars(value) {
+      stars.forEach((star, index) => {
+        star.classList.remove('active', 'inactive', 'hover');
+        if (index < value) {
+          star.classList.add('active');
+        } else {
+          star.classList.add('inactive');
+        }
+      });
+    }
+    
+    // 高亮星星(悬停效果)
+    function highlightStars(value) {
+      stars.forEach((star, index) => {
+        star.classList.remove('hover');
+        if (index < value) {
+          star.classList.add('hover');
+        }
+      });
+    }
 
     // 表单提交
     const form = dialog.querySelector('#emotion-form');
@@ -384,18 +1261,32 @@ class ClinicalPage {
       const note = formData.get('note');
 
       this.saveEmotionRecord({ emotion, emoji, intensity, note });
-      document.body.removeChild(dialog);
+      
+      // 添加关闭动画
+      const modalContent = dialog.querySelector('.modal');
+      modalContent.style.animation = 'bounceOut 0.3s ease';
+      setTimeout(() => {
+        document.body.removeChild(dialog);
+      }, 300);
     });
 
     // 取消按钮
     dialog.querySelector('#cancel-emotion').addEventListener('click', () => {
-      document.body.removeChild(dialog);
+      const modalContent = dialog.querySelector('.modal');
+      modalContent.style.animation = 'bounceOut 0.3s ease';
+      setTimeout(() => {
+        document.body.removeChild(dialog);
+      }, 300);
     });
 
     // 点击遮罩关闭
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) {
-        document.body.removeChild(dialog);
+        const modalContent = dialog.querySelector('.modal');
+        modalContent.style.animation = 'bounceOut 0.3s ease';
+        setTimeout(() => {
+          document.body.removeChild(dialog);
+        }, 300);
       }
     });
   }
@@ -429,6 +1320,9 @@ class ClinicalPage {
 
     // 刷新日历
     this.renderEmotionCalendar();
+    
+    // 刷新趋势图
+    this.renderEmotionChart();
 
     // 显示提示
     if (typeof Notification !== 'undefined' && Notification.show) {
@@ -452,75 +1346,374 @@ class ClinicalPage {
 
     // 刷新日历
     this.renderEmotionCalendar();
+    
+    // 刷新趋势图
+    this.renderEmotionChart();
+  }
+
+  // 渲染情绪趋势图
+  renderEmotionChart() {
+    const canvas = this.container.querySelector('#emotion-chart');
+    if (!canvas) return;
+    
+    // 设置高分辨率画布以提高清晰度
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    
+    // 使用CSS尺寸
+    const width = rect.width;
+    const height = rect.height;
+    
+    const allRecords = this.getEmotionRecords();
+    
+    // 根据模式过滤数据
+    let records = [];
+    if (this.chartViewMode === 'today') {
+      // 当天：显示所有今天的情绪记录
+      const today = new Date().toLocaleDateString('zh-CN');
+      records = allRecords.filter(r => r.date === today);
+    } else {
+      // 本周：只显示来自首页今日心情的记录（本周7天）
+      const now = new Date();
+      const weekStart = new Date(now);
+      const currentDay = now.getDay();
+      const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+      weekStart.setDate(now.getDate() + mondayOffset);
+      weekStart.setHours(0, 0, 0, 0);
+      
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 6);
+      weekEnd.setHours(23, 59, 59, 999);
+      
+      records = allRecords.filter(r => {
+        // 只选取来自首页今日心情的记录
+        if (r.note !== '来自首页今日心情') return false;
+        
+        const recordDate = new Date(r.timestamp);
+        return recordDate >= weekStart && recordDate <= weekEnd;
+      });
+    }
+    
+    // 如果没有记录，显示空状态
+    if (records.length === 0) {
+      ctx.fillStyle = '#999';
+      ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      const emptyText = this.chartViewMode === 'today' ? '今天还没有情绪记录哦' : '本周还没有情绪记录哦';
+      ctx.fillText(emptyText, width / 2, height / 2);
+      return;
+    }
+    
+    // 情绪到数值的映射（开心最高，难过最低）
+    const emotionValues = {
+      '开心': 5,
+      '兴奋': 4.5,
+      '平静': 3,
+      '害怕': 2,
+      '生气': 1.5,
+      '难过': 1
+    };
+    
+    // 准备数据（按时间排序）
+    const sortedRecords = [...records].sort((a, b) => a.timestamp - b.timestamp);
+    
+    // 提取数据点
+    const dataPoints = sortedRecords.map(record => ({
+      time: record.time,
+      date: record.date,
+      value: emotionValues[record.emotion] || 3,
+      emotion: record.emotion,
+      emoji: record.emoji
+    }));
+    
+    // 画布设置
+    const padding = { top: 50, right: 50, bottom: 80, left: 80 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    
+    // 清空画布
+    ctx.clearRect(0, 0, width, height);
+    
+    // 绘制背景
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+    
+    // 绘制标题
+    ctx.fillStyle = '#5D4E6D';
+    ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    const titleText = this.chartViewMode === 'today' ? '今日情绪变化' : '本周情绪变化';
+    ctx.fillText(titleText, width / 2, 30);
+    
+    // 绘制网格线和Y轴标签
+    ctx.strokeStyle = '#E0E0E0';
+    ctx.lineWidth = 1;
+    ctx.fillStyle = '#666';
+    ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    
+    const yLabels = ['难过', '生气', '害怕', '平静', '兴奋', '开心'];
+    const yValues = [1, 1.5, 2, 3, 4.5, 5];
+    
+    yValues.forEach((value, index) => {
+      const y = padding.top + chartHeight - ((value - 1) / 4) * chartHeight;
+      
+      // 绘制网格线
+      ctx.beginPath();
+      ctx.moveTo(padding.left, y);
+      ctx.lineTo(padding.left + chartWidth, y);
+      ctx.stroke();
+      
+      // 绘制Y轴标签
+      ctx.fillText(yLabels[index], padding.left - 15, y);
+    });
+    
+    // 绘制X轴
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padding.left, padding.top + chartHeight);
+    ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+    ctx.stroke();
+    
+    // 绘制Y轴
+    ctx.beginPath();
+    ctx.moveTo(padding.left, padding.top);
+    ctx.lineTo(padding.left, padding.top + chartHeight);
+    ctx.stroke();
+    
+    // 绘制X轴标签
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('时间', width / 2, padding.top + chartHeight + 55);
+    
+    // 绘制Y轴标签
+    ctx.save();
+    ctx.translate(15, height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText('情绪', 0, 0);
+    ctx.restore();
+    
+    // 绘制折线和阴影区域
+    if (dataPoints.length > 0) {
+      // 绘制阴影区域
+      ctx.fillStyle = 'rgba(255, 105, 180, 0.1)';
+      ctx.beginPath();
+      
+      dataPoints.forEach((point, index) => {
+        const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+        const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+        
+        if (index === 0) {
+          ctx.moveTo(x, padding.top + chartHeight);
+          ctx.lineTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      });
+      
+      ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+      ctx.closePath();
+      ctx.fill();
+      
+      // 绘制折线
+      ctx.strokeStyle = '#FF69B4';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      
+      dataPoints.forEach((point, index) => {
+        const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+        const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+        
+        if (index === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+      });
+      
+      ctx.stroke();
+      
+      // 绘制数据点和emoji
+      dataPoints.forEach((point, index) => {
+        const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+        const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+        
+        // 绘制圆点外圈
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // 绘制圆点
+        ctx.fillStyle = '#FF69B4';
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // 绘制emoji
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(point.emoji, x, y - 12);
+        
+        // 绘制X轴标签（日期和时间）
+        ctx.font = '11px "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#666';
+        ctx.textBaseline = 'top';
+        ctx.save();
+        ctx.translate(x, padding.top + chartHeight + 10);
+        ctx.rotate(-Math.PI / 4);
+        ctx.textAlign = 'right';
+        let dateLabel;
+        if (this.chartViewMode === 'today') {
+          // 当天模式：只显示时间
+          dateLabel = point.time;
+        } else {
+          // 本周模式：显示日期
+          dateLabel = point.date.split('/').slice(1).join('/');
+        }
+        ctx.fillText(dateLabel, 0, 0);
+        ctx.restore();
+      });
+    }
   }
 
   // 渲染情绪日历
   renderEmotionCalendar() {
     const calendar = this.container.querySelector('#emotion-calendar');
+    const yearInput = this.container.querySelector('#year-input');
+    const monthInput = this.container.querySelector('#month-input');
+    const dayInput = this.container.querySelector('#day-input');
     if (!calendar) return;
 
     const records = this.getEmotionRecords();
-    const last7Days = [];
-    const today = new Date();
+    
+    // 更新输入框显示
+    const year = this.currentDate.getFullYear();
+    const month = this.currentDate.getMonth();
+    const day = this.currentDate.getDate();
+    if (yearInput) yearInput.value = year;
+    if (monthInput) monthInput.value = month + 1;
+    if (dayInput) dayInput.value = day;
 
-    for (let i = 6; i >= 0; i--) {
-      const date = new Date(today);
-      date.setDate(date.getDate() - i);
+    // 获取当前日期所在周的7天
+    const currentDay = this.currentDate.getDay(); // 0=周日, 1=周一, ...
+    const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay; // 计算到周一的偏移
+    
+    const weekDays = [];
+    const today = new Date();
+    const todayStr = today.toLocaleDateString('zh-CN');
+    
+    // 生成本周7天(周一到周日)
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(this.currentDate);
+      date.setDate(this.currentDate.getDate() + mondayOffset + i);
       const dateStr = date.toLocaleDateString('zh-CN');
-      const dayRecords = records.filter(r => r.date === dateStr);
       
-      last7Days.push({
+      // 获取该日期的所有情绪记录(用于点击查看)
+      const allDayRecords = records.filter(r => r.date === dateStr);
+      
+      // 只显示来自首页今日心情的记录
+      const todayMoodRecord = allDayRecords.find(r => r.note === '来自首页今日心情');
+      const displayRecords = todayMoodRecord ? [todayMoodRecord] : [];
+      
+      weekDays.push({
+        day: date.getDate(),
         date: dateStr,
-        day: date.toLocaleDateString('zh-CN', { weekday: 'short' }),
-        records: dayRecords
+        weekday: ['日', '一', '二', '三', '四', '五', '六'][date.getDay()],
+        isToday: dateStr === todayStr,
+        displayRecords: displayRecords, // 日历上显示的记录
+        allRecords: allDayRecords // 所有记录(用于弹窗)
       });
     }
 
-    calendar.innerHTML = last7Days.map(day => `
-      <div class="calendar-day ${day.records.length > 0 ? 'has-records' : ''}">
-        <div class="day-label">${day.day}</div>
-        <div class="day-emotions">
-          ${day.records.length > 0 ? day.records.map(r => `<span class="day-emoji">${r.emoji}</span>`).join('') : '<span class="no-record">-</span>'}
-        </div>
-        <div class="day-date">${day.date.split('/')[1]}/${day.date.split('/')[2]}</div>
-      </div>
-    `).join('');
-  }
-
-  // 播放医疗视频
-  playMedicalVideo(filename) {
-    const videoPath = `童心画语视频/${filename}`;
-    
-    // 创建视频播放器模态框
-    const modal = document.createElement('div');
-    modal.className = 'video-modal';
-    modal.innerHTML = `
-      <div class="video-modal-overlay"></div>
-      <div class="video-modal-content">
-        <button class="video-modal-close">×</button>
-        <h3 class="video-modal-title">${filename.replace('.mp4', '').replace('.MP4', '')}</h3>
-        <div class="video-player-container" id="medical-video-player"></div>
+    // 渲染一周日历
+    calendar.innerHTML = `
+      <div class="week-calendar">
+        ${weekDays.map(dayData => `
+          <div class="week-day ${dayData.isToday ? 'today' : ''} ${dayData.allRecords.length > 0 ? 'has-records' : ''}" 
+               data-date="${dayData.date}"
+               title="${dayData.date}${dayData.allRecords.length > 0 ? '\n点击查看 ' + dayData.allRecords.length + ' 条情绪记录' : ''}">
+            <div class="week-day-header">
+              <div class="weekday-label">周${dayData.weekday}</div>
+              <div class="day-number">${dayData.day}</div>
+            </div>
+            <div class="day-emotions">
+              ${dayData.displayRecords.length > 0 ? 
+                `<span class="day-emoji">${dayData.displayRecords[0].emoji}</span>`
+                : '<span class="no-emotion">-</span>'}
+            </div>
+          </div>
+        `).join('')}
       </div>
     `;
-
-    document.body.appendChild(modal);
-
-    // 初始化视频播放器
-    if (typeof VideoPlayer !== 'undefined') {
-      const playerContainer = modal.querySelector('#medical-video-player');
-      new VideoPlayer(playerContainer, videoPath);
-    }
-
-    // 关闭按钮
-    const closeBtn = modal.querySelector('.video-modal-close');
-    closeBtn.addEventListener('click', () => {
-      document.body.removeChild(modal);
+    
+    // 添加日期点击事件(有记录的日期都可以点击查看详情)
+    calendar.querySelectorAll('.week-day.has-records').forEach(dayEl => {
+      dayEl.addEventListener('click', () => {
+        const date = dayEl.dataset.date;
+        this.showDayEmotions(date);
+      });
     });
-
+  }
+  
+  // 显示某一天的情绪详情
+  showDayEmotions(date) {
+    const records = this.getEmotionRecords().filter(r => r.date === date);
+    if (records.length === 0) return;
+    
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal day-emotions-modal">
+        <h3>${date} 的情绪记录</h3>
+        <div class="day-emotions-list">
+          ${records.map(record => `
+            <div class="emotion-detail-card">
+              <div class="emotion-header">
+                <span class="emotion-emoji-large">${record.emoji}</span>
+                <div class="emotion-info">
+                  <span class="emotion-name">${record.emotion}</span>
+                  <span class="emotion-time">${record.time}</span>
+                </div>
+              </div>
+              <div class="emotion-intensity">
+                ${this.renderIntensityStars(record.intensity)}
+              </div>
+              ${record.note ? `<p class="emotion-note">${record.note}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+        <div class="dialog-actions">
+          <button class="btn btn-secondary" id="close-day-emotions">关闭</button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // 关闭按钮
+    dialog.querySelector('#close-day-emotions').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
     // 点击遮罩关闭
-    const overlay = modal.querySelector('.video-modal-overlay');
-    overlay.addEventListener('click', () => {
-      document.body.removeChild(modal);
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
     });
   }
 

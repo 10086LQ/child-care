@@ -101,6 +101,7 @@ self.addEventListener('fetch', (event) => {
     }
     
     // 对于画册图片和视频,使用网络优先策略(因为文件较大)
+    // 注意: 如果使用 OSS,视频会从 OSS 加载,不会被 Service Worker 缓存
     if (url.pathname.includes('画册图片') || url.pathname.includes('童心画语视频')) {
         event.respondWith(networkFirst(request));
         return;
