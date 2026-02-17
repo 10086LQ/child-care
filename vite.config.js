@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // GitHub Pages 部署配置
+  base: '/child-care/',
+  
   // 开发服务器配置
   server: {
     port: 8080,
