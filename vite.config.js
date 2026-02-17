@@ -2,7 +2,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   // GitHub Pages 部署配置
-  base: '/child-care/',
+  // 如果部署到 https://username.github.io/repo-name/,则设置为 '/repo-name/'
+  // 如果部署到自定义域名或根路径,则设置为 '/'
+  base: '/',
   
   // 开发服务器配置
   server: {

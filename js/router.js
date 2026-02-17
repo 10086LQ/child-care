@@ -47,9 +47,20 @@ class Router {
         });
         
         // 加载初始路由
-        const initialPath = window.location.pathname === '/' || window.location.pathname === '/index.html' 
-            ? '/' 
-            : window.location.pathname;
+        // 处理 GitHub Pages 子路径部署的情况
+        let initialPath = window.location.pathname;
+        
+        // 移除可能的 base 路径前缀
+        const base = import.meta.env.BASE_URL || '/';
+        if (base !== '/' && initialPath.startsWith(base)) {
+            initialPath = initialPath.slice(base.length - 1);
+        }
+        
+        // 如果是根路径或 index.html,导航到首页
+        if (initialPath === '/' || initialPath === '/index.html' || initialPath === '') {
+            initialPath = '/';
+        }
+        
         this.navigate(initialPath, {}, false);
         
         console.log('路由器初始化完成!');
