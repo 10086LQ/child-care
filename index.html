@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="童心陪诊 - 儿童情绪治疗网页应用">
+    <title>童心陪诊</title>
+    
+    <!-- 关键CSS内联,防止文字闪烁和跳动 -->
+    <style>
+        /* 立即应用,防止FOUC(无样式内容闪烁) */
+        html {
+            font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #5D4E6D;
+            background: #FFF5F7;
+            /* 防止字体加载导致的布局偏移 */
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            /* 防止页面滚动时的跳动 */
+            overflow-y: scroll;
+        }
+        /* 确保所有文字立即可见,禁用所有动画 */
+        *,
+        *::before,
+        *::after {
+            opacity: 1 !important;
+            visibility: visible !important;
+            animation: none !important;
+            transition: none !important;
+        }
+        /* 固定文字行高,防止跳动 */ 
+        .welcome-icon {
+            line-height: 1 !important;
+            display: block !important;
+            height: 64px !important;
+        }
+        .welcome-title {
+            line-height: 1.2 !important;
+            margin: 0 0 16px 0 !important;
+        }
+        .welcome-subtitle {
+            line-height: 1.5 !important;
+            margin: 0 0 16px 0 !important;
+        }
+        .welcome-description {
+            line-height: 1.8 !important;
+            margin: 0 !important;
+        }
+        /* 确保欢迎区域立即显示 */
+        .welcome-section {
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+        }
+        /* 禁用所有页面元素的动画 */
+        #app,
+        #main-content,
+        .page,
+        .home-page,
+        .home-page * {
+            animation: none !important;
+            transition: none !important;
+            transform: none !important;
+        }
+    </style>
+    
+    <!-- CSS样式 -->
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+    <!-- 应用容器 -->
+    <div id="app">
+        <!-- 导航栏 -->
+        <nav id="navigation"></nav>
+        
+        <!-- 主内容区域 - 首页内容直接写在HTML中,防止跳动 -->
+        <main id="main-content">
+            <div class="page home-page">
+                <!-- 欢迎区域 -->
+                <div class="welcome-section">
+                    <div class="welcome-icon">🌈✨</div>
+                    <h1 class="welcome-title">欢迎来到童心陪诊</h1>
+                    <p class="welcome-subtitle">让我们一起用画笔和故事,记录美好的时光!</p>
+                    <p class="welcome-description">在这里,你可以浏览精美的童话画册、创作属于自己的艺术作品、保存珍贵的回忆 ❤️</p>
+                </div>
+                
+                <!-- 今日心情 -->
+                <div class="mood-section">
+                    <h2 class="section-title">今日心情 😊</h2>
+                    <p class="mood-subtitle">点击选择你今天的心情吧!</p>
+                    <div class="mood-grid" id="mood-grid">
+                        <button class="mood-item" data-mood="happy" title="开心">
+                            <div class="mood-emoji">😊</div>
+                            <div class="mood-label">开心</div>
+                        </button>
+                        <button class="mood-item" data-mood="excited" title="兴奋">
+                            <div class="mood-emoji">🤩</div>
+                            <div class="mood-label">兴奋</div>
+                        </button>
+                        <button class="mood-item" data-mood="calm" title="平静">
+                            <div class="mood-emoji">😌</div>
+                            <div class="mood-label">平静</div>
+                        </button>
+                        <button class="mood-item" data-mood="sad" title="难过">
+                            <div class="mood-emoji">😢</div>
+                            <div class="mood-label">难过</div>
+                        </button>
+                        <button class="mood-item" data-mood="angry" title="生气">
+                            <div class="mood-emoji">😠</div>
+                            <div class="mood-label">生气</div>
+                        </button>
+                        <button class="mood-item" data-mood="tired" title="疲惫">
+                            <div class="mood-emoji">😴</div>
+                            <div class="mood-label">疲惫</div>
+                        </button>
+                    </div>
+                    <div class="mood-history" id="mood-history"></div>
+                </div>
+                
+                <!-- 功能快捷入口 -->
+                <div class="quick-links-section">
+                    <h2 class="section-title">开始探索吧 🎈</h2>
+                    <div class="quick-links">
+                        <a href="/gallery" data-route="/gallery" class="quick-link-card card-gallery">
+                            <div class="card-icon">📚</div>
+                            <h3 class="card-title">画册导读</h3>
+                            <p class="card-description">浏览精美的童话故事画册和医疗场景视频</p>
+                            <div class="card-arrow">→</div>
+                        </a>
+                        
+                        <a href="/drawing-board" data-route="/drawing-board" class="quick-link-card card-drawing">
+                            <div class="card-icon">🎨</div>
+                            <h3 class="card-title">绘画板</h3>
+                            <p class="card-description">开始创作你的艺术作品,使用画笔、贴纸和印章</p>
+                            <div class="card-arrow">→</div>
+                        </a>
+                        
+                        <a href="/portfolio" data-route="/portfolio" class="quick-link-card card-portfolio">
+                            <div class="card-icon">🖼️</div>
+                            <h3 class="card-title">作品集</h3>
+                            <p class="card-description">保存和查看你在绘画板创作的所有艺术作品</p>
+                            <div class="card-arrow">→</div>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 特色功能介绍 -->
+                <div class="features-section">
+                    <h2 class="section-title">你可以做什么 🌟</h2>
+                    <div class="features-grid">
+                        <div class="feature-item">
+                            <div class="feature-icon">🎭</div>
+                            <h4 class="feature-title">观看童话画册</h4>
+                            <p class="feature-text">精美画册故事等你来探索</p>
+                        </div>
+                        
+                        <div class="feature-item">
+                            <div class="feature-icon">🎬</div>
+                            <h4 class="feature-title">学习医疗知识</h4>
+                            <p class="feature-text">通过视频了解各种医疗过程</p>
+                        </div>
+                        
+                        <div class="feature-item">
+                            <div class="feature-icon">🖌️</div>
+                            <h4 class="feature-title">自由创作</h4>
+                            <p class="feature-text">使用多种颜色和工具绘画</p>
+                        </div>
+                        
+                        <div class="feature-item">
+                            <div class="feature-icon">🎤</div>
+                            <h4 class="feature-title">录制故事</h4>
+                            <p class="feature-text">为你的作品添加语音叙事</p>
+                        </div>
+                        
+                        <div class="feature-item">
+                            <div class="feature-icon">💾</div>
+                            <h4 class="feature-title">保存作品</h4>
+                            <p class="feature-text">所有数据安全存储在本地</p>
+                        </div>
+                        
+                        <div class="feature-item">
+                            <div class="feature-icon">📱</div>
+                            <h4 class="feature-title">随时随地</h4>
+                            <p class="feature-text">支持手机、平板和电脑</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 温馨提示 -->
+                <div class="tips-section">
+                    <div class="tips-card">
+                        <div class="tips-icon">💡</div>
+                        <div class="tips-content">
+                            <h4 class="tips-title">温馨提示</h4>
+                            <p class="tips-text">你的所有作品和数据都安全地保存在你的设备上,不会上传到任何服务器哦!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 应用入口 - 使用 type="module" 支持 Vite -->
+    <script type="module" src="/js/app.js"></script>
+</body>
+</html>
