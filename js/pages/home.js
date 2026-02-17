@@ -124,9 +124,9 @@ class HomePage {
                         </div>
                         
                         <div class="feature-item">
-                            <div class="feature-icon">💾</div>
+                            <div class="feature-icon">�</div>
                             <h4 class="feature-title">保存作品</h4>
-                            <p class="feature-text">所有数据安全存储在浏览器中</p>
+                            <p class="feature-text">所有数据安全存储在本地</p>
                         </div>
                         
                         <div class="feature-item">
@@ -143,7 +143,7 @@ class HomePage {
                         <div class="tips-icon">💡</div>
                         <div class="tips-content">
                             <h4 class="tips-title">温馨提示</h4>
-                            <p class="tips-text">你的所有作品和数据都安全地保存在浏览器中,不会上传到任何服务器哦!</p>
+                            <p class="tips-text">你的所有作品和数据都安全地保存在你的设备上,不会上传到任何服务器哦!</p>
                         </div>
                     </div>
                 </div>

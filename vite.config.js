@@ -1,17 +1,75 @@
 import { defineConfig } from 'vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+import os from 'os';
 
-export default defineConfig({
-  // GitHub Pages 部署配置
-  // 如果部署到 https://username.github.io/repo-name/,则设置为 '/repo-name/'
-  // 如果部署到自定义域名或根路径,则设置为 '/'
-  base: '/',
+// 获取主要的内网IP地址
+function getPrimaryLocalIP() {
+  const interfaces = os.networkInterfaces();
+  let fallbackIP = null;
+  
+  for (const name of Object.keys(interfaces)) {
+    for (const iface of interfaces[name]) {
+      // 跳过内部地址和非IPv4地址
+      if (iface.family === 'IPv4' && !iface.internal) {
+        // 优先返回192.168.0.x网段的地址(通常是主要家庭网络)
+        if (iface.address.startsWith('192.168.0.')) {
+          return iface.address;
+        }
+        // 其次是192.168.x.x或10.x.x.x作为备选
+        if (!fallbackIP && (iface.address.startsWith('192.168.') || iface.address.startsWith('10.'))) {
+          fallbackIP = iface.address;
+        }
+      }
+    }
+  }
+  return fallbackIP;
+}
+
+// 自定义插件:高亮显示主要IP
+function highlightPrimaryIP() {
+  return {
+    name: 'highlight-primary-ip',
+    configureServer(server) {
+      const primaryIP = getPrimaryLocalIP();
+      
+      server.httpServer?.once('listening', () => {
+        setTimeout(() => {
+          const { port } = server.config.server;
+          const base = server.config.base === '/' ? '' : server.config.base;
+          console.log('\n  🌟 主要访问地址:');
+          console.log(`  ➜  本地:   http://localhost:${port}${base}`);
+          if (primaryIP) {
+            console.log(`  ➜  内网:   http://${primaryIP}:${port}${base} ⭐\n`);
+          }
+        }, 100);
+      });
+    }
+  };
+}
+
+export default defineConfig(({ command }) => ({
+  // 插件配置
+  plugins: [
+    // basicSsl(), // 暂时关闭HTTPS,方便内网穿透
+    highlightPrimaryIP() // 高亮显示主要IP
+  ],
+  
+  // 根据环境设置base路径
+  // 开发环境用根路径,生产环境用/child-care/
+  base: command === 'serve' ? '/' : '/child-care/',
   
   // 开发服务器配置
   server: {
+    // https: true, // 暂时关闭HTTPS
     port: 8080,
-    host: 'localhost',
+    host: '0.0.0.0', // 允许通过本地IP访问
     open: true, // 自动打开浏览器
-    strictPort: false, // 端口被占用时自动尝试下一个
+    strictPort: true, // 固定端口,被占用时报错
+    // 允许的域名白名单(用于内网穿透)
+    allowedHosts: [
+      '1201ex0rq0310.vicp.fun', // 花生壳域名
+      '.vicp.fun' // 允许所有vicp.fun子域名
+    ],
     // 热重载配置
     hmr: {
       overlay: true // 显示错误覆盖层
@@ -43,4 +101,4 @@ export default defineConfig({
   define: {
     __DEV__: JSON.stringify(true)
   }
-});
+}));

@@ -35,7 +35,8 @@ class CompatibilityChecker {
                              navigator.mediaDevices.getUserMedia && 
                              typeof MediaRecorder !== 'undefined');
                 },
-                description: '用于录制语音故事'
+                description: '用于录制语音故事',
+                optional: true // 设为可选,因为需要HTTPS或localhost才能使用
             },
             intersectionObserver: {
                 name: '图片懒加载',
