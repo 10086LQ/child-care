@@ -22,6 +22,8 @@ class HomePage {
         const existingHomePage = this.container.querySelector('.home-page');
         if (existingHomePage) {
             console.log('首页内容已存在,跳过渲染');
+            // 即使跳过渲染,也要初始化心情功能
+            this.initMoodTracker();
             return;
         }
 

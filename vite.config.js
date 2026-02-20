@@ -55,8 +55,8 @@ export default defineConfig(({ command }) => ({
   ],
   
   // 根据环境设置base路径
-  // 开发环境用根路径,生产环境用/child-care/
-  base: command === 'serve' ? '/' : '/child-care/',
+  // 开发环境和生产环境都用根路径
+  base: '/',
   
   // 开发服务器配置
   server: {
@@ -64,7 +64,7 @@ export default defineConfig(({ command }) => ({
     port: 8080,
     host: '0.0.0.0', // 允许通过本地IP访问
     open: true, // 自动打开浏览器
-    strictPort: true, // 固定端口,被占用时报错
+    strictPort: false, // 端口被占用时自动切换到下一个可用端口
     // 允许的域名白名单(用于内网穿透)
     allowedHosts: [
       '1201ex0rq0310.vicp.fun', // 花生壳域名

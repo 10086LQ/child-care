@@ -183,15 +183,19 @@ class DrawingBoardPage {
                 audioData = this.toolbarComponent.getAudioData();
             }
             
+            // 检查是否是任务作品
+            const taskId = sessionStorage.getItem('current_task_id');
+            
             // 创建作品对象
             const artwork = {
                 id: this.artworkId || this.generateId(),
-                title: '我的作品',
+                title: taskId ? this.getTaskTitle(taskId) : '我的作品',
                 imageData: imageData,
                 audioData: audioData, // 保存录音数据
                 timestamp: this.artworkId ? undefined : Date.now(),
                 lastModified: Date.now(),
-                templateId: null
+                templateId: null,
+                taskId: taskId ? parseInt(taskId) : null // 保存任务ID
             };
             
             // 保存到localStorage(使用异步方法支持压缩)
@@ -200,12 +204,63 @@ class DrawingBoardPage {
             if (success) {
                 this.showToast('作品保存成功! 🎉');
                 this.artworkId = artwork.id; // 更新作品ID
+                
+                // 如果是任务作品,记录任务完成
+                if (taskId) {
+                    this.saveTaskCompletion(parseInt(taskId), artwork.id);
+                    sessionStorage.removeItem('current_task_id'); // 清除任务ID
+                }
             } else {
                 this.showToast('作品保存失败,请重试 😢');
             }
         } catch (error) {
             console.error('保存作品失败:', error);
             this.showToast('保存时出错了 😢');
+        }
+    }
+    
+    /**
+     * 获取任务标题
+     */
+    getTaskTitle(taskId) {
+        const taskTitles = {
+            1: '画一幅"我的家"',
+            2: '讲一个勇敢的故事',
+            3: '制作感恩卡片',
+            4: '情绪日记',
+            5: '放松小练习'
+        };
+        return taskTitles[taskId] || '我的作品';
+    }
+    
+    /**
+     * 保存任务完成记录
+     */
+    saveTaskCompletion(taskId, artworkId) {
+        try {
+            const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+            
+            // 检查是否已存在该任务的完成记录
+            const existingIndex = completions.findIndex(c => c.taskId === taskId);
+            
+            const completion = {
+                taskId: taskId,
+                artworkId: artworkId,
+                completedAt: Date.now()
+            };
+            
+            if (existingIndex >= 0) {
+                // 更新现有记录
+                completions[existingIndex] = completion;
+            } else {
+                // 添加新记录
+                completions.push(completion);
+            }
+            
+            localStorage.setItem('task_completions', JSON.stringify(completions));
+            console.log('任务完成记录已保存:', completion);
+        } catch (error) {
+            console.error('保存任务完成记录失败:', error);
         }
     }
 

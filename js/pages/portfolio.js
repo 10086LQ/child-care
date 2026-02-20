@@ -39,6 +39,16 @@ class PortfolioPage {
         // 绑定事件
         this.bindEvents();
         
+        // 如果有指定要查看的作品ID,自动打开
+        if (this.params.viewArtworkId) {
+            const index = this.artworks.findIndex(a => a.id === this.params.viewArtworkId);
+            if (index >= 0) {
+                setTimeout(() => {
+                    this.viewArtwork(index);
+                }, 100);
+            }
+        }
+        
         console.log('作品集页面渲染完成!');
     }
 
@@ -233,10 +243,18 @@ class PortfolioPage {
         // 使用 storageService 删除作品
         try {
             if (typeof storageService !== 'undefined') {
+                // 先获取作品信息,检查是否关联任务
+                const artwork = storageService.getArtwork(artworkId);
+                
                 const success = storageService.deleteArtwork(artworkId);
                 
                 if (success) {
                     console.log('作品已删除');
+                    
+                    // 如果作品关联了任务,清除任务完成记录
+                    if (artwork && artwork.taskId) {
+                        this.clearTaskCompletion(artwork.taskId);
+                    }
                     
                     // 重新渲染页面
                     this.render();
@@ -254,6 +272,20 @@ class PortfolioPage {
         } catch (error) {
             console.error('删除作品失败:', error);
             this.showToast('删除时出错了 😢');
+        }
+    }
+    
+    /**
+     * 清除任务完成记录
+     */
+    clearTaskCompletion(taskId) {
+        try {
+            const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+            const filtered = completions.filter(c => c.taskId !== taskId);
+            localStorage.setItem('task_completions', JSON.stringify(filtered));
+            console.log('任务完成记录已清除:', taskId);
+        } catch (error) {
+            console.error('清除任务完成记录失败:', error);
         }
     }
 

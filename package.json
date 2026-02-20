@@ -4,7 +4,9 @@
   "description": "童心陪诊 - 儿童情绪治疗网页应用",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/kill-port.js",
     "dev": "vite",
+    "dev:https": "vite --config vite.config.https.js",
     "build": "vite build",
     "preview": "vite preview"
   },

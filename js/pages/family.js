@@ -1,4 +1,7 @@
 // 家庭延伸页面 - 完整功能实现
+// 导入故事引导对话框组件
+import StoryGuideDialog from '../components/story-guide-dialog.js';
+
 class FamilyPage {
   constructor(container, params = {}) {
     this.container = container;
@@ -94,10 +97,18 @@ class FamilyPage {
 
         <!-- 家庭疗愈任务部分 -->
         <section class="healing-tasks-section">
-          <h2>家庭疗愈任务</h2>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h2 style="margin: 0;">家庭疗愈任务</h2>
+            <button class="btn-add-task" id="add-task-btn" style="margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 20px; background: linear-gradient(135deg, #FF69B4 0%, #FF1493 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-size: 14px; font-weight: 500; box-shadow: 0 2px 8px rgba(255, 105, 180, 0.3); transition: all 0.3s ease;">
+              <span class="btn-icon" style="font-size: 16px;">➕</span>
+              <span class="btn-text">添加任务</span>
+            </button>
+          </div>
           <p class="section-description">每天完成一个小任务,帮助孩子在家中继续情绪疗愈</p>
-          <div class="tasks-progress">
-            <span class="progress-text">已完成: ${this.completedTasks.length} 个任务</span>
+          <div class="tasks-progress-wrapper">
+            <div class="tasks-progress">
+              <span class="progress-text">已完成: ${this.getCompletedTasksCount()} 个任务</span>
+            </div>
           </div>
           
           <div class="tasks-list" id="tasks-list">
@@ -142,12 +153,30 @@ class FamilyPage {
 
   // 绑定事件
   bindEvents() {
+    // 添加任务按钮
+    const addTaskBtn = this.container.querySelector('#add-task-btn');
+    if (addTaskBtn) {
+      addTaskBtn.addEventListener('click', () => {
+        this.showAddTaskDialog();
+      });
+    }
+
     // 任务按钮点击事件
     const taskButtons = this.container.querySelectorAll('.task-action-btn');
     taskButtons.forEach(btn => {
       btn.addEventListener('click', (e) => {
         const taskId = parseInt(e.target.dataset.taskId);
         this.handleTaskAction(taskId);
+      });
+    });
+
+    // 删除自定义任务按钮
+    const deleteTaskButtons = this.container.querySelectorAll('.delete-task-btn');
+    deleteTaskButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 阻止事件冒泡
+        const taskId = parseInt(e.target.dataset.taskId);
+        this.deleteCustomTask(taskId);
       });
     });
 
@@ -190,7 +219,8 @@ class FamilyPage {
 
   // 渲染疗愈任务
   renderHealingTasks() {
-    const tasks = [
+    // 默认任务
+    const defaultTasks = [
       {
         id: 1,
         title: '画一幅"我的家"',
@@ -198,7 +228,8 @@ class FamilyPage {
         difficulty: '简单',
         duration: '20分钟',
         icon: '🎨',
-        status: 'available'
+        status: 'available',
+        isCustom: false
       },
       {
         id: 2,
@@ -207,7 +238,8 @@ class FamilyPage {
         difficulty: '简单',
         duration: '15分钟',
         icon: '📖',
-        status: 'available'
+        status: 'available',
+        isCustom: false
       },
       {
         id: 3,
@@ -216,7 +248,8 @@ class FamilyPage {
         difficulty: '中等',
         duration: '30分钟',
         icon: '💌',
-        status: this.completedTasks.length >= 2 ? 'available' : 'locked'
+        status: this.getCompletedTasksCount() >= 2 ? 'available' : 'locked',
+        isCustom: false
       },
       {
         id: 4,
@@ -225,7 +258,8 @@ class FamilyPage {
         difficulty: '简单',
         duration: '10分钟',
         icon: '📝',
-        status: 'available'
+        status: 'available',
+        isCustom: false
       },
       {
         id: 5,
@@ -234,19 +268,30 @@ class FamilyPage {
         difficulty: '简单',
         duration: '10分钟',
         icon: '🧘',
-        status: 'available'
+        status: 'available',
+        isCustom: false
       }
     ];
+    
+    // 加载自定义任务
+    const customTasks = this.loadCustomTasks();
+    
+    // 合并任务列表
+    const allTasks = [...defaultTasks, ...customTasks];
 
-    return tasks.map(task => {
-      const isCompleted = this.completedTasks.includes(task.id);
+    return allTasks.map(task => {
+      const taskCompletion = this.getTaskCompletion(task.id);
+      const isCompleted = !!taskCompletion;
       const isLocked = task.status === 'locked';
       
       return `
-        <div class="task-card ${isCompleted ? 'completed' : ''} ${isLocked ? 'locked' : ''}">
+        <div class="task-card ${isCompleted ? 'completed' : ''} ${isLocked ? 'locked' : ''} ${task.isCustom ? 'custom-task' : ''}">
           <div class="task-icon">${task.icon}</div>
           <div class="task-content">
-            <h3 class="task-title">${task.title}</h3>
+            <h3 class="task-title">
+              ${task.title}
+              ${task.isCustom ? '<span class="custom-badge">自定义</span>' : ''}
+            </h3>
             <p class="task-description">${task.description}</p>
             <div class="task-meta">
               <span class="task-difficulty">
@@ -259,32 +304,521 @@ class FamilyPage {
               </span>
             </div>
           </div>
-          <button 
-            class="task-action-btn" 
-            data-task-id="${task.id}"
-            ${isLocked ? 'disabled' : ''}
-          >
-            ${isLocked ? '🔒 未解锁' : isCompleted ? '✅ 已完成' : '开始任务'}
-          </button>
+          <div class="task-actions">
+            <button 
+              class="task-action-btn" 
+              data-task-id="${task.id}"
+              ${isLocked ? 'disabled' : ''}
+            >
+              ${isLocked ? '🔒 未解锁' : isCompleted ? '查看作品' : '开始任务'}
+            </button>
+            ${task.isCustom ? `<button class="delete-task-btn" data-task-id="${task.id}" title="删除任务">🗑️</button>` : ''}
+          </div>
         </div>
       `;
     }).join('');
   }
+  
+  // 加载自定义任务
+  loadCustomTasks() {
+    try {
+      const saved = localStorage.getItem('custom_tasks');
+      return saved ? JSON.parse(saved) : [];
+    } catch (error) {
+      console.error('加载自定义任务失败:', error);
+      return [];
+    }
+  }
+  
+  // 保存自定义任务
+  saveCustomTasks(tasks) {
+    try {
+      localStorage.setItem('custom_tasks', JSON.stringify(tasks));
+    } catch (error) {
+      console.error('保存自定义任务失败:', error);
+    }
+  }
+  
+  // 显示添加任务对话框
+  showAddTaskDialog() {
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal add-task-modal">
+        <h3>添加自定义任务</h3>
+        <form id="add-task-form">
+          <div class="form-group">
+            <label for="task-title">任务标题 <span class="required">*</span></label>
+            <input 
+              type="text" 
+              id="task-title" 
+              class="form-input"
+              placeholder="例如: 画一幅风景画"
+              required
+              maxlength="50"
+            >
+          </div>
+          
+          <div class="form-group">
+            <label for="task-description">任务描述 <span class="required">*</span></label>
+            <textarea 
+              id="task-description" 
+              class="form-textarea"
+              rows="3"
+              placeholder="描述一下这个任务的具体内容..."
+              required
+              maxlength="200"
+            ></textarea>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="task-icon">图标</label>
+              <select id="task-icon" class="form-select">
+                <option value="🎨">🎨 画笔</option>
+                <option value="📖">📖 书本</option>
+                <option value="🎵">🎵 音乐</option>
+                <option value="🎮">🎮 游戏</option>
+                <option value="🏃">🏃 运动</option>
+                <option value="🧩">🧩 拼图</option>
+                <option value="📝">📝 写作</option>
+                <option value="🎭">🎭 表演</option>
+                <option value="🌈">🌈 彩虹</option>
+                <option value="⭐">⭐ 星星</option>
+                <option value="💝">💝 礼物</option>
+                <option value="🌸">🌸 花朵</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="task-difficulty">难度</label>
+              <select id="task-difficulty" class="form-select">
+                <option value="简单">简单</option>
+                <option value="中等">中等</option>
+                <option value="困难">困难</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="task-duration">预计时长</label>
+              <input 
+                type="text" 
+                id="task-duration" 
+                class="form-input"
+                placeholder="例如: 30分钟"
+                value="20分钟"
+              >
+            </div>
+          </div>
+          
+          <div class="dialog-actions">
+            <button type="submit" class="btn btn-primary">✅ 添加任务</button>
+            <button type="button" class="btn btn-secondary" id="cancel-add-task">❌ 取消</button>
+          </div>
+        </form>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // 表单提交
+    const form = dialog.querySelector('#add-task-form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const title = dialog.querySelector('#task-title').value.trim();
+      const description = dialog.querySelector('#task-description').value.trim();
+      const icon = dialog.querySelector('#task-icon').value;
+      const difficulty = dialog.querySelector('#task-difficulty').value;
+      const duration = dialog.querySelector('#task-duration').value.trim();
+      
+      if (!title || !description) {
+        this.showNotification('请填写完整的任务信息', 'warning');
+        return;
+      }
+      
+      // 创建新任务
+      const customTasks = this.loadCustomTasks();
+      const newTask = {
+        id: Date.now(), // 使用时间戳作为ID
+        title: title,
+        description: description,
+        difficulty: difficulty,
+        duration: duration,
+        icon: icon,
+        status: 'available',
+        isCustom: true,
+        createdAt: Date.now()
+      };
+      
+      customTasks.push(newTask);
+      this.saveCustomTasks(customTasks);
+      
+      // 关闭对话框
+      document.body.removeChild(dialog);
+      
+      // 重新渲染页面
+      this.render();
+      
+      // 显示成功提示
+      this.showNotification('任务添加成功! 🎉', 'success');
+    });
+    
+    // 取消按钮
+    dialog.querySelector('#cancel-add-task').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
+    // 点击遮罩关闭
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
+    });
+  }
+  
+  // 删除自定义任务
+  deleteCustomTask(taskId) {
+    if (!confirm('确定要删除这个自定义任务吗?')) return;
+    
+    // 删除任务
+    const customTasks = this.loadCustomTasks();
+    const filtered = customTasks.filter(t => t.id !== taskId);
+    this.saveCustomTasks(filtered);
+    
+    // 删除任务完成记录
+    this.clearTaskCompletion(taskId);
+    
+    // 重新渲染页面
+    this.render();
+    
+    // 显示提示
+    this.showNotification('任务已删除', 'info');
+  }
 
   // 处理任务操作
   handleTaskAction(taskId) {
-    if (this.completedTasks.includes(taskId)) {
-      // 已完成的任务,取消完成
-      this.completedTasks = this.completedTasks.filter(id => id !== taskId);
-      this.showNotification('任务已标记为未完成', 'info');
+    // 检查任务是否已完成
+    const taskCompletion = this.getTaskCompletion(taskId);
+    
+    if (taskCompletion) {
+      // 已完成的任务,查看作品
+      this.viewTaskArtwork(taskCompletion.artworkId);
     } else {
-      // 未完成的任务,标记为完成
-      this.completedTasks.push(taskId);
-      this.showNotification('恭喜完成任务! 🎉', 'success');
+      // 任务ID为2是"讲一个勇敢的故事",使用特殊处理
+      if (taskId === 2) {
+        this.startStoryTask();
+      } else {
+        // 其他任务跳转到绘画板
+        this.startTask(taskId);
+      }
+    }
+  }
+  
+  // 开始故事任务
+  async startStoryTask() {
+    // 显示故事引导对话框
+    const storyDialog = new StoryGuideDialog();
+    
+    // 设置故事引导的问题
+    storyDialog.questions = [
+      { text: '你想讲一个关于谁的勇敢故事？', icon: '👤' },
+      { text: 'ta在哪里？周围有什么？', icon: '🏞️' },
+      { text: 'ta遇到了什么困难或挑战？', icon: '😰' },
+      { text: 'ta是怎么勇敢面对的？', icon: '💪' },
+      { text: '最后结果怎么样？', icon: '🎉' },
+      { text: '你从这个故事中学到了什么？', icon: '💭' }
+    ];
+    
+    // 显示对话框并等待完成
+    const result = await storyDialog.show(null);
+    
+    if (result && result.segments && result.segments.length > 0) {
+      // 保存故事录音
+      await this.saveStoryRecording(result);
+    }
+  }
+  
+  // 保存故事录音
+  async saveStoryRecording(storyData) {
+    try {
+      // 创建故事作品数据
+      const artwork = {
+        id: Date.now(),
+        type: 'story', // 标记为故事类型
+        title: '我的勇敢故事',
+        description: `共 ${storyData.segments.length} 段录音，总时长 ${Math.floor(storyData.totalDuration / 60)}分${storyData.totalDuration % 60}秒`,
+        audio: storyData.mergedAudio, // 合并后的完整音频
+        segments: storyData.segments, // 保存所有片段信息
+        totalDuration: storyData.totalDuration,
+        createdAt: Date.now(),
+        taskId: 2 // 关联任务ID
+      };
+      
+      // 保存到本地存储
+      const artworks = JSON.parse(localStorage.getItem('artworks') || '[]');
+      artworks.unshift(artwork);
+      localStorage.setItem('artworks', JSON.stringify(artworks));
+      
+      // 标记任务完成
+      const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+      completions.push({
+        taskId: 2,
+        artworkId: artwork.id,
+        completedAt: Date.now()
+      });
+      localStorage.setItem('task_completions', JSON.stringify(completions));
+      
+      // 显示成功提示
+      this.showNotification('太棒了！你的勇敢故事已经保存成功！🎉', 'success');
+      
+      // 重新渲染页面
+      this.render();
+      
+      // 询问是否查看作品
+      setTimeout(() => {
+        if (confirm('想要现在听听你的故事吗？')) {
+          this.viewStoryArtwork(artwork.id);
+        }
+      }, 500);
+      
+    } catch (error) {
+      console.error('保存故事失败:', error);
+      this.showNotification('保存故事时出现了问题，请重试', 'error');
+    }
+  }
+  
+  // 查看故事作品
+  viewStoryArtwork(artworkId) {
+    const artworks = JSON.parse(localStorage.getItem('artworks') || '[]');
+    const artwork = artworks.find(a => a.id === artworkId);
+    
+    if (!artwork) {
+      this.showNotification('找不到这个故事作品', 'error');
+      return;
     }
     
-    this.saveCompletedTasks();
-    this.render(); // 重新渲染页面
+    // 创建故事播放对话框
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal story-player-modal">
+        <button class="modal-close" aria-label="关闭">&times;</button>
+        <div class="modal-body">
+          <div class="story-player">
+            <div class="story-header">
+              <h2>📖 ${artwork.title}</h2>
+              <p class="story-meta">${artwork.description}</p>
+              <p class="story-date">创作于 ${new Date(artwork.createdAt).toLocaleString('zh-CN')}</p>
+            </div>
+            
+            <div class="story-audio-player">
+              <div class="audio-controls">
+                <button class="btn-play-story" id="play-story-btn">
+                  <span class="icon">▶️</span>
+                  <span class="text">播放完整故事</span>
+                </button>
+                <button class="btn-pause-story" id="pause-story-btn" style="display: none;">
+                  <span class="icon">⏸️</span>
+                  <span class="text">暂停</span>
+                </button>
+              </div>
+              
+              <div class="audio-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill" id="audio-progress-fill"></div>
+                </div>
+                <div class="progress-time">
+                  <span id="current-time">00:00</span>
+                  <span id="total-time">${Math.floor(artwork.totalDuration / 60)}:${String(artwork.totalDuration % 60).padStart(2, '0')}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="story-segments">
+              <h3>故事片段</h3>
+              <div class="segments-list">
+                ${artwork.segments.map((segment, index) => `
+                  <div class="segment-item">
+                    <span class="segment-number">${index + 1}</span>
+                    <span class="segment-question">${segment.question}</span>
+                    <span class="segment-duration">${segment.duration}秒</span>
+                    <button class="btn-play-segment" data-index="${index}">
+                      <span>▶️</span>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary modal-close-btn">关闭</button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // 创建音频元素
+    const audio = new Audio(artwork.audio);
+    let isPlaying = false;
+    
+    // 播放按钮
+    const playBtn = modal.querySelector('#play-story-btn');
+    const pauseBtn = modal.querySelector('#pause-story-btn');
+    
+    playBtn.addEventListener('click', () => {
+      audio.play();
+      playBtn.style.display = 'none';
+      pauseBtn.style.display = 'flex';
+      isPlaying = true;
+    });
+    
+    pauseBtn.addEventListener('click', () => {
+      audio.pause();
+      pauseBtn.style.display = 'none';
+      playBtn.style.display = 'flex';
+      isPlaying = false;
+    });
+    
+    // 更新进度条
+    audio.addEventListener('timeupdate', () => {
+      const progress = (audio.currentTime / audio.duration) * 100;
+      modal.querySelector('#audio-progress-fill').style.width = `${progress}%`;
+      
+      const currentMinutes = Math.floor(audio.currentTime / 60);
+      const currentSeconds = Math.floor(audio.currentTime % 60);
+      modal.querySelector('#current-time').textContent = 
+        `${String(currentMinutes).padStart(2, '0')}:${String(currentSeconds).padStart(2, '0')}`;
+    });
+    
+    // 播放结束
+    audio.addEventListener('ended', () => {
+      pauseBtn.style.display = 'none';
+      playBtn.style.display = 'flex';
+      isPlaying = false;
+      modal.querySelector('#audio-progress-fill').style.width = '0%';
+      modal.querySelector('#current-time').textContent = '00:00';
+    });
+    
+    // 播放片段按钮
+    modal.querySelectorAll('.btn-play-segment').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const index = parseInt(e.currentTarget.dataset.index);
+        const segment = artwork.segments[index];
+        
+        // 停止主音频
+        audio.pause();
+        pauseBtn.style.display = 'none';
+        playBtn.style.display = 'flex';
+        
+        // 播放片段
+        const segmentAudio = new Audio(segment.audio);
+        segmentAudio.play();
+      });
+    });
+    
+    // 关闭按钮
+    const closeButtons = modal.querySelectorAll('.modal-close, .modal-close-btn');
+    closeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.pause();
+        modal.remove();
+      });
+    });
+    
+    // 点击背景关闭
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        audio.pause();
+        modal.remove();
+      }
+    });
+  }
+  
+  // 开始任务
+  startTask(taskId) {
+    // 保存任务ID到sessionStorage,绘画板页面会读取
+    sessionStorage.setItem('current_task_id', taskId);
+    
+    // 跳转到绘画板
+    if (typeof router !== 'undefined') {
+      router.navigate('/drawing-board');
+    } else {
+      window.location.href = '/drawing-board';
+    }
+  }
+  
+  // 查看任务作品
+  viewTaskArtwork(artworkId) {
+    const artworks = JSON.parse(localStorage.getItem('artworks') || '[]');
+    const artwork = artworks.find(a => a.id === artworkId);
+    
+    if (!artwork) {
+      this.showNotification('找不到这个作品', 'error');
+      return;
+    }
+    
+    // 如果是故事类型,使用故事播放器
+    if (artwork.type === 'story') {
+      this.viewStoryArtwork(artworkId);
+      return;
+    }
+    
+    // 否则跳转到作品集页面
+    if (typeof router !== 'undefined') {
+      router.navigate('/portfolio', { viewArtworkId: artworkId });
+    } else {
+      window.location.href = `/portfolio?viewArtworkId=${artworkId}`;
+    }
+  }
+  
+  // 获取任务完成信息
+  getTaskCompletion(taskId) {
+    const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+    const completion = completions.find(c => c.taskId === taskId);
+    
+    // 如果找到完成记录,验证作品是否还存在
+    if (completion) {
+      // 检查作品是否存在
+      const artwork = storageService.getArtwork(completion.artworkId);
+      if (!artwork) {
+        // 作品不存在,清除完成记录
+        this.clearTaskCompletion(taskId);
+        return null;
+      }
+    }
+    
+    return completion;
+  }
+  
+  // 清除任务完成记录
+  clearTaskCompletion(taskId) {
+    try {
+      const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+      const filtered = completions.filter(c => c.taskId !== taskId);
+      localStorage.setItem('task_completions', JSON.stringify(filtered));
+      console.log('任务完成记录已清除:', taskId);
+    } catch (error) {
+      console.error('清除任务完成记录失败:', error);
+    }
+  }
+  
+  // 获取已完成的任务数量
+  getCompletedTasksCount() {
+    const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+    
+    // 验证每个完成记录对应的作品是否还存在
+    let validCount = 0;
+    for (const completion of completions) {
+      const artwork = storageService.getArtwork(completion.artworkId);
+      if (artwork) {
+        validCount++;
+      }
+    }
+    
+    return validCount;
   }
 
   // 渲染文章列表
