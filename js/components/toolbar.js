@@ -153,7 +153,7 @@ class ToolbarComponent {
                                 data-size="${size.value}"
                                 title="${size.name}"
                             >
-                                <span class="size-dot" style="width: ${size.value * 2}px; height: ${size.value * 2}px;"></span>
+                                <span class="size-line" style="height: ${size.value}px;"></span>
                             </button>
                         `).join('')}
                     </div>
@@ -210,10 +210,6 @@ class ToolbarComponent {
                     <button class="action-btn" data-action="record-story" title="录制语音故事">
                         <span class="action-icon">🎤</span>
                         <span class="action-label">录音</span>
-                    </button>
-                    <button class="action-btn" data-action="portfolio" title="查看作品集">
-                        <span class="action-icon">🖼️</span>
-                        <span class="action-label">作品集</span>
                     </button>
                 </div>
             </div>

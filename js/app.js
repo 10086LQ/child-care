@@ -26,9 +26,7 @@ import './components/toolbar.js';
 import './components/audio-recorder.js';
 
 import './pages/home.js';
-import './pages/gallery.js';
-import './pages/drawing-board.js';
-import './pages/portfolio.js';
+import './pages/emotion-healing.js';
 import './pages/clinical.js';
 import './pages/family.js';
 
@@ -114,23 +112,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 注册首页
         router.register('/', HomePage);
         
-        // 注册画册导读页面
-        router.register('/gallery', GalleryPage);
+        // 注册情绪疗愈页面
+        router.register('/emotion-healing', EmotionHealingPage);
         
-        // 注册绘画板页面
-        router.register('/drawing-board', DrawingBoardPage);
-        
-        // 注册作品集页面
-        if (typeof PortfolioPage !== 'undefined') {
-            router.register('/portfolio', PortfolioPage);
-        }
-        
-        // 注册临床支持页面(第二阶段)
+        // 注册临床支持页面
         if (typeof ClinicalPage !== 'undefined') {
             router.register('/clinical', ClinicalPage);
         }
         
-        // 注册家庭延伸页面(第二阶段)
+        // 注册家庭延伸页面
         if (typeof FamilyPage !== 'undefined') {
             router.register('/family', FamilyPage);
         }

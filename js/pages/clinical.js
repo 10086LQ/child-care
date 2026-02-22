@@ -76,7 +76,7 @@ class ClinicalPage {
 
         <!-- 儿童抑郁障碍自评量表 -->
         <section class="depression-scale-section">
-          <h2>📝 儿童抑郁障碍自评量表</h2>
+          <h2>📝 儿童抑郁障碍自评量表（适用于8-13岁儿童）</h2>
           <p class="section-description">Depression Self-rating Scale for Children (DSRSC)</p>
           <p class="scale-instruction">填表说明：由儿童自我评判，在合适的地方打"√"。注：*为反向计分。</p>
           
@@ -122,7 +122,7 @@ class ClinicalPage {
 
         <!-- Wong-Baker 面部表情疼痛量表 -->
         <section class="pain-scale-section">
-          <h2>😊 Wong-Baker 面部表情疼痛量表</h2>
+          <h2>😊 Wong-Baker 面部表情疼痛量表（适用于0-5岁儿童）</h2>
           <p class="section-description">Wong-Baker FACES™ Pain Rating Scale</p>
           <p class="scale-instruction">评分说明：0分为无疼痛与不适；15分为疼痛与不适最严重。用于评估0~5岁儿童发热舒适度，以及疼痛等不适的评估。</p>
           

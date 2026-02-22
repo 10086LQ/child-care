@@ -42,7 +42,18 @@ class Router {
             if (target) {
                 event.preventDefault();
                 const path = target.getAttribute('data-route');
-                this.navigate(path);
+                
+                // 从 href 中解析查询参数
+                const href = target.getAttribute('href');
+                let params = {};
+                if (href && href.includes('?')) {
+                    const urlParams = new URLSearchParams(href.split('?')[1]);
+                    urlParams.forEach((value, key) => {
+                        params[key] = value;
+                    });
+                }
+                
+                this.navigate(path, params);
             }
         });
         
@@ -190,9 +201,7 @@ class Router {
     _getPageTitle(path) {
         const titles = {
             '/': '童心陪诊 - 首页',
-            '/gallery': '童心陪诊 - 画册导读',
-            '/drawing-board': '童心陪诊 - 绘画板',
-            '/portfolio': '童心陪诊 - 作品集',
+            '/emotion-healing': '童心陪诊 - 情绪疗愈',
             '/clinical': '童心陪诊 - 临床支持',
             '/family': '童心陪诊 - 家庭延伸'
         };

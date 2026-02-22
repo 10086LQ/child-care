@@ -74,24 +74,24 @@ class HomePage {
                 <div class="quick-links-section">
                     <h2 class="section-title">开始探索吧 🎈</h2>
                     <div class="quick-links">
-                        <a href="/gallery" data-route="/gallery" class="quick-link-card card-gallery">
-                            <div class="card-icon">📚</div>
-                            <h3 class="card-title">画册导读</h3>
-                            <p class="card-description">浏览精美的童话故事画册和医疗场景视频</p>
+                        <a href="/emotion-healing" data-route="/emotion-healing" class="quick-link-card card-gallery">
+                            <div class="card-icon">💝</div>
+                            <h3 class="card-title">情绪疗愈</h3>
+                            <p class="card-description">通过童话故事和温馨画面,舒缓紧张情绪,建立积极心态</p>
                             <div class="card-arrow">→</div>
                         </a>
                         
-                        <a href="/drawing-board" data-route="/drawing-board" class="quick-link-card card-drawing">
-                            <div class="card-icon">🎨</div>
-                            <h3 class="card-title">绘画板</h3>
-                            <p class="card-description">开始创作你的艺术作品,使用画笔、贴纸和印章</p>
+                        <a href="/clinical" data-route="/clinical" class="quick-link-card card-drawing">
+                            <div class="card-icon">🏥</div>
+                            <h3 class="card-title">临床支持</h3>
+                            <p class="card-description">专业评估工具和医疗场景介绍,帮助了解治疗过程</p>
                             <div class="card-arrow">→</div>
                         </a>
                         
-                        <a href="/portfolio" data-route="/portfolio" class="quick-link-card card-portfolio">
-                            <div class="card-icon">🖼️</div>
-                            <h3 class="card-title">作品集</h3>
-                            <p class="card-description">保存和查看你在绘画板创作的所有艺术作品</p>
+                        <a href="/family" data-route="/family" class="quick-link-card card-portfolio">
+                            <div class="card-icon">👨‍👩‍👧‍👦</div>
+                            <h3 class="card-title">家庭延伸</h3>
+                            <p class="card-description">记录成长点滴,分享创作作品,促进亲子互动交流</p>
                             <div class="card-arrow">→</div>
                         </a>
                     </div>
