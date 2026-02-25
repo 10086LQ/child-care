@@ -190,6 +190,7 @@ class Router {
     _getPageTitle(path) {
         const titles = {
             '/': '童心陪诊 - 首页',
+            '/emotional-healing': '童心陪诊 - 情绪疗愈',
             '/gallery': '童心陪诊 - 画册导读',
             '/drawing-board': '童心陪诊 - 绘画板',
             '/portfolio': '童心陪诊 - 作品集',

@@ -54,8 +54,16 @@ class ClinicalPage {
 
         <!-- 患儿情绪档案部分 -->
         <section class="emotion-profile-section">
-          <h2>💝 情绪档案</h2>
-          <p class="section-description">记录和追踪患儿的情绪变化</p>
+          <div class="section-header-with-button">
+            <div class="section-title-group">
+              <h2>💝 情绪档案</h2>
+              <p class="section-description">记录和追踪患儿的情绪变化</p>
+            </div>
+            <button class="test-records-btn" id="emotion-records-btn">
+              <span class="btn-icon">📋</span>
+              <span class="btn-text">情绪记录</span>
+            </button>
+          </div>
           
           <div class="emotion-cards-grid" id="emotion-cards-grid">
             ${this.renderEmotionCards()}
@@ -76,8 +84,16 @@ class ClinicalPage {
 
         <!-- 儿童抑郁障碍自评量表 -->
         <section class="depression-scale-section">
-          <h2>📝 儿童抑郁障碍自评量表</h2>
-          <p class="section-description">Depression Self-rating Scale for Children (DSRSC)</p>
+          <div class="section-header-with-button">
+            <div class="section-title-group">
+              <h2>📝 儿童抑郁障碍自评量表（适用于8-13岁儿童）</h2>
+              <p class="section-description">Depression Self-rating Scale for Children (DSRSC)</p>
+            </div>
+            <button class="test-records-btn" id="depression-records-btn">
+              <span class="btn-icon">📋</span>
+              <span class="btn-text">测试记录</span>
+            </button>
+          </div>
           <p class="scale-instruction">填表说明：由儿童自我评判，在合适的地方打"√"。注：*为反向计分。</p>
           
           <div class="depression-scale-form" id="depression-scale-form">
@@ -99,8 +115,16 @@ class ClinicalPage {
 
         <!-- 儿童焦虑性情绪障碍筛查表 -->
         <section class="anxiety-scale-section">
-          <h2>📋 儿童焦虑性情绪障碍筛查表</h2>
-          <p class="section-description">Screen for Child Anxiety Related Emotional Disorders (SCARED)</p>
+          <div class="section-header-with-button">
+            <div class="section-title-group">
+              <h2>📋 儿童焦虑性情绪障碍筛查表</h2>
+              <p class="section-description">Screen for Child Anxiety Related Emotional Disorders (SCARED)</p>
+            </div>
+            <button class="test-records-btn" id="anxiety-records-btn">
+              <span class="btn-icon">📋</span>
+              <span class="btn-text">测试记录</span>
+            </button>
+          </div>
           <p class="scale-instruction">填表说明：请根据孩子最近3个月的情况，选择最符合的选项。</p>
           
           <div class="anxiety-scale-form" id="anxiety-scale-form">
@@ -122,8 +146,16 @@ class ClinicalPage {
 
         <!-- Wong-Baker 面部表情疼痛量表 -->
         <section class="pain-scale-section">
-          <h2>😊 Wong-Baker 面部表情疼痛量表</h2>
-          <p class="section-description">Wong-Baker FACES™ Pain Rating Scale</p>
+          <div class="section-header-with-button">
+            <div class="section-title-group">
+              <h2>😊 Wong-Baker 面部表情疼痛量表</h2>
+              <p class="section-description">Wong-Baker FACES™ Pain Rating Scale</p>
+            </div>
+            <button class="test-records-btn" id="pain-records-btn">
+              <span class="btn-icon">📋</span>
+              <span class="btn-text">测试记录</span>
+            </button>
+          </div>
           <p class="scale-instruction">评分说明：0分为无疼痛与不适；15分为疼痛与不适最严重。用于评估0~5岁儿童发热舒适度，以及疼痛等不适的评估。</p>
           
           <div class="pain-scale-form" id="pain-scale-form">
@@ -809,6 +841,14 @@ class ClinicalPage {
       });
     }
     
+    // 抑郁量表测试记录按钮
+    const depressionRecordsBtn = this.container.querySelector('#depression-records-btn');
+    if (depressionRecordsBtn) {
+      depressionRecordsBtn.addEventListener('click', () => {
+        this.showDepressionRecords();
+      });
+    }
+    
     // 焦虑量表计算按钮
     const calculateAnxietyScoreBtn = this.container.querySelector('#calculate-anxiety-score-btn');
     if (calculateAnxietyScoreBtn) {
@@ -832,11 +872,35 @@ class ClinicalPage {
       });
     }
     
+    // 焦虑量表测试记录按钮
+    const anxietyRecordsBtn = this.container.querySelector('#anxiety-records-btn');
+    if (anxietyRecordsBtn) {
+      anxietyRecordsBtn.addEventListener('click', () => {
+        this.showAnxietyRecords();
+      });
+    }
+    
     // 疼痛量表提交按钮
     const submitPainScoreBtn = this.container.querySelector('#submit-pain-score-btn');
     if (submitPainScoreBtn) {
       submitPainScoreBtn.addEventListener('click', () => {
         this.submitPainScore();
+      });
+    }
+    
+    // 疼痛量表测试记录按钮
+    const painRecordsBtn = this.container.querySelector('#pain-records-btn');
+    if (painRecordsBtn) {
+      painRecordsBtn.addEventListener('click', () => {
+        this.showPainRecords();
+      });
+    }
+    
+    // 情绪记录按钮
+    const emotionRecordsBtn = this.container.querySelector('#emotion-records-btn');
+    if (emotionRecordsBtn) {
+      emotionRecordsBtn.addEventListener('click', () => {
+        this.showEmotionRecordsList();
       });
     }
     
@@ -1131,6 +1195,341 @@ class ClinicalPage {
     const results = JSON.parse(localStorage.getItem('depression_scale_results') || '[]');
     results.unshift(result);
     localStorage.setItem('depression_scale_results', JSON.stringify(results));
+  }
+
+  // 显示抑郁量表测试记录
+  showDepressionRecords() {
+    const results = JSON.parse(localStorage.getItem('depression_scale_results') || '[]');
+    
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal records-dialog">
+        <div class="modal-header">
+          <h3>📋 抑郁量表测试记录</h3>
+          <button class="close-btn" id="close-records">✕</button>
+        </div>
+        <div class="modal-body">
+          ${results.length > 0 ? this.renderDepressionRecordsList(results) : '<p class="empty-message">暂无测试记录</p>'}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // 绑定关闭事件
+    dialog.querySelector('#close-records').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
+    // 点击遮罩关闭
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
+    });
+    
+    // 绑定删除事件
+    dialog.querySelectorAll('.delete-record-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        this.deleteDepressionRecord(id);
+        document.body.removeChild(dialog);
+        this.showDepressionRecords(); // 重新打开对话框
+      });
+    });
+  }
+
+  // 渲染抑郁量表记录列表
+  renderDepressionRecordsList(results) {
+    return `
+      <div class="records-list">
+        ${results.map(result => `
+          <div class="record-item">
+            <div class="record-header">
+              <div class="record-date">
+                <span class="date-text">${result.date}</span>
+                <span class="time-text">${result.time}</span>
+              </div>
+              <button class="delete-record-btn" data-id="${result.id}" title="删除记录">🗑️</button>
+            </div>
+            <div class="record-score">
+              <span class="score-label">总分：</span>
+              <span class="score-value ${this.getScoreClass(result.score)}">${result.score}</span>
+              <span class="score-unit">分</span>
+            </div>
+            <div class="record-interpretation">
+              ${result.interpretation}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // 根据分数获取样式类名
+  getScoreClass(score) {
+    if (score <= 15) return 'score-normal';
+    if (score <= 20) return 'score-mild';
+    if (score <= 25) return 'score-moderate';
+    return 'score-severe';
+  }
+
+  // 删除抑郁量表记录
+  deleteDepressionRecord(id) {
+    const results = JSON.parse(localStorage.getItem('depression_scale_results') || '[]');
+    const filteredResults = results.filter(r => r.id !== id);
+    localStorage.setItem('depression_scale_results', JSON.stringify(filteredResults));
+    
+    if (typeof Notification !== 'undefined' && Notification.show) {
+      Notification.show('记录已删除', 'success');
+    }
+  }
+
+  // 显示焦虑量表测试记录
+  showAnxietyRecords() {
+    const results = JSON.parse(localStorage.getItem('anxiety_scale_results') || '[]');
+    
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal records-dialog">
+        <div class="modal-header">
+          <h3>📋 焦虑量表测试记录</h3>
+          <button class="close-btn" id="close-anxiety-records">✕</button>
+        </div>
+        <div class="modal-body">
+          ${results.length > 0 ? this.renderAnxietyRecordsList(results) : '<p class="empty-message">暂无测试记录</p>'}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    dialog.querySelector('#close-anxiety-records').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
+    });
+    
+    dialog.querySelectorAll('.delete-record-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        this.deleteAnxietyRecord(id);
+        document.body.removeChild(dialog);
+        this.showAnxietyRecords();
+      });
+    });
+  }
+
+  // 渲染焦虑量表记录列表
+  renderAnxietyRecordsList(results) {
+    return `
+      <div class="records-list">
+        ${results.map(result => `
+          <div class="record-item">
+            <div class="record-header">
+              <div class="record-date">
+                <span class="date-text">${result.date}</span>
+                <span class="time-text">${result.time}</span>
+              </div>
+              <button class="delete-record-btn" data-id="${result.id}" title="删除记录">🗑️</button>
+            </div>
+            <div class="record-score">
+              <span class="score-label">总分：</span>
+              <span class="score-value ${this.getAnxietyScoreClass(result.score)}">${result.score}</span>
+              <span class="score-unit">分</span>
+            </div>
+            <div class="record-interpretation">
+              ${result.interpretation}
+            </div>
+            ${result.factors ? `
+              <div class="record-factors">
+                <div class="factor-item">惊恐: ${result.factors.panic}分</div>
+                <div class="factor-item">广泛性: ${result.factors.general}分</div>
+                <div class="factor-item">分离性: ${result.factors.separation}分</div>
+                <div class="factor-item">社交: ${result.factors.social}分</div>
+                <div class="factor-item">学校: ${result.factors.school}分</div>
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // 根据焦虑分数获取样式类名
+  getAnxietyScoreClass(score) {
+    if (score < 23) return 'score-normal';
+    if (score < 30) return 'score-mild';
+    if (score < 40) return 'score-moderate';
+    return 'score-severe';
+  }
+
+  // 删除焦虑量表记录
+  deleteAnxietyRecord(id) {
+    const results = JSON.parse(localStorage.getItem('anxiety_scale_results') || '[]');
+    const filteredResults = results.filter(r => r.id !== id);
+    localStorage.setItem('anxiety_scale_results', JSON.stringify(filteredResults));
+    
+    if (typeof Notification !== 'undefined' && Notification.show) {
+      Notification.show('记录已删除', 'success');
+    }
+  }
+
+  // 显示疼痛评估记录
+  showPainRecords() {
+    const results = JSON.parse(localStorage.getItem('pain_scale_results') || '[]');
+    
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal records-dialog">
+        <div class="modal-header">
+          <h3>📋 疼痛评估记录</h3>
+          <button class="close-btn" id="close-pain-records">✕</button>
+        </div>
+        <div class="modal-body">
+          ${results.length > 0 ? this.renderPainRecordsList(results) : '<p class="empty-message">暂无评估记录</p>'}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    dialog.querySelector('#close-pain-records').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
+    });
+    
+    dialog.querySelectorAll('.delete-record-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        this.deletePainRecord(id);
+        document.body.removeChild(dialog);
+        this.showPainRecords();
+      });
+    });
+  }
+
+  // 渲染疼痛评估记录列表
+  renderPainRecordsList(results) {
+    return `
+      <div class="records-list">
+        ${results.map(result => `
+          <div class="record-item">
+            <div class="record-header">
+              <div class="record-date">
+                <span class="date-text">${result.date}</span>
+                <span class="time-text">${result.time}</span>
+              </div>
+              <button class="delete-record-btn" data-id="${result.id}" title="删除记录">🗑️</button>
+            </div>
+            <div class="record-score">
+              <span class="score-label">疼痛评分：</span>
+              <span class="score-value ${this.getPainScoreClass(result.score)}">${result.score}</span>
+              <span class="score-unit">分</span>
+            </div>
+            <div class="record-interpretation">
+              ${result.interpretation}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // 根据疼痛分数获取样式类名
+  getPainScoreClass(score) {
+    if (score <= 2) return 'score-normal';
+    if (score <= 6) return 'score-mild';
+    if (score <= 10) return 'score-moderate';
+    return 'score-severe';
+  }
+
+  // 删除疼痛评估记录
+  deletePainRecord(id) {
+    const results = JSON.parse(localStorage.getItem('pain_scale_results') || '[]');
+    const filteredResults = results.filter(r => r.id !== id);
+    localStorage.setItem('pain_scale_results', JSON.stringify(filteredResults));
+    
+    if (typeof Notification !== 'undefined' && Notification.show) {
+      Notification.show('记录已删除', 'success');
+    }
+  }
+
+  // 显示情绪记录列表
+  showEmotionRecordsList() {
+    const records = JSON.parse(localStorage.getItem('emotion_records') || '[]');
+    
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal records-dialog">
+        <div class="modal-header">
+          <h3>📋 情绪记录列表</h3>
+          <button class="close-btn" id="close-emotion-records">✕</button>
+        </div>
+        <div class="modal-body">
+          ${records.length > 0 ? this.renderEmotionRecordsListContent(records) : '<p class="empty-message">暂无情绪记录</p>'}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    dialog.querySelector('#close-emotion-records').addEventListener('click', () => {
+      document.body.removeChild(dialog);
+    });
+    
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+      }
+    });
+    
+    dialog.querySelectorAll('.delete-record-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        this.deleteEmotionRecord(id);
+        document.body.removeChild(dialog);
+        this.showEmotionRecordsList();
+      });
+    });
+  }
+
+  // 渲染情绪记录列表内容
+  renderEmotionRecordsListContent(records) {
+    return `
+      <div class="records-list">
+        ${records.map(record => `
+          <div class="record-item">
+            <div class="record-header">
+              <div class="record-date">
+                <span class="date-text">${record.date}</span>
+                <span class="time-text">${record.time}</span>
+              </div>
+              <button class="delete-record-btn" data-id="${record.id}" title="删除记录">🗑️</button>
+            </div>
+            <div class="emotion-info">
+              <span class="emotion-emoji">${record.emoji}</span>
+              <span class="emotion-name">${record.emotion}</span>
+              <span class="emotion-intensity">强度: ${'⭐'.repeat(record.intensity)}</span>
+            </div>
+            ${record.note ? `<div class="emotion-note">${record.note}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
   }
 
   // 显示添加情绪对话框

@@ -2,7 +2,7 @@
  * Service Worker - 缓存静态资源以提高性能
  */
 
-const CACHE_NAME = 'child-care-companion-v1';
+const CACHE_NAME = 'child-care-companion-v2';
 const STATIC_CACHE_URLS = [
     '/',
     '/index.html',
@@ -32,8 +32,13 @@ const STATIC_CACHE_URLS = [
     '/js/utils/event-bus.js',
     '/js/utils/compatibility.js',
     '/js/utils/privacy.js',
-    '/js/utils/performance.js'
+    '/js/utils/performance.js',
+    '/js/utils/lazy-load.js'
 ];
+
+// 图片资源缓存策略配置
+const IMAGE_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30天
+const IMAGE_CACHE_MAX_SIZE = 50; // 最多缓存50张图片
 
 /**
  * 安装事件 - 缓存静态资源
@@ -89,7 +94,7 @@ self.addEventListener('activate', (event) => {
 });
 
 /**
- * 请求拦截 - 缓存优先策略
+ * 请求拦截 - 智能缓存策略
  */
 self.addEventListener('fetch', (event) => {
     const { request } = event;
@@ -100,10 +105,15 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     
-    // 对于画册图片和视频,使用网络优先策略(因为文件较大)
-    // 注意: 如果使用 OSS,视频会从 OSS 加载,不会被 Service Worker 缓存
-    if (url.pathname.includes('画册图片') || url.pathname.includes('童心画语视频')) {
-        event.respondWith(networkFirst(request));
+    // 对于画册图片,使用缓存优先+限制策略
+    if (url.pathname.includes('画册图片') || url.pathname.includes('picture')) {
+        event.respondWith(imageCache(request));
+        return;
+    }
+    
+    // 对于视频,不缓存(文件太大)
+    if (url.pathname.includes('童心画语视频') || url.pathname.includes('video')) {
+        event.respondWith(fetch(request));
         return;
     }
     
@@ -196,3 +206,66 @@ self.addEventListener('message', (event) => {
         );
     }
 });
+
+/**
+ * 图片缓存策略 - 限制缓存大小
+ * @param {Request} request - 请求对象
+ * @returns {Promise<Response>} 响应对象
+ */
+async function imageCache(request) {
+    const cache = await caches.open(CACHE_NAME);
+    const cachedResponse = await cache.match(request);
+    
+    if (cachedResponse) {
+        // 检查缓存是否过期
+        const cachedDate = cachedResponse.headers.get('sw-cached-date');
+        if (cachedDate) {
+            const age = Date.now() - parseInt(cachedDate);
+            if (age < IMAGE_CACHE_MAX_AGE) {
+                return cachedResponse;
+            }
+        }
+    }
+    
+    try {
+        const networkResponse = await fetch(request);
+        
+        if (networkResponse && networkResponse.status === 200) {
+            // 添加缓存时间戳
+            const responseToCache = new Response(networkResponse.clone().body, {
+                status: networkResponse.status,
+                statusText: networkResponse.statusText,
+                headers: new Headers(networkResponse.headers)
+            });
+            responseToCache.headers.set('sw-cached-date', Date.now().toString());
+            
+            // 限制缓存大小
+            await limitCacheSize(cache, IMAGE_CACHE_MAX_SIZE);
+            await cache.put(request, responseToCache);
+        }
+        
+        return networkResponse;
+    } catch (error) {
+        if (cachedResponse) {
+            return cachedResponse;
+        }
+        throw error;
+    }
+}
+
+/**
+ * 限制缓存大小
+ * @param {Cache} cache - 缓存对象
+ * @param {number} maxSize - 最大缓存数量
+ */
+async function limitCacheSize(cache, maxSize) {
+    const keys = await cache.keys();
+    const imageKeys = keys.filter(key => 
+        key.url.includes('画册图片') || key.url.includes('picture')
+    );
+    
+    if (imageKeys.length >= maxSize) {
+        // 删除最旧的缓存
+        await cache.delete(imageKeys[0]);
+    }
+}

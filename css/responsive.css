@@ -365,7 +365,7 @@
     /* 大小选择器 */
     .size-option {
         min-width: 44px;
-        min-height: 44px;
+        /* 移除min-height限制,允许按钮根据笔画粗细动态调整高度 */
     }
     
     /* 卡片 */

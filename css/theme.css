@@ -124,8 +124,6 @@ button {
     padding: 12px 24px;
     cursor: pointer;
     transition: all var(--transition-normal);
-    min-width: 44px;    /* 无障碍：最小触摸目标 */
-    min-height: 44px;   /* 无障碍：最小触摸目标 */
     box-shadow: var(--shadow-sm);
 }
 

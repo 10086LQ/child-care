@@ -29,9 +29,9 @@ class DrawingBoardPage {
         // 创建页面结构
         this.container.innerHTML = `
             <div class="page drawing-board-page">
-                <div class="page-header">
-                    <h1 class="page-title">🎨 数字绘画板</h1>
-                    <p class="page-subtitle">发挥你的创意,画出心中的故事!</p>
+                <div class="page-subtitle-banner">
+                    <span class="subtitle-icon">✨</span>
+                    <span class="subtitle-text">发挥你的创意,画出心中的故事!</span>
                 </div>
 
                 <!-- 工具栏容器 -->

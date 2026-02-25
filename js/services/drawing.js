@@ -295,20 +295,14 @@ class DrawingService {
      * @returns {Object|null} 贴纸对象
      */
     getStickerById(stickerId) {
-        // 贴纸映射表
+        // 贴纸映射表 - 使用新的贴纸资源
         const stickerMap = {
-            'sticker-1': { id: 'sticker-1', path: 'assets/stickers/star.png', category: '装饰' },
-            'sticker-2': { id: 'sticker-2', path: 'assets/stickers/heart.png', category: '装饰' },
-            'sticker-3': { id: 'sticker-3', path: 'assets/stickers/smile.png', category: '表情' },
-            'sticker-4': { id: 'sticker-4', path: 'assets/stickers/happy.png', category: '表情' },
-            'sticker-5': { id: 'sticker-5', path: 'assets/stickers/cat.png', category: '动物' },
-            'sticker-6': { id: 'sticker-6', path: 'assets/stickers/dog.png', category: '动物' },
-            'sticker-7': { id: 'sticker-7', path: 'assets/stickers/rabbit.png', category: '动物' },
-            'sticker-8': { id: 'sticker-8', path: 'assets/stickers/flower.png', category: '装饰' },
-            'sticker-9': { id: 'sticker-9', path: 'assets/stickers/sun.png', category: '装饰' },
-            'sticker-10': { id: 'sticker-10', path: 'assets/stickers/cloud.png', category: '装饰' },
-            'sticker-11': { id: 'sticker-11', path: 'assets/stickers/rainbow.png', category: '装饰' },
-            'sticker-12': { id: 'sticker-12', path: 'assets/stickers/balloon.png', category: '装饰' }
+            'sticker-1': { id: 'sticker-1', path: 'assets/stickers/layer-1.png', category: '装饰' },
+            'sticker-2': { id: 'sticker-2', path: 'assets/stickers/layer-2.png', category: '装饰' },
+            'sticker-3': { id: 'sticker-3', path: 'assets/stickers/layer-3.png', category: '装饰' },
+            'sticker-4': { id: 'sticker-4', path: 'assets/stickers/layer-4.png', category: '装饰' },
+            'sticker-5': { id: 'sticker-5', path: 'assets/stickers/layer-6.png', category: '装饰' },
+            'sticker-6': { id: 'sticker-6', path: 'assets/stickers/oval-1.png', category: '装饰' }
         };
         
         return stickerMap[stickerId] || null;
@@ -375,15 +369,16 @@ class DrawingService {
      * @returns {Object|null} 印章对象
      */
     getStampById(stampId) {
-        // 印章映射表
+        // 印章映射表 - 使用新的印章资源
         const stampMap = {
-            'stamp-1': { id: 'stamp-1', path: 'assets/stamps/circle.png', shape: '圆形' },
-            'stamp-2': { id: 'stamp-2', path: 'assets/stamps/star.png', shape: '星形' },
-            'stamp-3': { id: 'stamp-3', path: 'assets/stamps/heart.png', shape: '心形' },
-            'stamp-4': { id: 'stamp-4', path: 'assets/stamps/square.png', shape: '方形' },
-            'stamp-5': { id: 'stamp-5', path: 'assets/stamps/triangle.png', shape: '三角形' },
-            'stamp-6': { id: 'stamp-6', path: 'assets/stamps/flower.png', shape: '花形' },
-            'stamp-7': { id: 'stamp-7', path: 'assets/stamps/butterfly.png', shape: '蝴蝶形' }
+            'stamp-1': { id: 'stamp-1', path: 'assets/stamps/rectangle-1.png', shape: '矩形' },
+            'stamp-2': { id: 'stamp-2', path: 'assets/stamps/layer-3.png', shape: '图案' },
+            'stamp-3': { id: 'stamp-3', path: 'assets/stamps/layer-7.png', shape: '图案' },
+            'stamp-4': { id: 'stamp-4', path: 'assets/stamps/layer-8.png', shape: '图案' },
+            'stamp-5': { id: 'stamp-5', path: 'assets/stamps/layer-9.png', shape: '图案' },
+            'stamp-6': { id: 'stamp-6', path: 'assets/stamps/layer-10.png', shape: '图案' },
+            'stamp-7': { id: 'stamp-7', path: 'assets/stamps/layer-11.png', shape: '图案' },
+            'stamp-8': { id: 'stamp-8', path: 'assets/stamps/cloud-pattern.png', shape: '祥云' }
         };
         
         return stampMap[stampId] || null;

@@ -248,7 +248,7 @@ class FamilyPage {
         difficulty: '中等',
         duration: '30分钟',
         icon: '💌',
-        status: this.getCompletedTasksCount() >= 2 ? 'available' : 'locked',
+        status: 'available', // 改为直接可用
         isCustom: false
       },
       {
@@ -306,11 +306,11 @@ class FamilyPage {
           </div>
           <div class="task-actions">
             <button 
-              class="task-action-btn" 
+              class="task-action-btn ${isCompleted ? 'completed-btn' : ''}" 
               data-task-id="${task.id}"
               ${isLocked ? 'disabled' : ''}
             >
-              ${isLocked ? '🔒 未解锁' : isCompleted ? '查看作品' : '开始任务'}
+              ${isLocked ? '🔒 未解锁' : isCompleted ? '✅ 已完成' : '开始任务'}
             </button>
             ${task.isCustom ? `<button class="delete-task-btn" data-task-id="${task.id}" title="删除任务">🗑️</button>` : ''}
           </div>
@@ -502,8 +502,9 @@ class FamilyPage {
     const taskCompletion = this.getTaskCompletion(taskId);
     
     if (taskCompletion) {
-      // 已完成的任务,查看作品
-      this.viewTaskArtwork(taskCompletion.artworkId);
+      // 已完成的任务,不做任何操作
+      console.log('任务已完成,作品ID:', taskCompletion.artworkId);
+      return;
     } else {
       // 任务ID为2是"讲一个勇敢的故事",使用特殊处理
       if (taskId === 2) {
@@ -517,75 +518,373 @@ class FamilyPage {
   
   // 开始故事任务
   async startStoryTask() {
-    // 显示故事引导对话框
-    const storyDialog = new StoryGuideDialog();
+    // 创建简单的录音对话框
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay story-recording-modal';
+    dialog.innerHTML = `
+      <div class="modal story-recording-dialog">
+        <div class="modal-header">
+          <h3>🎤 讲一个勇敢的故事</h3>
+          <button class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="recording-instruction">
+            <p>点击下方按钮开始录制你的勇敢故事</p>
+            <p class="instruction-tip">💡 可以讲讲你自己的经历,或者编一个故事</p>
+          </div>
+          
+          <div class="recording-controls">
+            <button class="record-btn" id="story-record-btn">
+              <span class="record-icon">🎤</span>
+              <span class="record-text">开始录音</span>
+            </button>
+            <div class="recording-timer" id="recording-timer" style="display: none;">
+              <span class="timer-icon">⏱️</span>
+              <span class="timer-text">00:00</span>
+            </div>
+          </div>
+          
+          <div class="recording-preview" id="recording-preview" style="display: none;">
+            <div class="preview-header">
+              <span class="preview-icon">✅</span>
+              <span class="preview-title">录音完成</span>
+            </div>
+            <div class="preview-controls">
+              <button class="preview-play-btn" id="preview-play-btn">
+                <span>▶️ 试听</span>
+              </button>
+              <button class="preview-rerecord-btn" id="preview-rerecord-btn">
+                <span>🔄 重录</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" id="story-cancel-btn">取消</button>
+          <button class="btn-save" id="story-save-btn" disabled>保存故事</button>
+        </div>
+      </div>
+    `;
     
-    // 设置故事引导的问题
-    storyDialog.questions = [
-      { text: '你想讲一个关于谁的勇敢故事？', icon: '👤' },
-      { text: 'ta在哪里？周围有什么？', icon: '🏞️' },
-      { text: 'ta遇到了什么困难或挑战？', icon: '😰' },
-      { text: 'ta是怎么勇敢面对的？', icon: '💪' },
-      { text: '最后结果怎么样？', icon: '🎉' },
-      { text: '你从这个故事中学到了什么？', icon: '💭' }
-    ];
+    document.body.appendChild(dialog);
     
-    // 显示对话框并等待完成
-    const result = await storyDialog.show(null);
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let audioBlob = null;
+    let audioUrl = null;
+    let startTime = null;
+    let timerInterval = null;
+    let isRecording = false;
     
-    if (result && result.segments && result.segments.length > 0) {
-      // 保存故事录音
-      await this.saveStoryRecording(result);
-    }
+    const recordBtn = dialog.querySelector('#story-record-btn');
+    const timer = dialog.querySelector('#recording-timer');
+    const preview = dialog.querySelector('#recording-preview');
+    const saveBtn = dialog.querySelector('#story-save-btn');
+    const cancelBtn = dialog.querySelector('#story-cancel-btn');
+    const closeBtn = dialog.querySelector('.modal-close-btn');
+    const playBtn = dialog.querySelector('#preview-play-btn');
+    const rerecordBtn = dialog.querySelector('#preview-rerecord-btn');
+    
+    // 开始/停止录音
+    recordBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        // 开始录音
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          
+          mediaRecorder.ondataavailable = (event) => {
+            audioChunks.push(event.data);
+          };
+          
+          mediaRecorder.onstop = () => {
+            audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            audioUrl = URL.createObjectURL(audioBlob);
+            
+            // 显示预览区域
+            preview.style.display = 'block';
+            saveBtn.disabled = false;
+            
+            // 停止所有音轨
+            stream.getTracks().forEach(track => track.stop());
+          };
+          
+          mediaRecorder.start();
+          isRecording = true;
+          startTime = Date.now();
+          
+          // 更新UI
+          recordBtn.innerHTML = `
+            <span class="record-icon recording">⏹️</span>
+            <span class="record-text">停止录音</span>
+          `;
+          recordBtn.classList.add('recording');
+          timer.style.display = 'flex';
+          
+          // 开始计时
+          timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            timer.querySelector('.timer-text').textContent = 
+              `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+          }, 1000);
+          
+        } catch (error) {
+          console.error('录音失败:', error);
+          alert('无法访问麦克风,请检查权限设置');
+        }
+      } else {
+        // 停止录音
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          isRecording = false;
+          clearInterval(timerInterval);
+          
+          // 更新UI
+          recordBtn.innerHTML = `
+            <span class="record-icon">🎤</span>
+            <span class="record-text">开始录音</span>
+          `;
+          recordBtn.classList.remove('recording');
+        }
+      }
+    });
+    
+    // 试听录音
+    playBtn.addEventListener('click', () => {
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        audio.play();
+      }
+    });
+    
+    // 重新录音
+    rerecordBtn.addEventListener('click', () => {
+      preview.style.display = 'none';
+      timer.style.display = 'none';
+      timer.querySelector('.timer-text').textContent = '00:00';
+      saveBtn.disabled = true;
+      audioBlob = null;
+      audioUrl = null;
+    });
+    
+    // 保存故事
+    saveBtn.addEventListener('click', async () => {
+      if (audioBlob) {
+        await this.saveStoryRecording(audioBlob);
+        document.body.removeChild(dialog);
+      }
+    });
+    
+    // 关闭对话框
+    const closeDialog = () => {
+      if (isRecording && mediaRecorder) {
+        mediaRecorder.stop();
+        clearInterval(timerInterval);
+      }
+      document.body.removeChild(dialog);
+    };
+    
+    cancelBtn.addEventListener('click', closeDialog);
+    closeBtn.addEventListener('click', closeDialog);
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeDialog();
+    });
   }
   
   // 保存故事录音
-  async saveStoryRecording(storyData) {
+  async saveStoryRecording(audioBlob) {
     try {
-      // 创建故事作品数据
-      const artwork = {
-        id: Date.now(),
-        type: 'story', // 标记为故事类型
-        title: '我的勇敢故事',
-        description: `共 ${storyData.segments.length} 段录音，总时长 ${Math.floor(storyData.totalDuration / 60)}分${storyData.totalDuration % 60}秒`,
-        audio: storyData.mergedAudio, // 合并后的完整音频
-        segments: storyData.segments, // 保存所有片段信息
-        totalDuration: storyData.totalDuration,
-        createdAt: Date.now(),
-        taskId: 2 // 关联任务ID
-      };
+      // 转换为base64
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
       
-      // 保存到本地存储
-      const artworks = JSON.parse(localStorage.getItem('artworks') || '[]');
-      artworks.unshift(artwork);
-      localStorage.setItem('artworks', JSON.stringify(artworks));
-      
-      // 标记任务完成
-      const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
-      completions.push({
-        taskId: 2,
-        artworkId: artwork.id,
-        completedAt: Date.now()
-      });
-      localStorage.setItem('task_completions', JSON.stringify(completions));
-      
-      // 显示成功提示
-      this.showNotification('太棒了！你的勇敢故事已经保存成功！🎉', 'success');
-      
-      // 重新渲染页面
-      this.render();
-      
-      // 询问是否查看作品
-      setTimeout(() => {
-        if (confirm('想要现在听听你的故事吗？')) {
-          this.viewStoryArtwork(artwork.id);
+      reader.onloadend = async () => {
+        const audioData = reader.result;
+        
+        // 创建故事作品数据
+        const artwork = {
+          id: Date.now().toString(),
+          type: 'story',
+          title: '我的勇敢故事',
+          timestamp: Date.now(),
+          audioData: audioData,
+          imageData: this.createStoryPlaceholderImage()
+        };
+        
+        // 保存到本地存储
+        if (typeof storageService !== 'undefined') {
+          storageService.saveArtwork(artwork);
+          
+          // 显示成功对话框
+          this.showSuccessDialog(artwork.id);
         }
-      }, 500);
-      
+      };
     } catch (error) {
       console.error('保存故事失败:', error);
-      this.showNotification('保存故事时出现了问题，请重试', 'error');
+      alert('保存失败,请重试');
     }
+  }
+  
+  // 显示成功对话框
+  showSuccessDialog(artworkId) {
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal success-dialog">
+        <div class="success-icon">🎉</div>
+        <h3>故事保存成功!</h3>
+        <p>你的勇敢故事已经保存到作品集了</p>
+        <div class="dialog-actions">
+          <button class="btn btn-primary" id="confirm-success-btn">确定</button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // 确定按钮点击事件
+    const confirmBtn = dialog.querySelector('#confirm-success-btn');
+    confirmBtn.addEventListener('click', () => {
+      // 标记任务完成
+      try {
+        const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+        
+        // 检查是否已存在该任务的完成记录
+        const existingIndex = completions.findIndex(c => c.taskId === 2);
+        
+        const completion = {
+          taskId: 2,
+          artworkId: artworkId,
+          completedAt: Date.now()
+        };
+        
+        if (existingIndex >= 0) {
+          // 更新现有记录
+          completions[existingIndex] = completion;
+        } else {
+          // 添加新记录
+          completions.push(completion);
+        }
+        
+        localStorage.setItem('task_completions', JSON.stringify(completions));
+        console.log('任务完成记录已保存:', completion);
+      } catch (error) {
+        console.error('保存任务完成记录失败:', error);
+      }
+      
+      // 关闭对话框
+      document.body.removeChild(dialog);
+      
+      // 重新渲染页面,更新按钮状态
+      this.render();
+    });
+    
+    // 点击遮罩关闭
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) {
+        document.body.removeChild(dialog);
+        // 即使关闭对话框也标记任务完成
+        this.markTaskAsCompleted(artworkId);
+        this.render();
+      }
+    });
+  }
+  
+  // 标记任务为已完成的辅助方法
+  markTaskAsCompleted(artworkId) {
+    try {
+      const completions = JSON.parse(localStorage.getItem('task_completions') || '[]');
+      
+      const existingIndex = completions.findIndex(c => c.taskId === 2);
+      
+      const completion = {
+        taskId: 2,
+        artworkId: artworkId,
+        completedAt: Date.now()
+      };
+      
+      if (existingIndex >= 0) {
+        completions[existingIndex] = completion;
+      } else {
+        completions.push(completion);
+      }
+      
+      localStorage.setItem('task_completions', JSON.stringify(completions));
+      console.log('任务完成记录已保存:', completion);
+    } catch (error) {
+      console.error('保存任务完成记录失败:', error);
+    }
+  }
+  
+  // 创建故事占位图
+  createStoryPlaceholderImage() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 600;
+    const ctx = canvas.getContext('2d');
+    
+    // 渐变背景 - 更柔和的粉色到紫色渐变
+    const gradient = ctx.createLinearGradient(0, 0, 600, 600);
+    gradient.addColorStop(0, '#FFB6D9');
+    gradient.addColorStop(0.5, '#FFA8D5');
+    gradient.addColorStop(1, '#FF9ACF');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 600, 600);
+    
+    // 添加装饰性圆点
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    for (let i = 0; i < 20; i++) {
+      const x = Math.random() * 600;
+      const y = Math.random() * 600;
+      const radius = Math.random() * 15 + 5;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // 绘制白色圆形背景
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.beginPath();
+    ctx.arc(300, 220, 100, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // 绘制书本图标
+    ctx.font = 'bold 100px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📖', 300, 220);
+    
+    // 绘制标题文字 - 添加阴影效果
+    ctx.font = 'bold 48px "Microsoft YaHei", Arial, sans-serif';
+    ctx.fillStyle = 'white';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText('我的勇敢故事', 300, 420);
+    
+    // 绘制装饰线条
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(150, 480);
+    ctx.lineTo(450, 480);
+    ctx.stroke();
+    
+    // 添加小星星装饰
+    const stars = ['⭐', '✨', '💫'];
+    ctx.font = 'bold 30px Arial';
+    ctx.shadowBlur = 5;
+    for (let i = 0; i < 3; i++) {
+      const x = 150 + i * 150;
+      const y = 520;
+      ctx.fillText(stars[i], x, y);
+    }
+    
+    return canvas.toDataURL('image/png');
   }
   
   // 查看故事作品

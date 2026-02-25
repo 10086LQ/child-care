@@ -1,111 +1,141 @@
 /**
- * 隐私说明管理器
- * 在首次使用时显示隐私说明,告知数据仅存储在本地
+ * 用户信息管理器
+ * 每次访问时收集用户基本信息
  */
 
-class PrivacyManager {
+class UserInfoManager {
     constructor() {
-        this.storageKey = 'privacy_accepted';
-        this.hasAccepted = this.checkAcceptance();
+        this.storageKey = 'user_info';
     }
 
     /**
-     * 检查用户是否已接受隐私说明
-     * @returns {boolean}
+     * 获取已保存的用户信息
+     * @returns {Object|null}
      */
-    checkAcceptance() {
+    getUserInfo() {
         try {
-            return localStorage.getItem(this.storageKey) === 'true';
+            const info = localStorage.getItem(this.storageKey);
+            return info ? JSON.parse(info) : null;
         } catch (e) {
-            console.error('无法检查隐私接受状态:', e);
-            return false;
+            console.error('无法获取用户信息:', e);
+            return null;
         }
     }
 
     /**
-     * 标记用户已接受隐私说明
+     * 保存用户信息
+     * @param {Object} userInfo - 用户信息对象
      */
-    markAsAccepted() {
+    saveUserInfo(userInfo) {
         try {
-            localStorage.setItem(this.storageKey, 'true');
-            this.hasAccepted = true;
+            localStorage.setItem(this.storageKey, JSON.stringify(userInfo));
         } catch (e) {
-            console.error('无法保存隐私接受状态:', e);
+            console.error('无法保存用户信息:', e);
         }
     }
 
     /**
-     * 重置隐私接受状态(用于测试)
+     * 显示用户信息收集表单
+     * @returns {Promise} 用户提交后resolve用户信息
      */
-    reset() {
-        try {
-            localStorage.removeItem(this.storageKey);
-            this.hasAccepted = false;
-        } catch (e) {
-            console.error('无法重置隐私接受状态:', e);
-        }
-    }
-
-    /**
-     * 显示隐私说明
-     * @returns {Promise} 用户接受后resolve
-     */
-    showPrivacyNotice() {
+    showUserInfoForm() {
         return new Promise((resolve) => {
-            // 如果已经接受过,直接resolve
-            if (this.hasAccepted) {
-                resolve();
-                return;
-            }
-
-            // 创建隐私说明模态框
+            // 创建表单模态框
             const modal = document.createElement('div');
             modal.className = 'privacy-modal';
             
+            // 获取已保存的信息用于预填充
+            const savedInfo = this.getUserInfo() || {};
+            
             modal.innerHTML = `
                 <div class="privacy-overlay"></div>
-                <div class="privacy-content">
+                <div class="privacy-content user-info-modal">
                     <div class="privacy-header">
-                        <div class="privacy-icon">🔒</div>
+                        <div class="privacy-icon">🌈</div>
                         <h2 class="privacy-title">欢迎来到童心陪诊!</h2>
+                        <p class="privacy-subtitle">让我们先认识一下吧 ✨</p>
                     </div>
                     
                     <div class="privacy-body">
-                        <div class="privacy-section">
-                            <div class="section-icon">✨</div>
-                            <div class="section-content">
-                                <h3>这是一个安全的小天地</h3>
-                                <p>在这里,你可以自由地画画、录制语音故事,表达你的想法和感受。</p>
+                        <div class="user-info-form">
+                            <div class="form-group">
+                                <label for="user-name">
+                                    <span class="label-icon">👤</span>
+                                    <span class="label-text">你叫什么名字呀?</span>
+                                    <span class="required">*</span>
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="user-name" 
+                                    placeholder="请输入你的名字" 
+                                    value="${savedInfo.name || ''}"
+                                    required
+                                />
                             </div>
-                        </div>
-                        
-                        <div class="privacy-section">
-                            <div class="section-icon">💾</div>
-                            <div class="section-content">
-                                <h3>你的作品只保存在你的设备上</h3>
-                                <p>所有的画作和语音故事都只存储在你现在使用的设备里,不会上传到网络上。</p>
+                            
+                            <div class="form-group">
+                                <label for="user-age">
+                                    <span class="label-icon">🎂</span>
+                                    <span class="label-text">你今年几岁啦?</span>
+                                    <span class="required">*</span>
+                                </label>
+                                <input 
+                                    type="number" 
+                                    id="user-age" 
+                                    placeholder="请输入你的年龄" 
+                                    value="${savedInfo.age || ''}"
+                                    min="1" 
+                                    max="120"
+                                    required
+                                />
                             </div>
-                        </div>
-                        
-                        <div class="privacy-section">
-                            <div class="section-icon">🔐</div>
-                            <div class="section-content">
-                                <h3>你的隐私很重要</h3>
-                                <p>我们不会收集你的任何个人信息,也不会把你的作品分享给别人。</p>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <span class="label-icon">🎨</span>
+                                    <span class="label-text">你是男生还是女生?</span>
+                                    <span class="required">*</span>
+                                </label>
+                                <div class="gender-options">
+                                    <label class="gender-option">
+                                        <input type="radio" name="gender" value="男" ${savedInfo.gender === '男' ? 'checked' : ''} required />
+                                        <span class="gender-label">
+                                            <span class="gender-emoji">👦</span>
+                                            <span>男生</span>
+                                        </span>
+                                    </label>
+                                    <label class="gender-option">
+                                        <input type="radio" name="gender" value="女" ${savedInfo.gender === '女' ? 'checked' : ''} required />
+                                        <span class="gender-label">
+                                            <span class="gender-emoji">👧</span>
+                                            <span>女生</span>
+                                        </span>
+                                    </label>
+                                </div>
                             </div>
-                        </div>
-                        
-                        <div class="privacy-section highlight">
-                            <div class="section-icon">⚠️</div>
-                            <div class="section-content">
-                                <h3>温馨提示</h3>
-                                <p>如果清除浏览器数据或更换设备,你的作品可能会丢失。建议定期导出保存重要作品哦!</p>
+                            
+                            <div class="form-group">
+                                <label for="user-condition">
+                                    <span class="label-icon">💭</span>
+                                    <span class="label-text">想跟我们说说你的情况吗?</span>
+                                    <span class="optional">(可以不填哦)</span>
+                                </label>
+                                <textarea 
+                                    id="user-condition" 
+                                    placeholder="可以简单说说你的感受或情况..."
+                                    rows="3"
+                                >${savedInfo.condition || ''}</textarea>
                             </div>
+                            
+                            <div class="form-error" style="display: none;"></div>
                         </div>
                     </div>
                     
                     <div class="privacy-footer">
-                        <button class="btn-accept">我知道了,开始使用 🎨</button>
+                        <button class="btn-accept">
+                            <span>开始我的创作之旅</span>
+                            <span class="btn-icon">🎨</span>
+                        </button>
                     </div>
                 </div>
             `;
@@ -117,11 +147,41 @@ class PrivacyManager {
                 modal.classList.add('show');
             }, 10);
 
-            // 绑定接受按钮事件
+            // 表单验证和提交
             const btnAccept = modal.querySelector('.btn-accept');
+            const errorDiv = modal.querySelector('.form-error');
+            
             btnAccept.addEventListener('click', () => {
-                // 标记为已接受
-                this.markAsAccepted();
+                const name = document.getElementById('user-name').value.trim();
+                const age = document.getElementById('user-age').value.trim();
+                const genderInput = document.querySelector('input[name="gender"]:checked');
+                const gender = genderInput ? genderInput.value : '';
+                const condition = document.getElementById('user-condition').value.trim();
+                
+                // 验证必填项
+                if (!name) {
+                    errorDiv.innerHTML = '<span class="error-icon">⚠️</span> 请告诉我们你的名字哦';
+                    errorDiv.style.display = 'block';
+                    document.getElementById('user-name').focus();
+                    return;
+                }
+                
+                if (!age) {
+                    errorDiv.innerHTML = '<span class="error-icon">⚠️</span> 请告诉我们你的年龄哦';
+                    errorDiv.style.display = 'block';
+                    document.getElementById('user-age').focus();
+                    return;
+                }
+                
+                if (!gender) {
+                    errorDiv.innerHTML = '<span class="error-icon">⚠️</span> 请选择你的性别哦';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+                
+                // 保存用户信息
+                const userInfo = { name, age, gender, condition };
+                this.saveUserInfo(userInfo);
                 
                 // 关闭模态框
                 modal.classList.remove('show');
@@ -129,7 +189,13 @@ class PrivacyManager {
                     if (modal.parentNode) {
                         document.body.removeChild(modal);
                     }
-                    resolve();
+                    
+                    // 如果当前在首页,触发首页重新渲染
+                    if (window.router && window.router.currentPath === '/') {
+                        window.router.navigate('/', {}, false);
+                    }
+                    
+                    resolve(userInfo);
                 }, 300);
             });
 
@@ -142,50 +208,15 @@ class PrivacyManager {
     }
 
     /**
-     * 在应用启动时检查并显示隐私说明
+     * 每次访问时显示表单
      * @returns {Promise}
      */
     async checkAndShow() {
-        if (!this.hasAccepted) {
-            await this.showPrivacyNotice();
-        }
-    }
-
-    /**
-     * 获取隐私政策文本
-     * @returns {string}
-     */
-    getPrivacyPolicyText() {
-        return `
-童心陪诊隐私说明
-
-1. 数据存储
-   - 所有作品和语音故事仅存储在您的设备本地浏览器中
-   - 我们不会将任何数据上传到服务器
-   - 数据使用浏览器的localStorage技术存储
-
-2. 数据安全
-   - 您的作品和个人创作完全私密
-   - 我们不收集任何个人身份信息
-   - 我们不使用任何追踪或分析工具
-
-3. 数据备份
-   - 建议定期使用导出功能备份重要作品
-   - 清除浏览器数据会导致作品丢失
-   - 更换设备需要重新创作或导入备份
-
-4. 使用权限
-   - 麦克风权限:仅用于录制语音故事
-   - 存储权限:仅用于保存作品到本地
-   - 我们不会访问其他设备功能
-
-5. 联系方式
-   - 如有任何疑问,请联系您的医护人员
-        `.trim();
+        return await this.showUserInfoForm();
     }
 }
 
-// 创建全局隐私管理器实例
-const Privacy = new PrivacyManager();
+// 创建全局用户信息管理器实例
+const Privacy = new UserInfoManager();
 window.Privacy = Privacy;
-export { Privacy, PrivacyManager };
+export { Privacy, UserInfoManager };

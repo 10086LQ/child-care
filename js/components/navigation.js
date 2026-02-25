@@ -12,8 +12,7 @@ class Navigation {
         // 导航菜单项配置
         this.menuItems = [
             { path: '/', label: '🏠 首页', icon: '🏠' },
-            { path: '/gallery', label: '📖 画册导读', icon: '📖' },
-            { path: '/drawing-board', label: '🎨 绘画板', icon: '🎨' },
+            { path: '/emotional-healing', label: '💝 情绪疗愈', icon: '💝' },
             { path: '/clinical', label: '🏥 临床支持', icon: '🏥' },
             { path: '/family', label: '👨‍👩‍👧 家庭延伸', icon: '👨‍👩‍👧' }
         ];

@@ -33,43 +33,54 @@ class ResourceLoader {
     }
 
     /**
-     * 加载医疗场景视频列表
-     * @returns {Promise<Array<{id: string, name: string, path: string, thumbnail: string|null, duration: number|null}>>}
+     * 加载医疗场景视频列表（使用B站视频）
+     * @returns {Promise<Array<{id: string, name: string, bvid: string, embedUrl: string, videoUrl: string, thumbnail: string|null, hasVideo: boolean}>>}
      */
     async loadVideos() {
+        // 动态导入B站配置
+        let BilibiliConfig;
+        try {
+            const module = await import('../config/bilibili-config.js');
+            BilibiliConfig = module.default || window.BilibiliConfig;
+        } catch (error) {
+            console.error('加载B站配置失败:', error);
+            BilibiliConfig = window.BilibiliConfig;
+        }
+
+        if (!BilibiliConfig) {
+            console.error('B站配置未找到');
+            return [];
+        }
+
         // 医疗场景视频列表
         const videoList = [
-            { name: '抽血', filename: '抽血.mp4' },
-            { name: '打疫苗', filename: '打疫苗.mp4' },
-            { name: '儿童B超', filename: '儿童B超.mp4' },
-            { name: '肺部听诊', filename: '肺部听诊.MP4' },
-            { name: '腹部触诊', filename: '腹部触诊.mp4' },
-            { name: '静脉输液', filename: '静脉输液.mp4' },
-            { name: '口服药物', filename: '口服药物.mp4' },
-            { name: '伤口的消毒与包扎', filename: '伤口的消毒与包扎.mp4' },
-            { name: '雾化吸入', filename: '雾化吸入.MP4' },
-            { name: '心电图检查', filename: '心电图检查.mp4' },
-            { name: '咽喉检查', filename: '咽喉检查.mp4' },
-            { name: '振动排痰', filename: '振动排痰.mp4' }
+            '抽血',
+            '打疫苗',
+            '儿童B超',
+            '肺部听诊',
+            '腹部触诊',
+            '静脉输液',
+            '口服药物',
+            '伤口的消毒与包扎',
+            '雾化吸入',
+            '心电图检查',
+            '咽喉检查',
+            '振动排痰'
         ];
 
-        const videos = videoList.map((video, index) => {
-            // 获取视频路径
-            let videoPath;
-            if (typeof OSSConfig !== 'undefined' && OSSConfig.isConfigured()) {
-                // 使用 OSS URL
-                videoPath = OSSConfig.getVideoUrl(video.filename);
-            } else {
-                // 使用本地路径
-                videoPath = `童心画语视频/${video.filename}`;
-            }
+        const videos = videoList.map((name, index) => {
+            const bvid = BilibiliConfig.videos[name] || '';
+            const coverUrl = BilibiliConfig.getCoverUrl(name);
             
             return {
                 id: `video-${index + 1}`,
-                name: video.name,
-                path: videoPath,
-                thumbnail: null, // 暂不提供缩略图
-                duration: null // 暂不提供时长
+                name: name,
+                bvid: bvid,
+                embedUrl: BilibiliConfig.getEmbedUrl(bvid),
+                videoUrl: BilibiliConfig.getVideoUrl(bvid),
+                coverUrl: coverUrl, // 本地封面URL
+                thumbnail: null,
+                hasVideo: !!bvid // 标记是否已配置视频
             };
         });
 
@@ -267,51 +278,52 @@ class ResourceLoader {
      * @returns {Promise<Array<{id: string, path: string, category: string}>>}
      */
     async loadStickers() {
-        // 贴纸列表 - 至少10个贴纸
-        const stickers = [
-            { id: 'sticker-1', filename: 'star.png', category: '装饰' },
-            { id: 'sticker-2', filename: 'heart.png', category: '装饰' },
-            { id: 'sticker-3', filename: 'smile.png', category: '表情' },
-            { id: 'sticker-4', filename: 'happy.png', category: '表情' },
-            { id: 'sticker-5', filename: 'cat.png', category: '动物' },
-            { id: 'sticker-6', filename: 'dog.png', category: '动物' },
-            { id: 'sticker-7', filename: 'rabbit.png', category: '动物' },
-            { id: 'sticker-8', filename: 'flower.png', category: '装饰' },
-            { id: 'sticker-9', filename: 'sun.png', category: '装饰' },
-            { id: 'sticker-10', filename: 'cloud.png', category: '装饰' },
-            { id: 'sticker-11', filename: 'rainbow.png', category: '装饰' },
-            { id: 'sticker-12', filename: 'balloon.png', category: '装饰' }
-        ];
+            // 贴纸列表 - 使用新的贴纸资源
+            const stickers = [
+                { id: 'sticker-1', filename: 'layer-1.png', category: '装饰' },
+                { id: 'sticker-2', filename: 'layer-2.png', category: '装饰' },
+                { id: 'sticker-3', filename: 'layer-3.png', category: '装饰' },
+                { id: 'sticker-4', filename: 'layer-4.png', category: '装饰' },
+                { id: 'sticker-5', filename: 'layer-6.png', category: '装饰' },
+                { id: 'sticker-6', filename: 'oval-1.png', category: '装饰' }
+            ];
 
-        return stickers.map(sticker => ({
-            id: sticker.id,
-            path: `assets/stickers/${sticker.filename}`,
-            category: sticker.category
-        }));
-    }
+            // 添加时间戳防止缓存
+            const timestamp = Date.now();
+            return stickers.map(sticker => ({
+                id: sticker.id,
+                path: `assets/stickers/${sticker.filename}?v=${timestamp}`,
+                category: sticker.category
+            }));
+        }
+
 
     /**
      * 加载印章资源
      * @returns {Promise<Array<{id: string, path: string, shape: string}>>}
      */
     async loadStamps() {
-        // 印章列表 - 至少5个印章
-        const stamps = [
-            { id: 'stamp-1', filename: 'circle.png', shape: '圆形' },
-            { id: 'stamp-2', filename: 'star.png', shape: '星形' },
-            { id: 'stamp-3', filename: 'heart.png', shape: '心形' },
-            { id: 'stamp-4', filename: 'square.png', shape: '方形' },
-            { id: 'stamp-5', filename: 'triangle.png', shape: '三角形' },
-            { id: 'stamp-6', filename: 'flower.png', shape: '花形' },
-            { id: 'stamp-7', filename: 'butterfly.png', shape: '蝴蝶形' }
-        ];
+            // 印章列表 - 使用新的印章资源
+            const stamps = [
+                { id: 'stamp-1', filename: 'rectangle-1.png', shape: '矩形' },
+                { id: 'stamp-2', filename: 'layer-3.png', shape: '图案' },
+                { id: 'stamp-3', filename: 'layer-7.png', shape: '图案' },
+                { id: 'stamp-4', filename: 'layer-8.png', shape: '图案' },
+                { id: 'stamp-5', filename: 'layer-9.png', shape: '图案' },
+                { id: 'stamp-6', filename: 'layer-10.png', shape: '图案' },
+                { id: 'stamp-7', filename: 'layer-11.png', shape: '图案' },
+                { id: 'stamp-8', filename: 'cloud-pattern.png', shape: '祥云' }
+            ];
 
-        return stamps.map(stamp => ({
-            id: stamp.id,
-            path: `assets/stamps/${stamp.filename}`,
-            shape: stamp.shape
-        }));
-    }
+            // 添加时间戳防止缓存
+            const timestamp = Date.now();
+            return stamps.map(stamp => ({
+                id: stamp.id,
+                path: `assets/stamps/${stamp.filename}?v=${timestamp}`,
+                shape: stamp.shape
+            }));
+        }
+
 
     /**
      * 加载模板资源

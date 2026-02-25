@@ -64,7 +64,7 @@ class GalleryPage {
                     <div class="story-cards">
                         <div class="story-card" data-story="checkup">
                             <div class="story-card-cover">
-                                <img src="画册图片/03.jpg" alt="检查不可怕" />
+                                <img src="画册图片/01.jpg" alt="检查不可怕" />
                                 <div class="story-card-overlay">
                                     <h3 class="story-card-title">检查不可怕</h3>
                                     <p class="story-card-subtitle">点击翻开故事书 📖</p>
@@ -74,7 +74,7 @@ class GalleryPage {
                         
                         <div class="story-card" data-story="treatment">
                             <div class="story-card-cover">
-                                <img src="画册图片/13.jpg" alt="治疗小勇士" />
+                                <img src="画册图片/11.jpg" alt="治疗小勇士" />
                                 <div class="story-card-overlay">
                                     <h3 class="story-card-title">治疗小勇士</h3>
                                     <p class="story-card-subtitle">点击翻开故事书 📖</p>
@@ -109,6 +109,7 @@ class GalleryPage {
                 <div class="gallery-item-wrapper">
                     <img 
                         class="gallery-image lazy-image" 
+                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3C/svg%3E"
                         data-src="${image.path}" 
                         alt="画册图片 ${image.id}"
                         loading="lazy"
@@ -131,23 +132,47 @@ class GalleryPage {
      */
     _renderVideoGrid() {
         return this.videos.map((video, index) => `
-            <div class="video-item" data-video-id="${video.id}" data-index="${index}">
+            <div class="video-item ${!video.hasVideo ? 'video-unavailable' : ''}" data-video-id="${video.id}" data-index="${index}" data-bvid="${video.bvid}">
                 <div class="video-cover">
-                    <video class="video-thumbnail-preview" preload="metadata" muted>
-                        <source src="${video.path}#t=0.1" type="video/mp4">
-                    </video>
+                    ${video.hasVideo ? `
+                        <div class="video-thumbnail-bilibili">
+                            ${video.coverUrl ? `
+                                <img class="video-cover-image" 
+                                     src="${video.coverUrl}" 
+                                     alt="${video.name}"
+                                     onerror="this.parentElement.innerHTML='<div class=\\'bilibili-cover-placeholder\\'><div class=\\'cover-icon\\'>📺</div><div class=\\'cover-title\\'>${video.name}</div><div class=\\'cover-badge\\'>B站视频</div></div>'">
+                            ` : `
+                                <div class="bilibili-cover-placeholder">
+                                    <div class="cover-icon">📺</div>
+                                    <div class="cover-title">${video.name}</div>
+                                    <div class="cover-badge">B站视频</div>
+                                </div>
+                            `}
+                        </div>
+                    ` : `
+                        <div class="video-thumbnail-placeholder">
+                            <span class="placeholder-icon">📹</span>
+                            <span class="placeholder-text">视频未上传</span>
+                        </div>
+                    `}
                     <div class="video-cover-overlay"></div>
-                    <div class="video-play-button">
-                        <svg class="play-icon-svg" viewBox="0 0 24 24" fill="white">
-                            <path d="M8 5v14l11-7z"/>
-                        </svg>
+                    ${video.hasVideo ? `
+                        <div class="video-play-button">
+                            <svg class="play-icon-svg" viewBox="0 0 24 24" fill="white">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                    ` : ''}
+                    <div class="video-platform-badge">
+                        <span class="bilibili-icon">📺</span>
+                        <span class="platform-text">B站</span>
                     </div>
-                    <div class="video-duration">--:--</div>
                 </div>
                 <div class="video-info">
                     <h3 class="video-title">${video.name}</h3>
                     <div class="video-meta">
                         <span class="video-author">童心陪诊</span>
+                        ${!video.hasVideo ? '<span class="video-status">待上传</span>' : ''}
                     </div>
                 </div>
             </div>
@@ -159,48 +184,8 @@ class GalleryPage {
      * @private
      */
     _initLazyLoad() {
-        // 加载视频时长
-        this._loadVideoDurations();
-    }
-    
-    /**
-     * 加载视频时长
-     * @private
-     */
-    _loadVideoDurations() {
-        const videoItems = this.container.querySelectorAll('.video-item');
-        
-        videoItems.forEach(item => {
-            const videoPreview = item.querySelector('.video-thumbnail-preview');
-            const durationEl = item.querySelector('.video-duration');
-            
-            if (videoPreview && durationEl) {
-                videoPreview.addEventListener('loadedmetadata', () => {
-                    const duration = videoPreview.duration;
-                    durationEl.textContent = this._formatDuration(duration);
-                });
-            }
-        });
-    }
-    
-    /**
-     * 格式化视频时长
-     * @private
-     * @param {number} seconds - 秒数
-     * @returns {string} 格式化的时长
-     */
-    _formatDuration(seconds) {
-        if (isNaN(seconds)) return '--:--';
-        
-        const hours = Math.floor(seconds / 3600);
-        const mins = Math.floor((seconds % 3600) / 60);
-        const secs = Math.floor(seconds % 60);
-        
-        if (hours > 0) {
-            return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        } else {
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
-        }
+        // B站视频使用占位封面，不需要额外加载
+        console.log('B站视频已加载');
     }
 
     /**
@@ -237,8 +222,11 @@ class GalleryPage {
         let imageData = [];
         
         if (storyType === 'checkup') {
-            // 检查不可怕: 04-12的图片 + 21.jpg
+            // 检查不可怕: 01-10的图片 + 19.jpg作为结尾
             imageData = [
+                { src: '画册图片/01.jpg', alt: '画册图片 01' },
+                { src: '画册图片/02.jpg', alt: '画册图片 02' },
+                { src: '画册图片/03.jpg', alt: '画册图片 03' },
                 { src: '画册图片/04.jpg', alt: '画册图片 04' },
                 { src: '画册图片/05.jpg', alt: '画册图片 05' },
                 { src: '画册图片/06.jpg', alt: '画册图片 06' },
@@ -246,28 +234,27 @@ class GalleryPage {
                 { src: '画册图片/08.jpg', alt: '画册图片 08' },
                 { src: '画册图片/09.jpg', alt: '画册图片 09' },
                 { src: '画册图片/10.jpg', alt: '画册图片 10' },
-                { src: '画册图片/11.jpg', alt: '画册图片 11' },
-                { src: '画册图片/12.jpg', alt: '画册图片 12' },
-                { src: '画册图片/21.jpg', alt: '画册图片 21' }
+                { src: '画册图片/19.jpg', alt: '画册图片 19' }
             ];
         } else if (storyType === 'treatment') {
-            // 治疗小勇士: 14-20的图片 + 糖尿病1-7 + 21.jpg
+            // 治疗小勇士: 11-26的图片 + 19.jpg作为结尾
             imageData = [
+                { src: '画册图片/11.jpg', alt: '画册图片 11' },
+                { src: '画册图片/12.jpg', alt: '画册图片 12' },
+                { src: '画册图片/13.jpg', alt: '画册图片 13' },
                 { src: '画册图片/14.jpg', alt: '画册图片 14' },
                 { src: '画册图片/15.jpg', alt: '画册图片 15' },
                 { src: '画册图片/16.jpg', alt: '画册图片 16' },
                 { src: '画册图片/17.jpg', alt: '画册图片 17' },
                 { src: '画册图片/18.jpg', alt: '画册图片 18' },
-                { src: '画册图片/19.jpg', alt: '画册图片 19' },
                 { src: '画册图片/20.jpg', alt: '画册图片 20' },
-                { src: '画册图片/糖尿病1.jpg', alt: '糖尿病知识 1' },
-                { src: '画册图片/糖尿病2.jpg', alt: '糖尿病知识 2' },
-                { src: '画册图片/糖尿病3.jpg', alt: '糖尿病知识 3' },
-                { src: '画册图片/糖尿病4.jpg', alt: '糖尿病知识 4' },
-                { src: '画册图片/糖尿病5.jpg', alt: '糖尿病知识 5' },
-                { src: '画册图片/糖尿病6.jpg', alt: '糖尿病知识 6' },
-                { src: '画册图片/糖尿病7.jpg', alt: '糖尿病知识 7' },
-                { src: '画册图片/21.jpg', alt: '画册图片 21' }
+                { src: '画册图片/21.jpg', alt: '画册图片 21' },
+                { src: '画册图片/22.jpg', alt: '画册图片 22' },
+                { src: '画册图片/23.jpg', alt: '画册图片 23' },
+                { src: '画册图片/24.jpg', alt: '画册图片 24' },
+                { src: '画册图片/25.jpg', alt: '画册图片 25' },
+                { src: '画册图片/26.jpg', alt: '画册图片 26' },
+                { src: '画册图片/19.jpg', alt: '画册图片 19' }
             ];
         }
         
@@ -287,18 +274,29 @@ class GalleryPage {
      * @param {number} index - 视频索引
      */
     _openVideoPlayer(index) {
-        // 导入并创建视频播放器组件
-        if (!window.VideoPlayerComponent) {
-            console.error('VideoPlayerComponent未加载');
-            return;
-        }
-
         const video = this.videos[index];
         if (!video) return;
 
+        // 检查视频是否可用
+        if (!video.hasVideo) {
+            // 显示提示信息
+            if (window.showNotification) {
+                window.showNotification('该视频暂未上传到B站', 'warning');
+            } else {
+                alert('该视频暂未上传到B站');
+            }
+            return;
+        }
+
+        // 动态导入B站播放器组件
+        if (!window.BilibiliPlayerComponent) {
+            console.error('BilibiliPlayerComponent未加载');
+            return;
+        }
+
         // 创建模态框
         const modal = document.createElement('div');
-        modal.className = 'video-modal';
+        modal.className = 'video-modal bilibili-modal';
         modal.innerHTML = `
             <div class="video-modal-overlay"></div>
             <div class="video-modal-content">
@@ -310,10 +308,10 @@ class GalleryPage {
 
         document.body.appendChild(modal);
 
-        // 创建视频播放器
+        // 创建B站视频播放器
         const playerContainer = modal.querySelector(`#video-player-${video.id}`);
-        const player = new VideoPlayerComponent(playerContainer);
-        player.loadVideo(video.path);
+        const player = new BilibiliPlayerComponent(playerContainer);
+        player.loadVideo(video.bvid, video.name);
 
         this.videoPlayers.set(video.id, player);
 

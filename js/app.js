@@ -4,6 +4,7 @@
 
 // 导入所有依赖模块
 import './config/oss-config.js';
+import './config/bilibili-config.js';
 import './utils/event-bus.js';
 import './utils/base64.js';
 import './utils/date.js';
@@ -21,16 +22,18 @@ import './components/notification.js';
 import './components/navigation.js';
 import './components/image-viewer.js';
 import './components/video-player.js';
+import './components/bilibili-player.js';
 import './components/canvas.js';
 import './components/toolbar.js';
 import './components/audio-recorder.js';
 
-import './pages/home.js';
-import './pages/gallery.js';
-import './pages/drawing-board.js';
-import './pages/portfolio.js';
-import './pages/clinical.js';
-import './pages/family.js';
+import { HomePage } from './pages/home.js';
+import { GalleryPage } from './pages/gallery.js';
+import { DrawingBoardPage } from './pages/drawing-board.js';
+import { PortfolioPage } from './pages/portfolio.js';
+import { ClinicalPage } from './pages/clinical.js';
+import { FamilyPage } from './pages/family.js';
+import { EmotionalHealingPage } from './pages/emotional-healing.js';
 
 import './router.js';
 
@@ -113,6 +116,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (typeof router !== 'undefined') {
         // 注册首页
         router.register('/', HomePage);
+        
+        // 注册情绪疗愈页面
+        if (typeof EmotionalHealingPage !== 'undefined') {
+            router.register('/emotional-healing', EmotionalHealingPage);
+        }
         
         // 注册画册导读页面
         router.register('/gallery', GalleryPage);

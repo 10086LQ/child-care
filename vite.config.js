@@ -1,104 +1,64 @@
 import { defineConfig } from 'vite';
-import basicSsl from '@vitejs/plugin-basic-ssl';
-import os from 'os';
+import viteImagemin from 'vite-plugin-imagemin';
 
-// 获取主要的内网IP地址
-function getPrimaryLocalIP() {
-  const interfaces = os.networkInterfaces();
-  let fallbackIP = null;
-  
-  for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]) {
-      // 跳过内部地址和非IPv4地址
-      if (iface.family === 'IPv4' && !iface.internal) {
-        // 优先返回192.168.0.x网段的地址(通常是主要家庭网络)
-        if (iface.address.startsWith('192.168.0.')) {
-          return iface.address;
-        }
-        // 其次是192.168.x.x或10.x.x.x作为备选
-        if (!fallbackIP && (iface.address.startsWith('192.168.') || iface.address.startsWith('10.'))) {
-          fallbackIP = iface.address;
-        }
-      }
-    }
-  }
-  return fallbackIP;
-}
-
-// 自定义插件:高亮显示主要IP
-function highlightPrimaryIP() {
-  return {
-    name: 'highlight-primary-ip',
-    configureServer(server) {
-      const primaryIP = getPrimaryLocalIP();
-      
-      server.httpServer?.once('listening', () => {
-        setTimeout(() => {
-          const { port } = server.config.server;
-          const base = server.config.base === '/' ? '' : server.config.base;
-          console.log('\n  🌟 主要访问地址:');
-          console.log(`  ➜  本地:   http://localhost:${port}${base}`);
-          if (primaryIP) {
-            console.log(`  ➜  内网:   http://${primaryIP}:${port}${base} ⭐\n`);
-          }
-        }, 100);
-      });
-    }
-  };
-}
-
-export default defineConfig(({ command }) => ({
-  // 插件配置
+export default defineConfig({
+  // 配置公共资源目录
+  publicDir: 'public',
   plugins: [
-    // basicSsl(), // 暂时关闭HTTPS,方便内网穿透
-    highlightPrimaryIP() // 高亮显示主要IP
+    viteImagemin({
+      // JPEG 压缩配置
+      mozjpeg: {
+        quality: 75, // 质量设置为75，平衡质量和大小
+      },
+      // PNG 压缩配置
+      pngquant: {
+        quality: [0.65, 0.8], // 质量范围
+        speed: 4,
+      },
+      // SVG 压缩配置
+      svgo: {
+        plugins: [
+          {
+            name: 'removeViewBox',
+            active: false,
+          },
+          {
+            name: 'removeEmptyAttrs',
+            active: true,
+          },
+        ],
+      },
+    }),
   ],
-  
-  // 根据环境设置base路径
-  // 开发环境和生产环境都用根路径
-  base: '/',
-  
-  // 开发服务器配置
-  server: {
-    // https: true, // 暂时关闭HTTPS
-    port: 8080,
-    host: '0.0.0.0', // 允许通过本地IP访问
-    open: true, // 自动打开浏览器
-    strictPort: false, // 端口被占用时自动切换到下一个可用端口
-    // 允许的域名白名单(用于内网穿透)
-    allowedHosts: [
-      '1201ex0rq0310.vicp.fun', // 花生壳域名
-      '.vicp.fun' // 允许所有vicp.fun子域名
-    ],
-    // 热重载配置
-    hmr: {
-      overlay: true // 显示错误覆盖层
-    },
-    // 监听文件变化
-    watch: {
-      usePolling: true, // 使用轮询模式,确保文件变化被检测到
-      interval: 100 // 轮询间隔(毫秒)
-    }
-  },
-  
-  // 构建配置
   build: {
-    outDir: 'dist',
-    assetsDir: 'assets',
-    // 生成 source map 便于调试
-    sourcemap: true,
-    // 代码分割
+    // 复制静态资源
+    copyPublicDir: true,
+    // 分块策略，优化加载
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor': ['./js/utils/event-bus.js', './js/utils/base64.js'],
-        }
-      }
-    }
+          'vendor': ['./js/app.js'],
+        },
+        // 资源文件命名
+        assetFileNames: (assetInfo) => {
+          const info = assetInfo.name.split('.');
+          let extType = info[info.length - 1];
+          if (/\.(png|jpe?g|svg|gif|webp|ico)$/i.test(assetInfo.name)) {
+            extType = 'images';
+          }
+          return `assets/${extType}/[name]-[hash][extname]`;
+        },
+      },
+    },
+    // 压缩配置
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true, // 移除 console
+        drop_debugger: true,
+      },
+    },
+    // 设置资源内联阈值（小于4kb的图片会被内联为base64）
+    assetsInlineLimit: 4096,
   },
-  
-  // 开发环境禁用 Service Worker
-  define: {
-    __DEV__: JSON.stringify(true)
-  }
-}));
+});

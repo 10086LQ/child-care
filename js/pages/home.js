@@ -18,21 +18,31 @@ class HomePage {
             return;
         }
 
-        // 检查是否已经有首页内容(从HTML预渲染),如果有就不重新渲染,避免跳动
+        // 获取用户信息
+        const userInfo = window.Privacy ? window.Privacy.getUserInfo() : null;
+        const userName = userInfo && userInfo.name ? userInfo.name : '';
+        const welcomeTitle = userName ? `${userName},欢迎来到童心陪诊` : '欢迎来到童心陪诊';
+        
+        // 检查是否已经有首页内容
         const existingHomePage = this.container.querySelector('.home-page');
         if (existingHomePage) {
-            console.log('首页内容已存在,跳过渲染');
-            // 即使跳过渲染,也要初始化心情功能
+            // 如果已存在,只更新欢迎标题
+            const titleElement = existingHomePage.querySelector('.welcome-title');
+            if (titleElement && titleElement.textContent !== welcomeTitle) {
+                titleElement.textContent = welcomeTitle;
+                console.log('更新首页欢迎标题:', welcomeTitle);
+            }
+            // 确保心情功能已初始化
             this.initMoodTracker();
             return;
         }
-
+        
         this.container.innerHTML = `
             <div class="page home-page">
                 <!-- 欢迎区域 -->
                 <div class="welcome-section">
                     <div class="welcome-icon">🌈✨</div>
-                    <h1 class="welcome-title">欢迎来到童心陪诊</h1>
+                    <h1 class="welcome-title">${welcomeTitle}</h1>
                     <p class="welcome-subtitle">让我们一起用画笔和故事,记录美好的时光!</p>
                     <p class="welcome-description">在这里,你可以浏览精美的童话画册、创作属于自己的艺术作品、保存珍贵的回忆 💖</p>
                 </div>
@@ -74,24 +84,24 @@ class HomePage {
                 <div class="quick-links-section">
                     <h2 class="section-title">开始探索吧 🎈</h2>
                     <div class="quick-links">
-                        <a href="/gallery" data-route="/gallery" class="quick-link-card card-gallery">
-                            <div class="card-icon">📚</div>
-                            <h3 class="card-title">画册导读</h3>
-                            <p class="card-description">浏览精美的童话故事画册和医疗场景视频</p>
+                        <a href="/emotional-healing" data-route="/emotional-healing" class="quick-link-card card-emotional">
+                            <div class="card-icon">💝</div>
+                            <h3 class="card-title">情绪疗愈</h3>
+                            <p class="card-description">通过童话故事和艺术创作,帮助孩子表达情绪、缓解焦虑</p>
                             <div class="card-arrow">→</div>
                         </a>
                         
-                        <a href="/drawing-board" data-route="/drawing-board" class="quick-link-card card-drawing">
-                            <div class="card-icon">🎨</div>
-                            <h3 class="card-title">绘画板</h3>
-                            <p class="card-description">开始创作你的艺术作品,使用画笔、贴纸和印章</p>
+                        <a href="/clinical" data-route="/clinical" class="quick-link-card card-clinical">
+                            <div class="card-icon">🏥</div>
+                            <h3 class="card-title">临床支持</h3>
+                            <p class="card-description">为医护人员提供疼痛评估、治疗记录等专业工具</p>
                             <div class="card-arrow">→</div>
                         </a>
                         
-                        <a href="/portfolio" data-route="/portfolio" class="quick-link-card card-portfolio">
-                            <div class="card-icon">🖼️</div>
-                            <h3 class="card-title">作品集</h3>
-                            <p class="card-description">保存和查看你在绘画板创作的所有艺术作品</p>
+                        <a href="/family" data-route="/family" class="quick-link-card card-family">
+                            <div class="card-icon">👨‍👩‍👧</div>
+                            <h3 class="card-title">家庭延伸</h3>
+                            <p class="card-description">家长指导手册和亲子互动活动,延续治疗效果到家庭</p>
                             <div class="card-arrow">→</div>
                         </a>
                     </div>
@@ -102,9 +112,9 @@ class HomePage {
                     <h2 class="section-title">你可以做什么 🌟</h2>
                     <div class="features-grid">
                         <div class="feature-item">
-                            <div class="feature-icon">�</div>
+                            <div class="feature-icon">🎭</div>
                             <h4 class="feature-title">观看童话画册</h4>
-                            <p class="feature-text">21张精美画册图片等你来探索</p>
+                            <p class="feature-text">精美画册故事等你来探索</p>
                         </div>
                         
                         <div class="feature-item">
@@ -126,7 +136,7 @@ class HomePage {
                         </div>
                         
                         <div class="feature-item">
-                            <div class="feature-icon">�</div>
+                            <div class="feature-icon">💾</div>
                             <h4 class="feature-title">保存作品</h4>
                             <p class="feature-text">所有数据安全存储在本地</p>
                         </div>

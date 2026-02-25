@@ -153,7 +153,7 @@ class ToolbarComponent {
                                 data-size="${size.value}"
                                 title="${size.name}"
                             >
-                                <span class="size-dot" style="width: ${size.value * 2}px; height: ${size.value * 2}px;"></span>
+                                <span class="size-line" style="width: 30px; height: ${size.value}px;"></span>
                             </button>
                         `).join('')}
                     </div>

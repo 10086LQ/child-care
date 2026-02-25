@@ -21,10 +21,9 @@ class PortfolioPage {
         // 创建页面HTML
         const html = `
             <div class="page portfolio-page">
-                <!-- 页面标题 -->
-                <div class="page-header">
-                    <h1 class="page-title">🖼️ 我的作品集</h1>
-                    <p class="page-subtitle">这里保存了你所有的艺术创作</p>
+                <div class="page-subtitle-banner">
+                    <span class="subtitle-icon">💝</span>
+                    <span class="subtitle-text">这里保存了你所有的艺术创作</span>
                 </div>
                 
                 <!-- 作品网格 -->
@@ -172,7 +171,10 @@ class PortfolioPage {
      */
     viewArtwork(index) {
         const artwork = this.artworks[index];
-        if (!artwork) return;
+        if (!artwork) {
+            console.error('找不到作品,索引:', index);
+            return;
+        }
 
         // 检查是否有录音 - 支持新旧两种格式
         const hasAudio = artwork.audioData && (
@@ -180,44 +182,100 @@ class PortfolioPage {
             (typeof artwork.audioData === 'object' && artwork.audioData.audioData)
         );
 
-        // 创建模态框显示作品
-        const modal = document.createElement('div');
-        modal.className = 'artwork-modal';
-        modal.innerHTML = `
-            <div class="modal-overlay"></div>
-            <div class="modal-content">
-                <button class="modal-close">×</button>
-                <img src="${artwork.imageData}" alt="${artwork.title || '作品'}">
-                <div class="modal-audio-controls">
-                    <button class="btn-play-modal-audio" data-index="${index}" ${!hasAudio ? 'disabled' : ''}>
-                        <span class="audio-icon">${hasAudio ? '🎤' : '🔇'}</span>
-                        <span class="audio-text">${hasAudio ? '播放语音故事' : '暂无语音故事'}</span>
-                    </button>
+        // 检查是否已经有展开的作品详情
+        const existingDetail = this.container.querySelector('.artwork-detail-expanded');
+        if (existingDetail) {
+            existingDetail.remove();
+        }
+
+        // 找到对应的作品卡片 - 使用更可靠的方式
+        const artworksGrid = this.container.querySelector('.artworks-grid');
+        if (!artworksGrid) {
+            console.error('找不到作品网格容器');
+            return;
+        }
+
+        const artworkCards = artworksGrid.querySelectorAll('.artwork-card');
+        if (index >= artworkCards.length) {
+            console.error('作品索引超出范围:', index, '总数:', artworkCards.length);
+            return;
+        }
+
+        const targetCard = artworkCards[index];
+        if (!targetCard) {
+            console.error('找不到目标作品卡片');
+            return;
+        }
+
+        // 创建展开的作品详情
+        const detailDiv = document.createElement('div');
+        detailDiv.className = 'artwork-detail-expanded';
+        detailDiv.innerHTML = `
+            <div class="detail-header">
+                <h3>${artwork.title || `作品 ${index + 1}`}</h3>
+                <button class="detail-close-btn">✕ 收起</button>
+            </div>
+            <div class="detail-content">
+                <div class="detail-image-container">
+                    <img src="${artwork.imageData}" alt="${artwork.title || '作品'}" class="detail-image">
                 </div>
-                <div class="modal-info">
-                    <h3>${artwork.title || `作品 ${index + 1}`}</h3>
-                    <p>${artwork.timestamp ? new Date(artwork.timestamp).toLocaleString('zh-CN') : ''}</p>
+                <div class="detail-info">
+                    <div class="info-item">
+                        <span class="info-label">创作时间：</span>
+                        <span class="info-value">${artwork.timestamp ? new Date(artwork.timestamp).toLocaleString('zh-CN') : '未知'}</span>
+                    </div>
+                    ${hasAudio ? `
+                        <div class="info-item">
+                            <button class="btn-play-audio-expanded" data-index="${index}">
+                                <span class="audio-icon">🎤</span>
+                                <span class="audio-text">播放语音故事</span>
+                            </button>
+                        </div>
+                    ` : ''}
+                    <div class="detail-actions">
+                        <button class="btn-edit-detail" data-id="${artwork.id}">✏️ 编辑</button>
+                        <button class="btn-delete-detail" data-id="${artwork.id}">🗑️ 删除</button>
+                    </div>
                 </div>
             </div>
         `;
 
-        document.body.appendChild(modal);
+        // 插入到作品网格的末尾,而不是卡片后面
+        artworksGrid.appendChild(detailDiv);
 
-        // 关闭模态框
-        const closeModal = () => {
-            modal.remove();
-        };
+        // 滚动到展开的详情
+        setTimeout(() => {
+            detailDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 100);
 
-        modal.querySelector('.modal-close').addEventListener('click', closeModal);
-        modal.querySelector('.modal-overlay').addEventListener('click', closeModal);
+        // 绑定关闭按钮
+        detailDiv.querySelector('.detail-close-btn').addEventListener('click', () => {
+            detailDiv.remove();
+        });
 
-        // 播放录音按钮
+        // 绑定播放音频按钮
         if (hasAudio) {
-            const playAudioBtn = modal.querySelector('.btn-play-modal-audio');
-            
-            playAudioBtn.addEventListener('click', () => {
-                // 直接调用播放方法
-                this.playArtworkAudio(index);
+            const playBtn = detailDiv.querySelector('.btn-play-audio-expanded');
+            if (playBtn) {
+                playBtn.addEventListener('click', () => {
+                    this.playArtworkAudio(index);
+                });
+            }
+        }
+
+        // 绑定编辑按钮
+        const editBtn = detailDiv.querySelector('.btn-edit-detail');
+        if (editBtn) {
+            editBtn.addEventListener('click', () => {
+                this.editArtwork(artwork.id);
+            });
+        }
+
+        // 绑定删除按钮
+        const deleteBtn = detailDiv.querySelector('.btn-delete-detail');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', () => {
+                this.deleteArtwork(artwork.id);
             });
         }
     }

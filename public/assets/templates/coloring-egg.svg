@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#999999" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 彩蛋描边图案 -->
+  <!-- 蛋形 -->
+  <ellipse cx="100" cy="105" rx="40" ry="55"/>
+  
+  <!-- 装饰波浪线 -->
+  <path d="M 70 80 Q 80 75 90 80 Q 100 85 110 80 Q 120 75 130 80" stroke="#999999" fill="none"/>
+  <path d="M 70 130 Q 80 125 90 130 Q 100 135 110 130 Q 120 125 130 130" stroke="#999999" fill="none"/>
+  
+  <!-- 装饰圆点 -->
+  <circle cx="85" cy="100" r="4"/>
+  <circle cx="100" cy="105" r="4"/>
+  <circle cx="115" cy="100" r="4"/>
+  <circle cx="90" cy="115" r="4"/>
+  <circle cx="110" cy="115" r="4"/>
+</svg>
