@@ -1,0 +1,546 @@
+/**
+ * 医生端 - 患者情绪详情页面
+ * 点击患者卡片后跳转到此页面，显示完整的情绪趋势图
+ */
+
+class PatientEmotionDetailPage {
+    constructor(container, params = {}) {
+        this.container = container;
+        this.params = params;
+        this.patientId = params.id;
+        this.patientData = null;
+        this.emotions = [];
+        this.chartViewMode = 'week';
+    }
+
+    async render() {
+        if (!window.authService || !authService.isAuthenticated()) {
+            router?.navigate('/login');
+            return;
+        }
+
+        const user = authService.getCurrentUser();
+        if (user?.role !== 'doctor' && user?.role !== 'admin') {
+            alert('此页面仅限医生访问');
+            router?.navigate('/');
+            return;
+        }
+
+        this.container.innerHTML = this.getHTML();
+        await this.loadData();
+        this.attachEventListeners();
+    }
+
+    getHTML() {
+        return `
+            <div class="patient-detail-page">
+                <header class="detail-header">
+                    <div class="header-left">
+                        <button class="back-btn" id="backBtn">← 返回</button>
+                        <h1 id="pageTitle">患者情绪详情</h1>
+                    </div>
+                    <div class="header-right">
+                        <button class="export-btn" id="exportBtn">
+                            <span>📥</span>
+                            <span>导出数据</span>
+                        </button>
+                    </div>
+                </header>
+
+                <main class="detail-main">
+                    <!-- 患者信息卡片 -->
+                    <div class="patient-info-card" id="patientInfoCard">
+                        <div class="loading">加载中...</div>
+                    </div>
+
+                    <!-- 情绪趋势图 -->
+                    <div class="chart-section">
+                        <div class="chart-header">
+                            <h2>📈 情绪趋势</h2>
+                            <div class="chart-toggle-buttons">
+                                <button class="chart-toggle-btn active" data-mode="today">当天</button>
+                                <button class="chart-toggle-btn" data-mode="week">本周</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="emotionChart" style="width: 100%; height: 400px;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 情绪记录列表 -->
+                    <div class="records-section">
+                        <h2>📋 情绪记录</h2>
+                        <div class="records-list" id="recordsList">
+                            <div class="loading">加载中...</div>
+                        </div>
+                    </div>
+                </main>
+
+                <footer class="detail-footer">
+                    <p class="copyright">© 2026 童心画语 - 华北理工大学</p>
+                    <div class="icp-info">
+                        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">晋ICP备2026002531号</a>
+                        <a href="http://www.beian.gov.cn/portal/recordQuery?token=14020202003010" target="_blank" rel="noopener noreferrer" class="police-record">
+                            <img class="police-icon" src="/picture/beian-gongan.png" alt="公安备案图标">
+                            晋公网安备14020202003010号
+                        </a>
+                    </div>
+                </footer>
+            </div>
+
+            <style>
+                * { box-sizing: border-box; }
+                .patient-detail-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; }
+
+                /* 头部 */
+                .detail-header {
+                    background: white; height: 56px; display: flex; align-items: center;
+                    justify-content: space-between; padding: 0 24px;
+                    box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100;
+                }
+                .header-left, .header-right { display: flex; align-items: center; gap: 16px; }
+                .header-left h1 { font-size: 18px; color: #2C3E50; margin: 0; }
+                .back-btn { padding: 6px 12px; background: transparent; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
+                .back-btn:hover { background: #f5f5f5; }
+                .export-btn {
+                    display: flex; align-items: center; gap: 6px;
+                    padding: 8px 16px; background: #FF69B4; color: white;
+                    border: none; border-radius: 20px; cursor: pointer; font-size: 14px;
+                }
+                .export-btn:hover { background: #FF1493; }
+
+                /* 主内容 */
+                .detail-main { flex: 1; padding: 20px; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+                /* 患者信息卡片 */
+                .patient-info-card {
+                    background: white; border-radius: 12px; padding: 20px;
+                    margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                }
+                .patient-card-content { display: flex; align-items: center; gap: 16px; }
+                .patient-avatar-large {
+                    width: 64px; height: 64px; border-radius: 50%;
+                    background: linear-gradient(135deg, #FFB6D9, #A8D8EA); display: flex;
+                    align-items: center; justify-content: center; font-size: 28px; font-weight: 600;
+                    color: white; overflow: hidden; flex-shrink: 0;
+                }
+                .patient-avatar-large img { width: 100%; height: 100%; object-fit: cover; }
+                .patient-details { flex: 1; }
+                .patient-name-large { font-size: 20px; font-weight: 600; color: #2C3E50; }
+                .patient-stats-row { display: flex; gap: 24px; margin-top: 8px; }
+                .stat-badge { font-size: 14px; color: #606266; }
+                .stat-badge strong { color: #FF69B4; font-size: 18px; }
+
+                /* 图表区域 */
+                .chart-section {
+                    background: white; border-radius: 12px; padding: 20px;
+                    margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                }
+                .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+                .chart-header h2 { font-size: 16px; color: #2C3E50; margin: 0; }
+                .chart-toggle-buttons { display: flex; gap: 8px; }
+                .chart-toggle-btn {
+                    padding: 6px 16px; border: 1px solid #ddd; background: white;
+                    border-radius: 20px; cursor: pointer; font-size: 13px; color: #606266;
+                }
+                .chart-toggle-btn.active { background: #FF69B4; color: white; border-color: #FF69B4; }
+                .chart-container { background: #fafafa; border-radius: 8px; padding: 16px; }
+
+                /* 记录列表 */
+                .records-section {
+                    background: white; border-radius: 12px; padding: 20px;
+                    margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                }
+                .records-section h2 { font-size: 16px; color: #2C3E50; margin: 0 0 16px 0; }
+                .records-list { display: flex; flex-direction: column; gap: 12px; }
+                .record-item {
+                    display: flex; align-items: center; gap: 12px; padding: 12px;
+                    background: #fafafa; border-radius: 8px; border-left: 3px solid #FF69B4;
+                }
+                .record-emoji { font-size: 28px; }
+                .record-info { flex: 1; }
+                .record-emotion { font-weight: 600; color: #2C3E50; }
+                .record-date { font-size: 12px; color: #909399; }
+                .record-note { font-size: 13px; color: #606266; margin-top: 4px; }
+
+                .loading { text-align: center; padding: 40px; color: #909399; }
+                .detail-footer { text-align: center; padding: 20px; color: #909399; font-size: 12px; background: transparent; }
+                .detail-footer .copyright { margin-bottom: 8px; }
+                .detail-footer .icp-info { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+                .detail-footer .icp-info a { color: #909399; text-decoration: none; font-size: 12px; }
+                .detail-footer .icp-info a:hover { color: #FF69B4; }
+                .detail-footer .police-record { display: flex; align-items: center; gap: 4px; }
+                .detail-footer .police-icon { width: 14px; height: 14px; }
+
+                @media (max-width: 768px) {
+                    .detail-main { padding: 12px; }
+                    .patient-stats-row { flex-wrap: wrap; gap: 12px; }
+                    .chart-container { padding: 12px; }
+                }
+            </style>
+        `;
+    }
+
+    async loadData() {
+        try {
+            // 获取患者信息
+            const patientResponse = await fetch(`/api/v1/doctor/patients/${this.patientId}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('child_care_token')}` }
+            });
+
+            if (!patientResponse.ok) throw new Error('获取患者信息失败');
+            const patientData = await patientResponse.json();
+            this.patientData = patientData.data;
+
+            // 获取患者情绪记录
+            const emotionsResponse = await fetch(`/api/v1/doctor/patients/${this.patientId}/emotions`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('child_care_token')}` }
+            });
+
+            if (!emotionsResponse.ok) throw new Error('获取情绪记录失败');
+            const emotionsData = await emotionsResponse.json();
+            this.emotions = emotionsData.data || [];
+
+            this.renderPatientInfo();
+            this.renderChart();
+            this.renderRecordsList();
+        } catch (e) {
+            console.error('加载失败:', e);
+            document.getElementById('patientInfoCard').innerHTML = '<div class="loading">加载失败</div>';
+        }
+    }
+
+    renderPatientInfo() {
+        const card = document.getElementById('patientInfoCard');
+        const p = this.patientData;
+        if (!p) return;
+
+        const avatar = p.avatar_url
+            ? `<img src="${p.avatar_url}?t=${Date.now()}">`
+            : (p.nickname || p.username || '?').charAt(0).toUpperCase();
+
+        // 计算统计数据
+        const totalRecords = this.emotions.length;
+        const avgScore = this.calculateAvgScore();
+
+        card.innerHTML = `
+            <div class="patient-card-content">
+                <div class="patient-avatar-large">${avatar}</div>
+                <div class="patient-details">
+                    <div class="patient-name-large">${p.nickname || p.username || '未知患者'}</div>
+                    <div class="patient-stats-row">
+                        <span class="stat-badge">📝 总记录: <strong>${totalRecords}</strong></span>
+                        <span class="stat-badge">📊 平均分: <strong>${avgScore}</strong></span>
+                        <span class="stat-badge">📅 注册: ${new Date(p.created_at).toLocaleDateString('zh-CN')}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('pageTitle').textContent = `${p.nickname || p.username || '患者'} - 情绪详情`;
+    }
+
+    calculateAvgScore() {
+        if (this.emotions.length === 0) return '--';
+
+        const emotionValues = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        const total = this.emotions.reduce((sum, e) => {
+            return sum + (emotionValues[e.emotion] || 3);
+        }, 0);
+
+        return (total / this.emotions.length).toFixed(1);
+    }
+
+    renderChart() {
+        const canvas = document.getElementById('emotionChart');
+        if (!canvas) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = 400 * dpr;
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const width = rect.width;
+        const height = 400;
+
+        // 情绪到数值的映射（与患儿端完全一致）
+        const emotionValues = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        // 根据模式过滤数据
+        let records = [];
+        if (this.chartViewMode === 'today') {
+            const today = new Date().toLocaleDateString('zh-CN');
+            records = this.emotions.filter(e => {
+                const date = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+                return date === today;
+            });
+        } else {
+            const now = new Date();
+            const weekStart = new Date(now);
+            const currentDay = now.getDay();
+            const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+            weekStart.setDate(now.getDate() + mondayOffset);
+            weekStart.setHours(0, 0, 0, 0);
+
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            weekEnd.setHours(23, 59, 59, 999);
+
+            records = this.emotions.filter(e => {
+                const date = new Date(e.created_at);
+                return date >= weekStart && date <= weekEnd;
+            });
+        }
+
+        // 画布设置（与患儿端完全一致）
+        const padding = { top: 50, right: 50, bottom: 80, left: 80 };
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
+
+        // 清空画布
+        ctx.clearRect(0, 0, width, height);
+
+        // 绘制背景
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+
+        // 绘制标题
+        ctx.fillStyle = '#5D4E6D';
+        ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        const titleText = this.chartViewMode === 'today' ? '今日情绪变化' : '本周情绪变化';
+        ctx.fillText(titleText, width / 2, 30);
+
+        // 如果没有记录
+        if (records.length === 0) {
+            ctx.fillStyle = '#999';
+            ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
+            ctx.fillText(this.chartViewMode === 'today' ? '今天还没有情绪记录' : '本周还没有情绪记录', width / 2, height / 2);
+            return;
+        }
+
+        // 准备数据
+        const dataPoints = records.map(r => ({
+            date: r.date || new Date(r.created_at).toLocaleDateString('zh-CN'),
+            time: new Date(r.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+            value: emotionValues[r.emotion] || 3,
+            emotion: r.emotion,
+            emoji: emotionEmoji[r.emotion] || '😐'
+        })).sort((a, b) => {
+            const dateA = new Date(a.date + ' ' + a.time);
+            const dateB = new Date(b.date + ' ' + b.time);
+            return dateA - dateB;
+        });
+
+        // 绘制网格线和Y轴标签
+        ctx.strokeStyle = '#E0E0E0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#666';
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const yLabels = ['难过', '生气', '害怕', '平静', '兴奋', '开心'];
+        const yValues = [1, 1.5, 2, 3, 4.5, 5];
+
+        yValues.forEach((value, index) => {
+            const y = padding.top + chartHeight - ((value - 1) / 4) * chartHeight;
+
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(padding.left + chartWidth, y);
+            ctx.stroke();
+
+            ctx.fillText(yLabels[index], padding.left - 15, y);
+        });
+
+        // 绘制坐标轴
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top);
+        ctx.lineTo(padding.left, padding.top + chartHeight);
+        ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+        ctx.stroke();
+
+        // 绘制X轴标签
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('时间', width / 2, padding.top + chartHeight + 55);
+
+        // 绘制Y轴标签
+        ctx.save();
+        ctx.translate(15, height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText('情绪', 0, 0);
+        ctx.restore();
+
+        // 绘制阴影区域
+        ctx.fillStyle = 'rgba(255, 105, 180, 0.1)';
+        ctx.beginPath();
+
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            if (index === 0) {
+                ctx.moveTo(x, padding.top + chartHeight);
+                ctx.lineTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        });
+
+        ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+        ctx.closePath();
+        ctx.fill();
+
+        // 绘制折线（粉色）
+        ctx.strokeStyle = '#FF69B4';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 绘制数据点和emoji
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            // 绘制圆点外圈
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制圆点
+            ctx.fillStyle = '#FF69B4';
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制emoji
+            ctx.font = '24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(point.emoji, x, y - 12);
+
+            // 绘制X轴标签
+            ctx.font = '11px "Microsoft YaHei", sans-serif';
+            ctx.fillStyle = '#666';
+            ctx.textBaseline = 'top';
+            ctx.save();
+            ctx.translate(x, padding.top + chartHeight + 10);
+            ctx.rotate(-Math.PI / 4);
+            ctx.textAlign = 'right';
+            const label = this.chartViewMode === 'today' ? point.time : point.date.split('/').slice(1).join('/');
+            ctx.fillText(label, 0, 0);
+            ctx.restore();
+        });
+    }
+
+    renderRecordsList() {
+        const list = document.getElementById('recordsList');
+        if (this.emotions.length === 0) {
+            list.innerHTML = '<div class="loading">暂无情绪记录</div>';
+            return;
+        }
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        list.innerHTML = this.emotions.slice(0, 20).map(e => `
+            <div class="record-item">
+                <div class="record-emoji">${emotionEmoji[e.emotion] || '😐'}</div>
+                <div class="record-info">
+                    <div class="record-emotion">${e.emotion}</div>
+                    <div class="record-date">${e.date || new Date(e.created_at).toLocaleDateString('zh-CN')} ${new Date(e.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+                    ${e.note ? `<div class="record-note">${e.note}</div>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    attachEventListeners() {
+        // 返回
+        document.getElementById('backBtn')?.addEventListener('click', () => router?.navigate('/doctor/emotions'));
+
+        // 导出
+        document.getElementById('exportBtn')?.addEventListener('click', () => this.exportData());
+
+        // 图表切换
+        document.querySelectorAll('.chart-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.chart-toggle-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.chartViewMode = btn.dataset.mode;
+                this.renderChart();
+            });
+        });
+    }
+
+    exportData() {
+        let csv = '\uFEFF';
+        csv += '日期,时间,情绪,备注\n';
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        this.emotions.forEach(e => {
+            const row = [
+                e.date || new Date(e.created_at).toLocaleDateString('zh-CN'),
+                new Date(e.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+                e.emotion,
+                `"${(e.note || '').replace(/"/g, '""')}"`
+            ];
+            csv += row.join(',') + '\n';
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const link = document.createElement('a');
+        const name = this.patientData?.nickname || this.patientData?.username || '患者';
+        link.href = URL.createObjectURL(blob);
+        link.download = `${name}_情绪记录_${new Date().toISOString().split('T')[0]}.csv`;
+        link.click();
+
+        if (typeof Notification !== 'undefined' && Notification.show) {
+            Notification.show('数据已导出', 'success');
+        }
+    }
+
+    destroy() {}
+}
+
+window.PatientEmotionDetailPage = PatientEmotionDetailPage;
+export { PatientEmotionDetailPage };

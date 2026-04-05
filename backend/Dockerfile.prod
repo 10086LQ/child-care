@@ -1,0 +1,67 @@
+# ========================================
+# 后端 Dockerfile - 生产环境（优化版）
+# ========================================
+# 优化策略：
+# 1. 禁用CGO，纯Go编译，无需编译工具
+# 2. 多阶段构建，最终镜像精简
+# 3. 缓存依赖层，加快构建速度
+# ========================================
+
+# ----------------------------------------
+# 第一阶段：构建阶段
+# ----------------------------------------
+FROM golang:1.23-alpine AS builder
+
+# 设置工作目录
+WORKDIR /app
+
+# 设置 Go 环境变量
+# 使用多个代理源，确保下载成功
+# 禁用CGO，纯Go编译，无需gcc
+ENV GOPROXY=https://goproxy.io,https://proxy.golang.org,direct \
+    GOSUMDB=off \
+    CGO_ENABLED=0 \
+    GOOS=linux \
+    GOARCH=amd64
+
+# 先复制依赖文件（利用缓存）
+COPY go.mod go.sum ./
+
+# 下载依赖
+RUN go mod download
+
+# 复制源代码
+COPY . .
+
+# 构建二进制文件（纯Go编译，更快）
+RUN go build -ldflags="-s -w" -o /app/main ./cmd/server
+
+# ----------------------------------------
+# 第二阶段：运行阶段
+# ----------------------------------------
+FROM alpine:latest
+
+# 安装运行时依赖
+RUN apk add --no-cache ca-certificates tzdata
+
+# 设置时区
+ENV TZ=Asia/Shanghai
+
+# 设置工作目录
+WORKDIR /app
+
+# 从构建阶段复制可执行文件
+COPY --from=builder /app/main /app/main
+
+# 创建 uploads 目录
+RUN mkdir -p /app/uploads
+
+# 暴露端口
+EXPOSE 8080
+
+# 设置环境变量
+ENV ENVIRONMENT=production \
+    SERVER_PORT=8080
+
+# 启动应用
+CMD ["/app/main"]

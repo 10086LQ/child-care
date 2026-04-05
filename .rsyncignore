@@ -1,0 +1,71 @@
+# ========================================
+# rsync 忽略文件 - 生产部署
+# ========================================
+# 功能：指定传输到服务器时要忽略的文件和目录
+# ========================================
+
+# Git 相关
+.git/
+.gitignore
+.github/
+
+# Node.js 依赖
+node_modules/
+
+# 前端构建产物（会在服务器上重新构建）
+frontend/dist/
+frontend/node_modules/
+
+# 后端编译产物和临时文件
+backend/tmp/
+backend/vendor/
+
+# 本地数据库文件
+database/data/
+
+# 开发环境配置
+.env
+.env.local
+.env.*.local
+
+# IDE 配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 文档
+docs/
+*.md
+!README.md
+
+# 日志文件
+*.log
+logs/
+
+# 临时文件
+tmp/
+.temp/
+.cache/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 测试文件
+*_test.go
+*.test.js
+*.spec.js
+coverage/
+
+# 开发环境 Docker 配置
+docker-compose.yml
+
+# Kiro 配置
+.kiro/
+
+# 其他
+.eslintrc*
+.prettierrc*
+.editorconfig

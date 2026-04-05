@@ -1,0 +1,307 @@
+// ========================================
+// 数据模型定义
+// ========================================
+// 功能：定义数据库表对应的 Go 结构体
+// 使用 GORM ORM 框架
+// ========================================
+
+package models
+
+import (
+	"time"
+)
+
+// ========================================
+// 用户角色枚举
+// ========================================
+type UserRole string
+
+const (
+	RolePatient UserRole = "patient" // 患儿
+	RoleDoctor  UserRole = "doctor"  // 医生
+	RoleAdmin   UserRole = "admin"   // 管理员
+)
+
+// ========================================
+// 用户模型
+// ========================================
+type User struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	Username     string    `gorm:"uniqueIndex;size:50;not null" json:"username"`
+	Email        string    `gorm:"uniqueIndex;size:100" json:"email,omitempty"`
+	PasswordHash string    `gorm:"size:255" json:"-"` // 不返回给前端
+	Nickname     string    `gorm:"size:100" json:"nickname"`
+	Age          int       `json:"age,omitempty"`
+	AvatarURL    string    `gorm:"size:500" json:"avatar_url,omitempty"`
+	Role         UserRole  `gorm:"type:user_role;default:patient" json:"role"`
+	IsActive     bool      `gorm:"default:true" json:"is_active"`
+	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+
+	// 关联
+	PatientProfile *PatientProfile `gorm:"foreignKey:UserID" json:"patient_profile,omitempty"`
+}
+
+// ========================================
+// 患者档案模型
+// ========================================
+type PatientProfile struct {
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	UserID        uint      `gorm:"uniqueIndex;not null" json:"user_id"`
+	Name          string    `gorm:"size:100" json:"name"`
+	Age           int       `json:"age,omitempty"`
+	Gender        string    `gorm:"size:10" json:"gender,omitempty"`
+	GuardianName  string    `gorm:"size:100" json:"guardian_name,omitempty"`  // 监护人姓名
+	GuardianPhone string    `gorm:"size:20" json:"guardian_phone,omitempty"` // 监护人电话
+	MedicalHistory string   `gorm:"type:text" json:"medical_history,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 心情记录模型
+// ========================================
+type MoodType string
+
+const (
+	MoodHappy   MoodType = "happy"
+	MoodExcited MoodType = "excited"
+	MoodCalm    MoodType = "calm"
+	MoodSad     MoodType = "sad"
+	MoodAngry   MoodType = "angry"
+	MoodTired   MoodType = "tired"
+	MoodAnxious MoodType = "anxious"
+	MoodScared  MoodType = "scared"
+)
+
+type Mood struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	UserID    uint      `gorm:"index;not null" json:"user_id"`
+	MoodType  MoodType  `gorm:"type:mood_type;not null" json:"mood_type"`
+	Emoji     string    `gorm:"size:10" json:"emoji"`
+	Note      string    `gorm:"type:text" json:"note,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 绘画作品模型
+// ========================================
+type Drawing struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      uint      `gorm:"index;not null" json:"user_id"`
+	Title       string    `gorm:"size:200" json:"title"`
+	ImageData   string    `gorm:"type:text" json:"image_data"`
+	Description string    `gorm:"type:text" json:"description,omitempty"`
+	IsPublic    bool      `gorm:"default:false" json:"is_public"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 故事记录模型
+// ========================================
+type Story struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	UserID     uint      `gorm:"index;not null" json:"user_id"`
+	DrawingID  uint      `json:"drawing_id"`
+	Title      string    `gorm:"size:200" json:"title"`
+	AudioURL   string    `gorm:"type:text" json:"audio_url"`
+	Duration   int       `json:"duration"` // 秒
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 画册模型
+// ========================================
+type Gallery struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	Title        string    `gorm:"size:200;not null" json:"title"`
+	Description  string    `gorm:"type:text" json:"description"`
+	CoverImageURL string   `gorm:"type:text" json:"cover_image_url"`
+	Category     string    `gorm:"size:50" json:"category"`
+	IsActive     bool      `gorm:"default:true" json:"is_active"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 任务模型（家庭疗愈任务）
+// ========================================
+type Task struct {
+	ID          uint   `gorm:"primaryKey" json:"id"`
+	Title       string `gorm:"size:200;not null" json:"title"`
+	Description string `gorm:"type:text" json:"description"`
+	Difficulty  string `gorm:"size:20" json:"difficulty"`  // 简单、中等、困难
+	Duration    string `gorm:"size:50" json:"duration"`    // 预计时长
+	Icon        string `gorm:"size:10" json:"icon"`        // emoji 图标
+	IsDefault   bool   `gorm:"default:false" json:"is_default"` // 是否为默认任务
+	UserID      *uint  `json:"user_id,omitempty"`          // 自定义任务的创建者（null表示系统默认任务）
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 任务完成记录模型
+// ========================================
+type TaskCompletion struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      uint      `gorm:"index;not null" json:"user_id"`
+	TaskID      uint      `gorm:"index;not null" json:"task_id"`
+	ArtworkID   *uint     `json:"artwork_id,omitempty"`    // 关联的作品ID
+	CompletedAt time.Time `json:"completed_at"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+// ========================================
+// 家庭留言模型
+// ========================================
+type FamilyMessage struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	UserID    uint      `gorm:"index;not null" json:"user_id"`
+	From      string    `gorm:"size:100" json:"from"`
+	Subject   string    `gorm:"size:200" json:"subject"`
+	Content   string    `gorm:"type:text" json:"content"`
+	Avatar    string    `gorm:"size:10" json:"avatar"`
+	IsRead    bool      `gorm:"default:false" json:"is_read"`
+	IsSent    bool      `gorm:"default:false" json:"is_sent"` // true=用户发送, false=收到
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 情绪记录模型
+// ========================================
+type EmotionRecord struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	UserID    uint      `gorm:"index;not null" json:"user_id"`
+	Emotion   string    `gorm:"size:50;not null" json:"emotion"`  // 情绪类型
+	Score     int       `json:"score,omitempty"`                  // 情绪分数 1-10
+	Note      string    `gorm:"type:text" json:"note,omitempty"`  // 备注
+	Date      string    `gorm:"size:20" json:"date"`              // 记录日期 YYYY-MM-DD
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 临床评估类型枚举
+// ========================================
+type AssessmentType string
+
+const (
+	AssessmentPain       AssessmentType = "pain"       // 疼痛量表
+	AssessmentAnxiety    AssessmentType = "anxiety"    // 焦虑量表
+	AssessmentDepression AssessmentType = "depression" // 抑郁量表
+)
+
+// ========================================
+// 临床评估记录模型
+// ========================================
+type ClinicalAssessment struct {
+	ID              uint           `gorm:"primaryKey" json:"id"`
+	UserID          uint           `gorm:"index;not null" json:"user_id"`
+	AssessmentType  AssessmentType `gorm:"type:varchar(20);not null" json:"assessment_type"`
+	Score           int            `json:"score"`                  // 总分
+	Level           string         `gorm:"size:50" json:"level"`   // 评估等级/结果
+	Details         string         `gorm:"type:text" json:"details,omitempty"` // 详细结果 JSON
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
+
+	// 关联
+	User *User `gorm:"foreignKey:UserID" json:"user,omitempty"`
+}
+
+// ========================================
+// 用户设置模型
+// ========================================
+type UserSettings struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	UserID       uint      `gorm:"uniqueIndex;not null" json:"user_id"`
+	Theme        string    `gorm:"size:20;default:'light'" json:"theme"`
+	Language     string    `gorm:"size:10;default:'zh'" json:"language"`
+	Notifications bool     `gorm:"default:true" json:"notifications"`
+	SoundEffects  bool     `gorm:"default:true" json:"sound_effects"`
+	ExtraSettings string   `gorm:"type:text" json:"extra_settings,omitempty"` // 其他设置 JSON
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 警报级别枚举
+// ========================================
+type AlertLevel string
+
+const (
+	AlertWarning AlertLevel = "warning" // 警告（轻度/中度异常）
+	AlertDanger  AlertLevel = "danger"  // 危险（重度异常）
+)
+
+// ========================================
+// 评估异常警报模型
+// ========================================
+// 功能：存储患儿测评异常记录，供医生查看
+// ========================================
+type AssessmentAlert struct {
+	ID             uint           `gorm:"primaryKey" json:"id"`
+	UserID         uint           `gorm:"index;not null" json:"user_id"`                      // 患儿ID
+	AssessmentID   uint           `gorm:"index;not null" json:"assessment_id"`                // 关联的评估记录ID
+	AssessmentType AssessmentType `gorm:"type:varchar(20);not null" json:"assessment_type"`   // 量表类型
+	Score          int            `json:"score"`                                              // 分数
+	Level          string         `gorm:"size:50" json:"level"`                               // 等级描述
+	AlertLevel     AlertLevel     `gorm:"type:varchar(20);default:'warning'" json:"alert_level"` // 警报级别
+	IsRead         bool           `gorm:"default:false" json:"is_read"`                       // 医生是否已读
+	ReadBy         *uint          `json:"read_by,omitempty"`                                  // 阅读的医生ID
+	ReadAt         *time.Time     `json:"read_at,omitempty"`                                  // 阅读时间
+	CreatedAt      time.Time      `json:"created_at"`
+
+	// 关联
+	User       User               `gorm:"foreignKey:UserID" json:"user,omitempty"`
+}
+
+// ========================================
+// 医生发布的任务模型
+// ========================================
+// 功能：医生可以创建任务并分配给指定患儿
+// ========================================
+type DoctorTask struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	DoctorID    uint       `gorm:"index;not null" json:"doctor_id"`           // 发布医生ID
+	Title       string     `gorm:"size:200;not null" json:"title"`             // 任务标题
+	Description string     `gorm:"type:text" json:"description"`               // 任务描述
+	Difficulty  string     `gorm:"size:20" json:"difficulty"`                  // 难度：简单、中等、困难
+	Duration    string     `gorm:"size:50" json:"duration"`                    // 预计时长
+	Icon        string     `gorm:"size:10" json:"icon"`                        // emoji 图标
+	DueDate     *time.Time `json:"due_date,omitempty"`                         // 截止日期（可选）
+	IsActive    bool       `gorm:"default:true" json:"is_active"`              // 是否启用
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+
+	// 关联
+	Doctor      *User                  `gorm:"foreignKey:DoctorID" json:"doctor,omitempty"`
+	Assignments []DoctorTaskAssignment `gorm:"foreignKey:DoctorTaskID" json:"assignments,omitempty"`
+}
+
+// ========================================
+// 医生任务分配模型
+// ========================================
+// 功能：记录任务与患者的分配关系（多对多）
+// ========================================
+type DoctorTaskAssignment struct {
+	ID            uint       `gorm:"primaryKey" json:"id"`
+	DoctorTaskID  uint       `gorm:"index;not null" json:"doctor_task_id"`      // 医生任务ID
+	PatientID     uint       `gorm:"index;not null" json:"patient_id"`           // 患儿ID
+	Status        string     `gorm:"size:20;default:'pending'" json:"status"`    // 状态：pending, completed
+	AssignedAt    time.Time  `json:"assigned_at"`                                // 分配时间
+	CompletedAt   *time.Time `json:"completed_at,omitempty"`                     // 完成时间
+	ArtworkID     *uint      `json:"artwork_id,omitempty"`                       // 关联的作品ID
+	PatientNote   string     `gorm:"type:text" json:"patient_note,omitempty"`    // 患儿反馈备注
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+
+	// 关联
+	DoctorTask *DoctorTask `gorm:"foreignKey:DoctorTaskID" json:"doctor_task,omitempty"`
+	Patient    *User       `gorm:"foreignKey:PatientID" json:"patient,omitempty"`
+	Artwork    *Drawing    `gorm:"foreignKey:ArtworkID" json:"artwork,omitempty"`
+}

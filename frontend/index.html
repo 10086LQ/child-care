@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="童心陪诊 - 儿童情绪治疗网页应用">
+
+    <!-- 禁用浏览器缓存（开发环境） -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <title>童心陪诊</title>
+
+    <!-- Favicon - 使用彩虹 emoji SVG -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌈</text></svg>">
+
+    <!-- 关键CSS内联,防止文字闪烁和跳动 -->
+    <style>
+        /* 立即应用,防止FOUC(无样式内容闪烁) */
+        html {
+            font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #5D4E6D;
+            background: #FFF5F7;
+            /* 防止字体加载导致的布局偏移 */
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* 确保所有文字立即可见,禁用所有动画 */
+        *,
+        *::before,
+        *::after {
+            opacity: 1 !important;
+            visibility: visible !important;
+            animation: none !important;
+            transition: none !important;
+        }
+        /* 固定文字行高,防止跳动 */
+        .welcome-icon {
+            line-height: 1 !important;
+            display: block !important;
+            height: 64px !important;
+        }
+        .welcome-title {
+            line-height: 1.2 !important;
+            margin: 0 0 16px 0 !important;
+        }
+        .welcome-subtitle {
+            line-height: 1.5 !important;
+            margin: 0 0 16px 0 !important;
+        }
+        .welcome-description {
+            line-height: 1.8 !important;
+            margin: 0 !important;
+        }
+        /* 确保欢迎区域立即显示 */
+        .welcome-section {
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+        }
+        /* 禁用所有页面元素的动画 */
+        #app,
+        #main-content,
+        .page,
+        .home-page,
+        .home-page * {
+            animation: none !important;
+            transition: none !important;
+            transform: none !important;
+        }
+    </style>
+
+    <!-- CSS样式 - Vite会自动处理这些引用 -->
+    <link rel="stylesheet" href="./css/theme.css">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+    <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+    <!-- 应用容器 -->
+    <div id="app">
+        <!-- 导航栏 -->
+        <nav id="navigation"></nav>
+
+        <!-- 主内容区域 -->
+        <main id="main-content">
+            <!-- 页面内容由路由器动态加载 -->
+        </main>
+    </div>
+
+    <!-- 应用入口 - Vite会自动处理模块打包 -->
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>
