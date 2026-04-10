@@ -51,7 +51,7 @@ type LoginResponse struct {
 type UserResponse struct {
 	ID             uint                `json:"id"`
 	Username       string              `json:"username"`
-	Email          string              `json:"email"`
+	Email          *string             `json:"email,omitempty"`
 	Nickname       string              `json:"nickname"`
 	Age            int                 `json:"age"`
 	Role           string              `json:"role"`
@@ -111,9 +111,9 @@ func Register(c *gin.Context, db *gorm.DB) {
 		Role:         models.RolePatient,
 		IsActive:     true,
 	}
-	// 只有邮箱非空时才设置，避免空字符串触发唯一约束
+	// 只有邮箱非空时才设置，否则为nil（数据库存储NULL）
 	if req.Email != "" {
-		user.Email = req.Email
+		user.Email = &req.Email
 	}
 
 	// 开启事务

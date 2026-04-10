@@ -27,40 +27,13 @@ class EmotionTrackingPage {
         }
 
         this.container.innerHTML = this.getHTML();
-        this.updateDoctorAvatar();
         await this.loadData();
         this.attachEventListeners();
-    }
-
-    updateDoctorAvatar() {
-        const user = authService.getCurrentUser();
-        const avatar = document.getElementById('doctorAvatar');
-        if (!avatar) return;
-        if (user?.avatar_url) {
-            avatar.innerHTML = `<img src="${user.avatar_url}?t=${Date.now()}">`;
-        } else {
-            avatar.innerHTML = `<span class="avatar-placeholder">${(user?.nickname || user?.username || '?').charAt(0).toUpperCase()}</span>`;
-        }
     }
 
     getHTML() {
         return `
             <div class="emotion-page">
-                <header class="doctor-header">
-                    <div class="header-left">
-                        <button class="back-btn" id="backBtn">← 返回</button>
-                        <h1>💝 情绪追踪</h1>
-                    </div>
-                    <div class="header-right">
-                        <button class="export-btn" id="exportBtn" title="导出数据">
-                            <span>📥</span>
-                            <span>导出</span>
-                        </button>
-                        <span>医生</span>
-                        <div class="doctor-avatar" id="doctorAvatar"></div>
-                    </div>
-                </header>
-
                 <main class="emotion-main">
                     <!-- 统计行 -->
                     <div class="stats-row">
@@ -107,26 +80,6 @@ class EmotionTrackingPage {
             <style>
                 * { box-sizing: border-box; }
                 .emotion-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; }
-
-                /* 头部 */
-                .doctor-header {
-                    background: white; height: 56px; display: flex; align-items: center;
-                    justify-content: space-between; padding: 0 24px;
-                    box-shadow: 0 2px 10px rgba(255, 105, 180, 0.1); position: sticky; top: 0; z-index: 100;
-                }
-                .header-left, .header-right { display: flex; align-items: center; gap: 16px; }
-                .header-left h1 { font-size: 20px; color: #FF69B4; margin: 0; font-weight: 600; }
-                .back-btn { padding: 8px 16px; background: #FFF0F5; border: 1px solid #FFB6C1; border-radius: 20px; cursor: pointer; color: #FF69B4; font-size: 14px; transition: all 0.2s; }
-                .back-btn:hover { background: #FFB6C1; color: white; }
-                .export-btn {
-                    display: flex; align-items: center; gap: 6px;
-                    padding: 8px 16px; background: linear-gradient(135deg, #FF69B4, #FF1493); color: white;
-                    border: none; border-radius: 20px; cursor: pointer; font-size: 14px; box-shadow: 0 2px 8px rgba(255, 105, 180, 0.3);
-                }
-                .export-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255, 105, 180, 0.4); }
-                .doctor-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #FF69B4, #FFB6C1); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-                .doctor-avatar img { width: 100%; height: 100%; object-fit: cover; }
-                .doctor-avatar .avatar-placeholder { color: white; font-size: 14px; font-weight: 600; }
 
                 /* 主内容 */
                 .emotion-main { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
@@ -567,7 +520,6 @@ class EmotionTrackingPage {
     }
 
     attachEventListeners() {
-        document.getElementById('backBtn')?.addEventListener('click', () => router?.navigate('/doctor'));
         document.getElementById('searchInput')?.addEventListener('input', e => this.renderPatientCards(e.target.value));
 
         document.getElementById('attentionHeader')?.addEventListener('click', () => {

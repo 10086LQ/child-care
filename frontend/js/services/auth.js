@@ -10,6 +10,16 @@ class AuthService {
         this.apiBase = '/api/v1';
         this.token = this.getStoredToken();
         this.user = this.getStoredUser();
+
+        // 监听登出事件，自动跳转到登录页
+        window.addEventListener('auth:logout', (e) => {
+            console.log('认证已过期，跳转到登录页');
+            if (typeof router !== 'undefined') {
+                router.navigate('/login');
+            } else {
+                window.location.href = '/login';
+            }
+        });
     }
 
     // ========================================
@@ -301,7 +311,7 @@ class AuthService {
     }
 
     // ========================================
-    // 家庭留言 API
+    // 家庭留言 API (旧版兼容)
     // ========================================
 
     /**
@@ -337,6 +347,102 @@ class AuthService {
         return this.request(`/messages/${id}`, {
             method: 'DELETE',
         });
+    }
+
+    // ========================================
+    // 医患沟通 API (新版)
+    // ========================================
+
+    /**
+     * 获取会话列表
+     */
+    async getConversations() {
+        return this.request('/conversations');
+    }
+
+    /**
+     * 创建或获取会话
+     * @param {number} patientId - 医生创建会话时指定患儿ID
+     */
+    async createConversation(patientId = null) {
+        const body = patientId ? { patient_id: patientId } : {};
+        return this.request('/conversations', {
+            method: 'POST',
+            body: JSON.stringify(body),
+        });
+    }
+
+    /**
+     * 获取会话详情
+     */
+    async getConversation(id) {
+        return this.request(`/conversations/${id}`);
+    }
+
+    /**
+     * 获取会话消息列表
+     */
+    async getConversationMessages(conversationId, page = 1) {
+        return this.request(`/conversations/${conversationId}/messages?page=${page}`);
+    }
+
+    /**
+     * 发送会话消息
+     */
+    async sendConversationMessage(conversationId, data) {
+        return this.request(`/conversations/${conversationId}/messages`, {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+    }
+
+    /**
+     * 标记会话消息已读
+     */
+    async markConversationRead(conversationId) {
+        return this.request(`/conversations/${conversationId}/read`, {
+            method: 'PUT',
+        });
+    }
+
+    /**
+     * 医生获取所有会话
+     */
+    async getDoctorConversations() {
+        return this.request('/doctor/conversations');
+    }
+
+    /**
+     * 获取消息模板列表
+     */
+    async getMessageTemplates() {
+        return this.request('/doctor/message-templates');
+    }
+
+    /**
+     * 医生发送消息给患儿
+     */
+    async doctorSendToPatient(patientId, content) {
+        return this.request('/doctor/messages/send', {
+            method: 'POST',
+            body: JSON.stringify({ patient_id: patientId, content }),
+        });
+    }
+
+    /**
+     * 删除会话
+     */
+    async deleteConversation(conversationId) {
+        return this.request(`/conversations/${conversationId}`, {
+            method: 'DELETE',
+        });
+    }
+
+    /**
+     * 获取患者列表
+     */
+    async getPatients() {
+        return this.request('/doctor/patients');
     }
 
     // ========================================
@@ -605,6 +711,186 @@ class AuthService {
         return this.request(`/patient/doctor-tasks/${assignmentId}/complete`, {
             method: 'POST',
             body: JSON.stringify({ artwork_id: artworkId, patient_note: note }),
+        });
+    }
+
+    // ========================================
+    // 任务评分相关 API
+    // ========================================
+
+    /**
+     * 获取待批阅任务列表（医生端）
+     */
+    async getPendingReviews() {
+        return this.request('/doctor/tasks/pending-reviews');
+    }
+
+    /**
+     * 批阅/评分任务（医生端）
+     * @param {number} assignmentId - 任务分配ID
+     * @param {Object} reviewData - { score, comment, reward_flowers }
+     */
+    async reviewTask(assignmentId, reviewData) {
+        return this.request(`/doctor/tasks/${assignmentId}/review`, {
+            method: 'POST',
+            body: JSON.stringify(reviewData),
+        });
+    }
+
+    /**
+     * 获取任务批阅详情（患儿端）
+     */
+    async getTaskReview(assignmentId) {
+        return this.request(`/patient/doctor-tasks/${assignmentId}/review`);
+    }
+
+    /**
+     * 获取小红花记录（患儿端）
+     */
+    async getPatientFlowers() {
+        return this.request('/patient/flowers');
+    }
+
+    /**
+     * 获取小红花数量（轻量级接口，用于导航栏刷新）
+     */
+    async getPatientFlowersCount() {
+        return this.request('/patient/flowers/count');
+    }
+
+    // ========================================
+    // 画册解锁 API
+    // ========================================
+
+    /**
+     * 获取画册详情（含图片列表和解锁状态）
+     * @param {number} galleryId - 画册ID
+     */
+    async getGalleryDetail(galleryId) {
+        return this.request(`/gallery/${galleryId}`);
+    }
+
+    /**
+     * 解锁画册图片
+     * @param {number} imageId - 图片ID
+     */
+    async unlockGalleryImage(imageId) {
+        return this.request(`/gallery/images/${imageId}/unlock`, {
+            method: 'POST'
+        });
+    }
+
+    // ========================================
+    // 视频解锁 API
+    // ========================================
+
+    /**
+     * 获取视频列表（含解锁状态）
+     */
+    async getVideos() {
+        return this.request('/videos');
+    }
+
+    /**
+     * 解锁视频
+     * @param {number} videoId - 视频ID
+     */
+    async unlockVideo(videoId, unlockType = 'flowers') {
+        return this.request(`/videos/${videoId}/unlock`, {
+            method: 'POST',
+            body: JSON.stringify({ unlock_type: unlockType })
+        });
+    }
+
+    // ========================================
+    // 医生端资源管理 API
+    // ========================================
+
+    /**
+     * 获取画册管理列表（医生端）
+     */
+    async getDoctorGalleries() {
+        return this.request('/doctor/gallery');
+    }
+
+    /**
+     * 获取画册图片配置（医生端）
+     * @param {number} galleryId - 画册ID
+     */
+    async getDoctorGalleryDetail(galleryId) {
+        return this.request(`/doctor/gallery/${galleryId}`);
+    }
+
+    /**
+     * 更新图片解锁价格（医生端）
+     * @param {number} imageId - 图片ID
+     * @param {Object} data - { unlock_price, title, is_active }
+     */
+    async updateGalleryImagePrice(imageId, data) {
+        return this.request(`/doctor/gallery/images/${imageId}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * 添加画册图片（医生端）
+     * @param {Object} data - { gallery_id, image_url, image_order, title, unlock_price }
+     */
+    async createGalleryImage(data) {
+        return this.request('/doctor/gallery/images', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * 删除画册图片（医生端）
+     * @param {number} imageId - 图片ID
+     */
+    async deleteGalleryImage(imageId) {
+        return this.request(`/doctor/gallery/images/${imageId}`, {
+            method: 'DELETE'
+        });
+    }
+
+    /**
+     * 获取视频管理列表（医生端）
+     */
+    async getDoctorVideos() {
+        return this.request('/doctor/videos');
+    }
+
+    /**
+     * 添加视频（医生端）
+     * @param {Object} data - { title, description, video_url, cover_image_url, video_order, unlock_price }
+     */
+    async createVideo(data) {
+        return this.request('/doctor/videos', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * 更新视频信息（医生端）
+     * @param {number} videoId - 视频ID
+     * @param {Object} data - { title, description, video_url, cover_image_url, video_order, unlock_price, is_active }
+     */
+    async updateVideo(videoId, data) {
+        return this.request(`/doctor/videos/${videoId}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * 删除视频（医生端）
+     * @param {number} videoId - 视频ID
+     */
+    async deleteVideo(videoId) {
+        return this.request(`/doctor/videos/${videoId}`, {
+            method: 'DELETE'
         });
     }
 }

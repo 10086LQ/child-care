@@ -26,18 +26,20 @@ const (
 // 用户模型
 // ========================================
 type User struct {
-	ID           uint      `gorm:"primaryKey" json:"id"`
-	Username     string    `gorm:"uniqueIndex;size:50;not null" json:"username"`
-	Email        string    `gorm:"uniqueIndex;size:100" json:"email,omitempty"`
-	PasswordHash string    `gorm:"size:255" json:"-"` // 不返回给前端
-	Nickname     string    `gorm:"size:100" json:"nickname"`
-	Age          int       `json:"age,omitempty"`
-	AvatarURL    string    `gorm:"size:500" json:"avatar_url,omitempty"`
-	Role         UserRole  `gorm:"type:user_role;default:patient" json:"role"`
-	IsActive     bool      `gorm:"default:true" json:"is_active"`
-	LastLoginAt  *time.Time `json:"last_login_at,omitempty"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID              uint      `gorm:"primaryKey" json:"id"`
+	Username        string    `gorm:"uniqueIndex;size:50;not null" json:"username"`
+	Email           *string   `gorm:"size:100" json:"email,omitempty"` // 使用指针，空值存储为NULL，避免唯一约束冲突
+	PasswordHash    string    `gorm:"size:255" json:"-"` // 不返回给前端
+	Nickname        string    `gorm:"size:100" json:"nickname"`
+	Age             int       `json:"age,omitempty"`
+	AvatarURL       string    `gorm:"size:500" json:"avatar_url,omitempty"`
+	Role            UserRole  `gorm:"type:user_role;default:patient" json:"role"`
+	IsActive        bool      `gorm:"default:true" json:"is_active"`
+	LastLoginAt     *time.Time `json:"last_login_at,omitempty"`
+	TotalFlowers    int       `gorm:"default:0" json:"total_flowers"`    // 小红花总数
+	FreeVideoUnlocks int      `gorm:"default:0" json:"free_video_unlocks"` // 免费解锁视频次数
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
 
 	// 关联
 	PatientProfile *PatientProfile `gorm:"foreignKey:UserID" json:"patient_profile,omitempty"`
@@ -156,17 +158,66 @@ type TaskCompletion struct {
 }
 
 // ========================================
-// 家庭留言模型
+// 医患会话模型
+// ========================================
+// 功能：管理医生与患儿之间的对话关系
+// ========================================
+type Conversation struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	DoctorID    uint       `gorm:"index;not null" json:"doctor_id"`     // 医生ID
+	PatientID   uint       `gorm:"index;not null" json:"patient_id"`   // 患儿ID
+	LastMessage string     `gorm:"type:text" json:"last_message"`       // 最后一条消息内容
+	LastAt      *time.Time `json:"last_at,omitempty"`                   // 最后消息时间
+	DoctorRead  bool       `gorm:"default:true" json:"doctor_read"`    // 医生是否已读
+	PatientRead bool       `gorm:"default:false" json:"patient_read"`  // 患儿是否已读
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+
+	// 关联
+	Doctor  *User `gorm:"foreignKey:DoctorID" json:"doctor,omitempty"`
+	Patient *User `gorm:"foreignKey:PatientID" json:"patient,omitempty"`
+}
+
+// ========================================
+// 家庭留言模型 (重构支持双向通信)
 // ========================================
 type FamilyMessage struct {
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	ConversationID uint      `gorm:"index;not null" json:"conversation_id"` // 关联会话ID
+	SenderID       uint      `gorm:"index;not null" json:"sender_id"`       // 发送者ID
+	ReceiverID     uint      `gorm:"index;not null" json:"receiver_id"`     // 接收者ID
+	SenderRole     string    `gorm:"size:20;not null" json:"sender_role"`   // 发送者角色: doctor/patient
+	Content        string    `gorm:"type:text;not null" json:"content"`     // 消息内容
+	IsRead         bool      `gorm:"default:false" json:"is_read"`          // 接收者是否已读
+	IsTemplate     bool      `gorm:"default:false" json:"is_template"`      // 是否为模板消息
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+
+	// 关联
+	Conversation *Conversation `gorm:"foreignKey:ConversationID" json:"conversation,omitempty"`
+	Sender       *User         `gorm:"foreignKey:SenderID" json:"sender,omitempty"`
+
+	// 兼容旧字段（保留用于旧数据兼容）
+	UserID  uint   `gorm:"index" json:"user_id,omitempty"`
+	From    string `gorm:"size:100" json:"from,omitempty"`
+	Subject string `gorm:"size:200" json:"subject,omitempty"`
+	Avatar  string `gorm:"size:10" json:"avatar,omitempty"`
+	IsSent  bool   `gorm:"default:false" json:"is_sent,omitempty"` // true=用户发送, false=收到
+}
+
+// ========================================
+// 消息模板模型
+// ========================================
+// 功能：存储医生快捷回复模板
+// ========================================
+type MessageTemplate struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
-	UserID    uint      `gorm:"index;not null" json:"user_id"`
-	From      string    `gorm:"size:100" json:"from"`
-	Subject   string    `gorm:"size:200" json:"subject"`
-	Content   string    `gorm:"type:text" json:"content"`
-	Avatar    string    `gorm:"size:10" json:"avatar"`
-	IsRead    bool      `gorm:"default:false" json:"is_read"`
-	IsSent    bool      `gorm:"default:false" json:"is_sent"` // true=用户发送, false=收到
+	Title     string    `gorm:"size:200;not null" json:"title"`    // 模板标题
+	Content   string    `gorm:"type:text;not null" json:"content"` // 模板内容
+	Category  string    `gorm:"size:50" json:"category"`           // 分类: 鼓励/提醒/反馈/问候
+	Icon      string    `gorm:"size:10" json:"icon"`               // emoji图标
+	SortOrder int       `gorm:"default:0" json:"sort_order"`       // 排序
+	IsActive  bool      `gorm:"default:true" json:"is_active"`     // 是否启用
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -266,17 +317,19 @@ type AssessmentAlert struct {
 // 功能：医生可以创建任务并分配给指定患儿
 // ========================================
 type DoctorTask struct {
-	ID          uint       `gorm:"primaryKey" json:"id"`
-	DoctorID    uint       `gorm:"index;not null" json:"doctor_id"`           // 发布医生ID
-	Title       string     `gorm:"size:200;not null" json:"title"`             // 任务标题
-	Description string     `gorm:"type:text" json:"description"`               // 任务描述
-	Difficulty  string     `gorm:"size:20" json:"difficulty"`                  // 难度：简单、中等、困难
-	Duration    string     `gorm:"size:50" json:"duration"`                    // 预计时长
-	Icon        string     `gorm:"size:10" json:"icon"`                        // emoji 图标
-	DueDate     *time.Time `json:"due_date,omitempty"`                         // 截止日期（可选）
-	IsActive    bool       `gorm:"default:true" json:"is_active"`              // 是否启用
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+	ID               uint       `gorm:"primaryKey" json:"id"`
+	DoctorID         uint       `gorm:"index;not null" json:"doctor_id"`           // 发布医生ID
+	Title            string     `gorm:"size:200;not null" json:"title"`             // 任务标题
+	Description      string     `gorm:"type:text" json:"description"`               // 任务描述
+	Difficulty       string     `gorm:"size:20" json:"difficulty"`                  // 难度：简单、中等、困难
+	Duration         string     `gorm:"size:50" json:"duration"`                    // 预计时长
+	Icon             string     `gorm:"size:10" json:"icon"`                        // emoji 图标
+	DueDate          *time.Time `json:"due_date,omitempty"`                         // 截止日期（可选）
+	IsActive         bool       `gorm:"default:true" json:"is_active"`              // 是否启用
+	CompletionReward int        `gorm:"default:0" json:"completion_reward"`         // 完成任务即获得的小红花数量
+	VideoReward      int        `gorm:"default:0" json:"video_reward"`              // 完成任务可免费解锁的视频数量
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
 
 	// 关联
 	Doctor      *User                  `gorm:"foreignKey:DoctorID" json:"doctor,omitempty"`
@@ -287,16 +340,24 @@ type DoctorTask struct {
 // 医生任务分配模型
 // ========================================
 // 功能：记录任务与患者的分配关系（多对多）
+// 状态流转：pending(待完成) -> submitted(已提交/等待批阅) -> reviewed(已批阅)
 // ========================================
 type DoctorTaskAssignment struct {
 	ID            uint       `gorm:"primaryKey" json:"id"`
 	DoctorTaskID  uint       `gorm:"index;not null" json:"doctor_task_id"`      // 医生任务ID
 	PatientID     uint       `gorm:"index;not null" json:"patient_id"`           // 患儿ID
-	Status        string     `gorm:"size:20;default:'pending'" json:"status"`    // 状态：pending, completed
+	Status        string     `gorm:"size:20;default:'pending'" json:"status"`    // 状态：pending, submitted, reviewed
 	AssignedAt    time.Time  `json:"assigned_at"`                                // 分配时间
-	CompletedAt   *time.Time `json:"completed_at,omitempty"`                     // 完成时间
+	SubmittedAt   *time.Time `json:"submitted_at,omitempty"`                     // 提交时间
+	ReviewedAt    *time.Time `json:"reviewed_at,omitempty"`                      // 批阅时间
 	ArtworkID     *uint      `json:"artwork_id,omitempty"`                       // 关联的作品ID
 	PatientNote   string     `gorm:"type:text" json:"patient_note,omitempty"`    // 患儿反馈备注
+
+	// 评分相关字段
+	Score         *int       `json:"score,omitempty"`                            // 评分 1-5
+	DoctorComment string     `gorm:"type:text" json:"doctor_comment,omitempty"`  // 医生评语
+	RewardFlowers int        `gorm:"default:0" json:"reward_flowers"`            // 小红花奖励数量
+
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 
@@ -304,4 +365,97 @@ type DoctorTaskAssignment struct {
 	DoctorTask *DoctorTask `gorm:"foreignKey:DoctorTaskID" json:"doctor_task,omitempty"`
 	Patient    *User       `gorm:"foreignKey:PatientID" json:"patient,omitempty"`
 	Artwork    *Drawing    `gorm:"foreignKey:ArtworkID" json:"artwork,omitempty"`
+}
+
+// ========================================
+// 小红花奖励记录模型
+// ========================================
+// 功能：记录患儿获得小红花的历史
+// ========================================
+type FlowerReward struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	UserID       uint      `gorm:"index;not null" json:"user_id"`              // 患儿ID
+	AssignmentID *uint     `json:"assignment_id,omitempty"`                    // 关联的任务分配ID
+	Amount       int       `gorm:"not null" json:"amount"`                     // 小红花数量
+	Reason       string    `gorm:"size:200" json:"reason"`                     // 奖励原因
+	Source       string    `gorm:"size:50" json:"source"`                      // 来源：task_reward, system, etc.
+	CreatedAt    time.Time `json:"created_at"`
+
+	// 关联
+	User       *User                 `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	Assignment *DoctorTaskAssignment `gorm:"foreignKey:AssignmentID" json:"assignment,omitempty"`
+}
+
+// ========================================
+// 画册图片模型
+// ========================================
+// 功能：存储画册中每一张图片的信息和解锁价格
+// ========================================
+type GalleryImage struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	GalleryID    uint      `gorm:"index;not null" json:"gallery_id"`       // 所属画册ID
+	ImageURL     string    `gorm:"type:text;not null" json:"image_url"`    // 图片路径
+	ImageOrder   int       `gorm:"not null;default:0" json:"image_order"`  // 图片顺序
+	Title        string    `gorm:"size:200" json:"title"`                   // 图片标题
+	UnlockPrice  int       `gorm:"not null;default:1" json:"unlock_price"` // 解锁需要的小红花（默认1朵）
+	IsActive     bool      `gorm:"default:true" json:"is_active"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+
+	// 关联
+	Gallery *Gallery `gorm:"foreignKey:GalleryID" json:"gallery,omitempty"`
+}
+
+// ========================================
+// 画册解锁记录模型
+// ========================================
+// 功能：记录用户解锁画册图片的历史
+// ========================================
+type GalleryUnlock struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	UserID       uint      `gorm:"index;not null" json:"user_id"`          // 患儿ID
+	GalleryID    uint      `gorm:"index;not null" json:"gallery_id"`
+	ImageID      uint      `gorm:"index;not null" json:"image_id"`
+	FlowersSpent int       `gorm:"not null" json:"flowers_spent"`          // 消耗的小红花
+	CreatedAt    time.Time `json:"created_at"`
+
+	// 关联
+	User    *User         `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	Gallery *Gallery      `gorm:"foreignKey:GalleryID" json:"gallery,omitempty"`
+	Image   *GalleryImage `gorm:"foreignKey:ImageID" json:"image,omitempty"`
+}
+
+// ========================================
+// 视频资源模型
+// ========================================
+// 功能：存储医疗场景视频信息和解锁价格
+// ========================================
+type VideoResource struct {
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	Title         string    `gorm:"size:200;not null" json:"title"`          // 视频标题
+	Description   string    `gorm:"type:text" json:"description"`            // 视频描述
+	VideoURL      string    `gorm:"type:text" json:"video_url"`              // 视频链接（B站嵌入链接）
+	CoverImageURL string    `gorm:"type:text" json:"cover_image_url"`        // 封面图片
+	VideoOrder    int       `gorm:"not null;default:0" json:"video_order"`   // 排序
+	UnlockPrice   int       `gorm:"not null;default:1" json:"unlock_price"`  // 解锁需要的小红花（默认1朵）
+	IsActive      bool      `gorm:"default:true" json:"is_active"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// ========================================
+// 视频解锁记录模型
+// ========================================
+// 功能：记录用户解锁视频的历史
+// ========================================
+type VideoUnlock struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	UserID       uint      `gorm:"index;not null" json:"user_id"`          // 患儿ID
+	VideoID      uint      `gorm:"index;not null" json:"video_id"`
+	FlowersSpent int       `gorm:"not null" json:"flowers_spent"`          // 消耗的小红花
+	CreatedAt    time.Time `json:"created_at"`
+
+	// 关联
+	User  *User          `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	Video *VideoResource `gorm:"foreignKey:VideoID" json:"video,omitempty"`
 }

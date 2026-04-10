@@ -20,6 +20,7 @@ import './services/auth.js'; // 认证服务
 
 import './components/notification.js';
 import './components/navigation.js'; // 导航组件（会注册 window.initNavigation 和 window.updateNavigation）
+import './components/doctor-navigation.js'; // 医生端导航组件
 import './components/image-viewer.js';
 import './components/video-player.js';
 import './components/bilibili-player.js';
@@ -42,6 +43,10 @@ import { AssessmentRecordsPage } from './pages/assessment-records.js';
 import { EmotionTrackingPage } from './pages/emotion-tracking.js';
 import { PatientEmotionDetailPage } from './pages/patient-emotion-detail.js';
 import { DoctorTaskManagementPage } from './pages/doctor-task-management.js';
+import { DoctorTaskReviewPage } from './pages/doctor-task-review.js';
+import { DoctorTaskCreatePage } from './pages/doctor-task-create.js';
+import { DoctorResourceManagementPage } from './pages/doctor-resource-management.js';
+import { DoctorMessagesPage } from './pages/doctor-messages.js';
 
 import './router.js';
 
@@ -116,6 +121,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 画册导读页面
         router.register('/gallery', GalleryPage);
 
+        // 画册详情页面（带解锁功能）
+        if (typeof GalleryDetailPage !== 'undefined') {
+            router.register('/gallery/:id', GalleryDetailPage);
+        }
+
         // 绘画板页面
         router.register('/drawing-board', DrawingBoardPage);
 
@@ -154,6 +164,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 医生任务管理页面（仅医生可访问）
         router.register('/doctor/tasks', DoctorTaskManagementPage);
+
+        // 医生发布新任务页面（仅医生可访问）
+        router.register('/doctor/tasks/create', DoctorTaskCreatePage);
+
+        // 医生任务批阅页面（仅医生可访问）
+        router.register('/doctor/tasks/review/:id', DoctorTaskReviewPage);
+
+        // 医生资源管理页面（仅医生可访问）
+        if (typeof DoctorResourceManagementPage !== 'undefined') {
+            router.register('/doctor/resources', DoctorResourceManagementPage);
+        }
+
+        // 医生家庭沟通页面（仅医生可访问）
+        router.register('/doctor/messages', DoctorMessagesPage);
 
         // 初始化路由器
         router.init();

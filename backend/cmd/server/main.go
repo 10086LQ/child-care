@@ -92,6 +92,9 @@ func main() {
 			// 画册相关
 			handlers.SetupGalleryRoutes(protected, db)
 
+			// 视频相关
+			handlers.SetupVideoRoutes(protected, db)
+
 			// 绘画作品
 			handlers.SetupDrawingRoutes(protected, db)
 

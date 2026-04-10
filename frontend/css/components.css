@@ -1,5 +1,39 @@
 /* 童心陪诊 - 组件样式 */
 
+/* ========================================
+   安心岛勋章图标 - 全局样式
+   ======================================== */
+
+/* 勋章图标基础样式 */
+.medal-icon {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    background-image: url('/medal.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    vertical-align: middle;
+}
+
+/* 小尺寸勋章 */
+.medal-icon-sm {
+    width: 1em;
+    height: 1em;
+}
+
+/* 大尺寸勋章 */
+.medal-icon-lg {
+    width: 1.5em;
+    height: 1.5em;
+}
+
+/* 超大尺寸勋章 */
+.medal-icon-xl {
+    width: 2em;
+    height: 2em;
+}
+
 /* 导航栏组件 */
 .navigation {
     display: flex;
@@ -188,6 +222,113 @@
 }
 
 /* ========================================
+   用户信息组合容器 - 视觉上连接小红花和头像
+   ======================================== */
+
+.user-info-group {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 4px;
+    background: linear-gradient(135deg, rgba(255, 228, 236, 0.5), rgba(255, 240, 245, 0.5));
+    border-radius: 24px;
+    border: 1px solid rgba(255, 182, 193, 0.3);
+}
+
+/* ========================================
+   小红花显示组件样式
+   ======================================== */
+
+/* 小红花显示容器 */
+.flowers-display {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 20px;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.flowers-display:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(255, 105, 180, 0.3);
+}
+
+.flowers-icon {
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    background-image: url('/medal.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    vertical-align: middle;
+}
+
+.flowers-count {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #E91E63;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* 获得小红花动画 */
+.flowers-display.flowers-received {
+    animation: flowersBounce 0.5s ease;
+}
+
+@keyframes flowersBounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+}
+
+/* 小红花获得提示 */
+.flowers-toast {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #E91E63, #FF69B4);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    animation: flowersFloat 2s ease;
+    white-space: nowrap;
+    z-index: 100;
+}
+
+@keyframes flowersFloat {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .user-info-group {
+        padding: 3px;
+    }
+
+    .flowers-display {
+        padding: 3px 8px;
+    }
+
+    .flowers-icon {
+        font-size: 1rem;
+    }
+
+    .flowers-count {
+        font-size: 0.9rem;
+    }
+}
+
+/* ========================================
    用户头像组件样式
    ======================================== */
 
@@ -196,6 +337,7 @@
     position: relative;
     display: flex;
     align-items: center;
+    margin-left: 2px;  /* 与小红花保持微小间距 */
 }
 
 /* 用户头像 - 圆形 */
@@ -347,6 +489,148 @@
 }
 
 .dropdown-icon {
+    font-size: 1.1rem;
+}
+
+/* ========================================
+   医生端下拉菜单样式 - 与患儿端保持一致
+   ======================================== */
+
+/* 医生头像容器 */
+.doctor-avatar-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* 医生头像 */
+.doctor-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498DB, #2ECC71);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.doctor-avatar:hover {
+    transform: scale(1.05);
+}
+
+.doctor-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.doctor-avatar .avatar-placeholder {
+    color: white;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* 医生下拉菜单 - 默认隐藏 */
+.doctor-dropdown {
+    position: absolute;
+    top: calc(100% - 5px);  /* 向上偏移，与头像重叠 */
+    right: 0;
+    min-width: 200px;
+    background: white;
+    border-radius: var(--radius-large);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    /* 默认隐藏 - JavaScript 控制显示 */
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    z-index: 1001;
+    overflow: hidden;
+}
+
+/* 下拉菜单头部 */
+.doctor-dropdown-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    padding-top: calc(var(--spacing-md) + 12px);  /* 顶部额外间距，补偿菜单向上偏移 */
+    background: linear-gradient(135deg, #E8F4FD, #FFF5F7);
+}
+
+.doctor-dropdown-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3498DB, #2ECC71);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.doctor-dropdown-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.doctor-dropdown-avatar .avatar-placeholder {
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.doctor-dropdown-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.doctor-dropdown-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.doctor-dropdown-role {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+/* 下拉菜单分割线 */
+.doctor-dropdown-divider {
+    height: 1px;
+    background: var(--bg-secondary);
+}
+
+/* 下拉菜单项列表 */
+.doctor-dropdown-menu {
+    list-style: none;
+    margin: 0;
+    padding: var(--spacing-xs) 0;
+}
+
+.doctor-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    color: var(--text-primary);
+}
+
+.doctor-dropdown-item:hover {
+    background: var(--bg-primary);
+    color: #3498DB;
+}
+
+.doctor-dropdown-item .dropdown-icon {
     font-size: 1.1rem;
 }
 
@@ -7213,6 +7497,23 @@
 
 .message-item.sent {
   background: #E0F2FE;
+  border-left: 4px solid #0891B2;
+}
+
+.message-item.received {
+  background: #F0FDF4;
+  border-left: 4px solid #10B981;
+}
+
+.empty-messages {
+  text-align: center;
+  padding: 40px 20px;
+  color: #909399;
+}
+
+.empty-messages .hint {
+  font-size: 14px;
+  margin-top: 8px;
 }
 
 .message-avatar {

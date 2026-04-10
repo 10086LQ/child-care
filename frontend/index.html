@@ -34,14 +34,15 @@
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
-        /* 确保所有文字立即可见,禁用所有动画 */
-        *,
-        *::before,
-        *::after {
-            opacity: 1 !important;
-            visibility: visible !important;
+        /* 禁用所有页面元素的动画 */
+        #app,
+        #main-content,
+        .page,
+        .home-page,
+        .home-page * {
             animation: none !important;
             transition: none !important;
+            transform: none !important;
         }
         /* 固定文字行高,防止跳动 */
         .welcome-icon {
@@ -61,22 +62,6 @@
             line-height: 1.8 !important;
             margin: 0 !important;
         }
-        /* 确保欢迎区域立即显示 */
-        .welcome-section {
-            opacity: 1 !important;
-            visibility: visible !important;
-            transform: none !important;
-        }
-        /* 禁用所有页面元素的动画 */
-        #app,
-        #main-content,
-        .page,
-        .home-page,
-        .home-page * {
-            animation: none !important;
-            transition: none !important;
-            transform: none !important;
-        }
     </style>
 
     <!-- CSS样式 - Vite会自动处理这些引用 -->
@@ -88,8 +73,11 @@
 <body>
     <!-- 应用容器 -->
     <div id="app">
-        <!-- 导航栏 -->
+        <!-- 患儿端导航栏 -->
         <nav id="navigation"></nav>
+
+        <!-- 医生端导航栏 -->
+        <nav id="doctor-navigation"></nav>
 
         <!-- 主内容区域 -->
         <main id="main-content">

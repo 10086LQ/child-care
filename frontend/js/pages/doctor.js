@@ -73,53 +73,6 @@ class DoctorPage {
 
         return `
             <div class="doctor-page">
-                <!-- 顶部导航栏 -->
-                <header class="doctor-header">
-                    <div class="doctor-header-left">
-                        <div class="doctor-logo">
-                            <span class="logo-icon">🏥</span>
-                            <span class="logo-text">童心陪诊·医生端</span>
-                        </div>
-                    </div>
-                    <div class="doctor-header-right">
-                        <div class="doctor-avatar-container" id="doctorAvatarContainer">
-                            <span class="doctor-user-label">医生</span>
-                            <div class="doctor-avatar" id="doctorAvatar">
-                                ${user.avatar_url
-                                    ? `<img src="${user.avatar_url}?t=${Date.now()}" alt="头像">`
-                                    : `<span class="avatar-placeholder">${this.getInitial(user.nickname || user.username)}</span>`
-                                }
-                            </div>
-                            <!-- 医生下拉菜单 -->
-                            <div class="doctor-dropdown" id="doctorDropdown">
-                                <div class="doctor-dropdown-header">
-                                    <div class="doctor-dropdown-avatar" id="dropdownAvatar">
-                                        ${user.avatar_url
-                                            ? `<img src="${user.avatar_url}?t=${Date.now()}" alt="头像">`
-                                            : `<span class="avatar-placeholder">${this.getInitial(user.nickname || user.username)}</span>`
-                                        }
-                                    </div>
-                                    <div class="doctor-dropdown-info">
-                                        <div class="doctor-dropdown-name">${user.nickname || user.username || '医生'}</div>
-                                        <div class="doctor-dropdown-role">医生</div>
-                                    </div>
-                                </div>
-                                <div class="doctor-dropdown-divider"></div>
-                                <ul class="doctor-dropdown-menu">
-                                    <li class="doctor-dropdown-item" id="menu-item-profile">
-                                        <span class="dropdown-icon">👤</span>
-                                        <span>个人信息</span>
-                                    </li>
-                                    <li class="doctor-dropdown-item" id="menu-item-logout">
-                                        <span class="dropdown-icon">🚪</span>
-                                        <span>退出登录</span>
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
                 <!-- 主内容区域 -->
                 <main class="doctor-main">
                     <!-- 欢迎区域 -->
@@ -190,15 +143,6 @@ class DoctorPage {
                                 <div class="card-arrow">→</div>
                             </div>
 
-                            <div class="function-card" data-function="drawings">
-                                <div class="card-icon">🎨</div>
-                                <div class="card-content">
-                                    <h3 class="card-title">绘画分析</h3>
-                                    <p class="card-desc">解读患者绘画作品</p>
-                                </div>
-                                <div class="card-arrow">→</div>
-                            </div>
-
                             <div class="function-card" data-function="messages">
                                 <div class="card-icon">💬</div>
                                 <div class="card-content">
@@ -235,7 +179,7 @@ class DoctorPage {
 
             <style>
                 /* ========================================
-                   医生端样式 - 专业简洁风格
+                   医生端页面样式
                    ======================================== */
 
                 .doctor-page {
@@ -243,203 +187,6 @@ class DoctorPage {
                     background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
                     display: flex;
                     flex-direction: column;
-                }
-
-                /* ========================================
-                   顶部导航栏
-                   ======================================== */
-                .doctor-header {
-                    width: 100%;
-                    background: white;
-                    padding: 0 !important;
-                    height: 64px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                    position: sticky;
-                    top: 0;
-                    z-index: 100;
-                    box-sizing: border-box;
-                }
-
-                .doctor-header-left {
-                    display: flex;
-                    align-items: center;
-                    padding-left: 32px;
-                }
-
-                .doctor-logo {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .doctor-logo .logo-icon {
-                    font-size: 28px;
-                }
-
-                .doctor-logo .logo-text {
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                }
-
-                .doctor-header-right {
-                    display: flex;
-                    align-items: center;
-                    gap: 20px;
-                    padding-right: 32px;
-                }
-
-                .doctor-user-label {
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                }
-
-                .doctor-avatar-container {
-                    position: relative;
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    cursor: pointer;
-                }
-
-                .doctor-avatar {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 50%;
-                    background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                    transition: transform 0.2s;
-                }
-
-                .doctor-avatar-container:hover .doctor-avatar {
-                    transform: scale(1.05);
-                }
-
-                .doctor-avatar img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-
-                .doctor-avatar .avatar-placeholder {
-                    color: white;
-                    font-size: 16px;
-                    font-weight: 600;
-                }
-
-                /* 医生下拉菜单 - 默认隐藏 */
-                .doctor-dropdown {
-                    position: absolute;
-                    top: calc(100% - 5px);  /* 向上偏移，与头像重叠，确保鼠标移动时不丢失hover */
-                    right: 0;
-                    background: white;
-                    border-radius: 12px;
-                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-                    min-width: 220px;
-                    /* 默认隐藏 */
-                    opacity: 0 !important;
-                    visibility: hidden !important;
-                    pointer-events: none;
-                    transition: opacity 0.15s, visibility 0.15s;
-                    z-index: 1000;
-                    overflow: hidden;
-                }
-
-                /* 鼠标悬停在头像容器时显示下拉菜单 */
-                .doctor-avatar-container:hover .doctor-dropdown {
-                    opacity: 1 !important;
-                    visibility: visible !important;
-                    pointer-events: auto;
-                }
-
-                .doctor-dropdown-header {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    padding: 16px;
-                    padding-top: calc(16px + 8px);  /* 顶部额外间距，补偿菜单向上偏移 */
-                    background: linear-gradient(135deg, #E8F4FD 0%, #FFF5F7 100%);
-                }
-
-                .doctor-dropdown-avatar {
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 50%;
-                    background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                    flex-shrink: 0;
-                }
-
-                .doctor-dropdown-avatar img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-
-                .doctor-dropdown-avatar .avatar-placeholder {
-                    color: white;
-                    font-size: 18px;
-                    font-weight: 600;
-                }
-
-                .doctor-dropdown-info {
-                    flex: 1;
-                    min-width: 0;
-                }
-
-                .doctor-dropdown-name {
-                    font-size: 15px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                .doctor-dropdown-role {
-                    font-size: 12px;
-                    color: #8B7E9B;
-                    margin-top: 2px;
-                }
-
-                .doctor-dropdown-divider {
-                    height: 1px;
-                    background: #EBEEF5;
-                }
-
-                .doctor-dropdown-menu {
-                    list-style: none;
-                    padding: 8px 0;
-                    margin: 0;
-                }
-
-                .doctor-dropdown-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    padding: 12px 16px;
-                    color: #5D4E6D;
-                    font-size: 14px;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                }
-
-                .doctor-dropdown-item:hover {
-                    background: #F5F7FA;
-                }
-
-                .doctor-dropdown-item .dropdown-icon {
-                    font-size: 16px;
                 }
 
                 /* ========================================
@@ -691,14 +438,6 @@ class DoctorPage {
                 }
 
                 @media (max-width: 768px) {
-                    .doctor-header-left {
-                        padding-left: 16px;
-                    }
-
-                    .doctor-header-right {
-                        padding-right: 16px;
-                    }
-
                     .doctor-main {
                         padding: 16px;
                     }
@@ -763,29 +502,6 @@ class DoctorPage {
     }
 
     attachEventListeners() {
-        // 个人信息菜单项
-        const profileItem = this.container.querySelector('#menu-item-profile');
-        if (profileItem) {
-            profileItem.addEventListener('click', () => {
-                if (typeof router !== 'undefined') {
-                    router.navigate('/profile');
-                }
-            });
-        }
-
-        // 退出登录菜单项
-        const logoutItem = this.container.querySelector('#menu-item-logout');
-        if (logoutItem) {
-            logoutItem.addEventListener('click', () => {
-                if (confirm('确定要退出登录吗？')) {
-                    authService.logout();
-                    if (typeof router !== 'undefined') {
-                        router.navigate('/login');
-                    }
-                }
-            });
-        }
-
         // 功能卡片点击
         const functionCards = this.container.querySelectorAll('.function-card');
         functionCards.forEach(card => {
@@ -826,6 +542,14 @@ class DoctorPage {
                 if (func === 'tasks') {
                     if (typeof router !== 'undefined') {
                         router.navigate('/doctor/tasks');
+                    }
+                    return;
+                }
+
+                // 家庭沟通 - 跳转到消息页面
+                if (func === 'messages') {
+                    if (typeof router !== 'undefined') {
+                        router.navigate('/doctor/messages');
                     }
                     return;
                 }

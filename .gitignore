@@ -77,3 +77,4 @@ postgres_data/
 *.db
 *.sqlite
 *.sqlite3
+backend/uploads/

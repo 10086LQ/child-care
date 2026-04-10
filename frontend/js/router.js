@@ -237,20 +237,59 @@ class Router {
 
     /**
      * 更新导航栏可见性
-     * 登录页、注册页、医生端不显示主导航栏
+     * 患儿端和医生端导航栏互斥显示
      */
     updateNavigationVisibility(path) {
         const navigation = document.getElementById('navigation');
-        if (!navigation) return;
+        const doctorNavigation = document.getElementById('doctor-navigation');
 
-        // 需要隐藏导航栏的路由
-        const hideNavRoutes = ['/login', '/register', '/doctor'];
-        const shouldHide = hideNavRoutes.some(route => path.startsWith(route));
+        // 判断是否为医生端路由
+        const isDoctorRoute = path.startsWith('/doctor');
+        // 判断是否为登录/注册页面
+        const isAuthPage = path === '/login' || path === '/register';
+        // 判断是否为个人信息页面（需要根据用户角色决定）
+        const isProfilePage = path === '/profile';
 
-        if (shouldHide) {
-            navigation.style.display = 'none';
-        } else {
-            navigation.style.display = '';
+        // 获取当前用户角色
+        let isDoctorUser = false;
+        if (window.authService && authService.isAuthenticated()) {
+            const user = authService.getCurrentUser();
+            isDoctorUser = user?.role === 'doctor' || user?.role === 'admin';
+        }
+
+        // 决定是否显示医生端导航栏
+        const showDoctorNav = isDoctorRoute || (isProfilePage && isDoctorUser);
+
+        // 控制患儿端导航栏
+        if (navigation) {
+            if (showDoctorNav || isAuthPage) {
+                navigation.style.display = 'none';
+            } else {
+                navigation.style.display = '';
+            }
+        }
+
+        // 控制医生端导航栏
+        if (doctorNavigation) {
+            if (showDoctorNav) {
+                // 初始化医生端导航（如果尚未初始化）
+                if (window.initDoctorNavigation) {
+                    window.initDoctorNavigation();
+                }
+                // 显示医生端导航栏
+                if (window.showDoctorNavigation) {
+                    window.showDoctorNavigation();
+                }
+                // 更新当前活动状态
+                if (window.updateDoctorNavigation) {
+                    window.updateDoctorNavigation();
+                }
+            } else {
+                // 隐藏医生端导航栏
+                if (window.hideDoctorNavigation) {
+                    window.hideDoctorNavigation();
+                }
+            }
         }
     }
 

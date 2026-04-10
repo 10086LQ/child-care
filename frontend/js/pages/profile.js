@@ -20,11 +20,7 @@ class ProfilePage {
 
         this.user = authService.getCurrentUser();
 
-        // 医生/管理员访问时隐藏患儿端导航栏
-        const navigation = document.getElementById('navigation');
-        if (navigation && (this.user?.role === 'doctor' || this.user?.role === 'admin')) {
-            navigation.style.display = 'none';
-        }
+        // 导航栏显示由路由器统一控制，这里不再手动处理
 
         this.container.innerHTML = this.getHTML();
         this.attachEventListeners();
@@ -39,29 +35,6 @@ class ProfilePage {
 
         return `
             <div class="profile-page ${isDoctor ? 'doctor-profile' : ''}">
-                ${isDoctor ? `
-                    <!-- 医生端顶部导航栏 -->
-                    <header class="doctor-header">
-                        <div class="doctor-header-left">
-                            <div class="doctor-logo">
-                                <span class="logo-icon">🏥</span>
-                                <span class="logo-text">童心陪诊·医生端</span>
-                            </div>
-                        </div>
-                        <div class="doctor-header-right">
-                            <div class="doctor-avatar-container">
-                                <span class="doctor-user-label">医生</span>
-                                <div class="doctor-avatar">
-                                    ${user.avatar_url
-                                        ? `<img src="${user.avatar_url}?t=${Date.now()}" alt="头像">`
-                                        : `<span class="avatar-placeholder">${this.getInitial(user.nickname || user.username)}</span>`
-                                    }
-                                </div>
-                            </div>
-                        </div>
-                    </header>
-                ` : ''}
-
                 <div class="profile-container">
                     <!-- 顶部背景区域 -->
                     <div class="profile-header-bg">
@@ -193,88 +166,9 @@ class ProfilePage {
                     padding-bottom: 40px;
                 }
 
-                /* 医生端顶部导航栏 */
+                /* 医生端背景 */
                 .profile-page.doctor-profile {
                     background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
-                }
-
-                .profile-page .doctor-header {
-                    width: 100%;
-                    background: white;
-                    padding: 0 !important;
-                    height: 64px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                    position: sticky;
-                    top: 0;
-                    z-index: 100;
-                    box-sizing: border-box;
-                }
-
-                .profile-page .doctor-header-left {
-                    display: flex;
-                    align-items: center;
-                    padding-left: 32px;
-                }
-
-                .profile-page .doctor-logo {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .profile-page .doctor-logo .logo-icon {
-                    font-size: 28px;
-                }
-
-                .profile-page .doctor-logo .logo-text {
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                }
-
-                .profile-page .doctor-header-right {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    padding-right: 32px;
-                }
-
-                .profile-page .doctor-user-label {
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                }
-
-                .profile-page .doctor-avatar-container {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                }
-
-                .profile-page .doctor-avatar {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 50%;
-                    background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                }
-
-                .profile-page .doctor-avatar img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-
-                .profile-page .doctor-avatar .avatar-placeholder {
-                    color: white;
-                    font-size: 16px;
-                    font-weight: 600;
                 }
 
                 .profile-container {
@@ -818,11 +712,7 @@ class ProfilePage {
     }
 
     destroy() {
-        // 恢复导航栏显示（如果之前隐藏了）
-        const navigation = document.getElementById('navigation');
-        if (navigation) {
-            navigation.style.display = '';
-        }
+        // 导航栏显示由路由器统一控制，这里不再手动处理
     }
 }
 

@@ -29,44 +29,18 @@ class PatientManagementPage {
         }
 
         this.container.innerHTML = this.getHTML();
-        this.updateDoctorAvatar();  // 更新医生头像
         await this.loadPatients();
         this.attachEventListeners();
-    }
-
-    // 更新医生头像显示
-    updateDoctorAvatar() {
-        const user = authService.getCurrentUser();
-        const avatar = document.getElementById('doctorAvatar');
-        if (!avatar) return;
-
-        if (user?.avatar_url) {
-            avatar.innerHTML = `<img src="${user.avatar_url}?t=${Date.now()}" alt="头像" style="width: 100%; height: 100%; object-fit: cover;">`;
-        } else {
-            const initial = (user?.nickname || user?.username || '?').charAt(0).toUpperCase();
-            avatar.innerHTML = `<span class="avatar-placeholder">${initial}</span>`;
-        }
     }
 
     getHTML() {
         return `
             <div class="patient-management-page">
-                <!-- 顶部导航栏 -->
-                <header class="doctor-header">
-                    <div class="doctor-header-left">
-                        <button class="back-btn" id="backBtn">
-                            ← 返回
-                        </button>
-                        <div class="doctor-logo">
-                            <span class="logo-icon">🏥</span>
-                            <span class="logo-text">患者管理</span>
-                        </div>
-                    </div>
-                    <div class="doctor-header-right">
-                        <span class="doctor-user-label">医生</span>
-                        <div class="doctor-avatar" id="doctorAvatar"></div>
-                    </div>
-                </header>
+                <!-- 页面标题区域 -->
+                <div class="page-title-section">
+                    <h1 class="page-title">👥 患者管理</h1>
+                    <p class="page-subtitle">查看和管理所有患者信息</p>
+                </div>
 
                 <!-- 主内容区域 -->
                 <main class="patient-main">
@@ -131,96 +105,27 @@ class PatientManagementPage {
                 }
 
                 /* ========================================
-                   顶部导航栏
+                   页面标题区域
                    ======================================== */
-                .doctor-header {
+                .page-title-section {
+                    padding: 24px 32px 0;
+                    max-width: 1400px;
+                    margin: 0 auto;
                     width: 100%;
-                    background: white;
-                    padding: 0 !important;
-                    height: 64px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                    position: sticky;
-                    top: 0;
-                    z-index: 100;
                     box-sizing: border-box;
                 }
 
-                .doctor-header-left {
-                    display: flex;
-                    align-items: center;
-                    padding-left: 32px;
-                    gap: 16px;
-                }
-
-                .back-btn {
-                    padding: 8px 16px;
-                    background: transparent;
-                    border: 1px solid #DCDFE6;
-                    border-radius: 6px;
-                    color: #606266;
-                    font-size: 14px;
-                    cursor: pointer;
-                    transition: all 0.3s;
-                }
-
-                .back-btn:hover {
-                    background: #F5F7FA;
-                    border-color: #C0C4CC;
-                }
-
-                .doctor-logo {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .doctor-logo .logo-icon {
-                    font-size: 28px;
-                }
-
-                .doctor-logo .logo-text {
-                    font-size: 18px;
+                .page-title {
+                    font-size: 24px;
                     font-weight: 600;
                     color: #2C3E50;
+                    margin: 0 0 8px 0;
                 }
 
-                .doctor-header-right {
-                    display: flex;
-                    align-items: center;
-                    gap: 20px;
-                    padding-right: 32px;
-                }
-
-                .doctor-user-label {
+                .page-subtitle {
                     font-size: 14px;
-                    font-weight: 600;
-                    color: #2C3E50;
-                }
-
-                .doctor-avatar {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 50%;
-                    background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                }
-
-                .doctor-avatar img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                }
-
-                .doctor-avatar .avatar-placeholder {
-                    color: white;
-                    font-size: 16px;
-                    font-weight: 600;
+                    color: #8B7E9B;
+                    margin: 0 0 16px 0;
                 }
 
                 /* ========================================
@@ -486,12 +391,8 @@ class PatientManagementPage {
                    响应式设计
                    ======================================== */
                 @media (max-width: 768px) {
-                    .doctor-header-left {
-                        padding-left: 16px;
-                    }
-
-                    .doctor-header-right {
-                        padding-right: 16px;
+                    .page-title-section {
+                        padding: 16px 16px 0;
                     }
 
                     .patient-main {
@@ -580,16 +481,6 @@ class PatientManagementPage {
     }
 
     attachEventListeners() {
-        // 返回按钮
-        const backBtn = document.getElementById('backBtn');
-        if (backBtn) {
-            backBtn.addEventListener('click', () => {
-                if (typeof router !== 'undefined') {
-                    router.navigate('/doctor');
-                }
-            });
-        }
-
         // 搜索功能
         const searchInput = document.getElementById('searchInput');
         if (searchInput) {

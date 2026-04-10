@@ -34,17 +34,11 @@ class PatientEmotionDetailPage {
     getHTML() {
         return `
             <div class="patient-detail-page">
+                <!-- 页面头部 -->
                 <header class="detail-header">
-                    <div class="header-left">
-                        <button class="back-btn" id="backBtn">← 返回</button>
-                        <h1 id="pageTitle">患者情绪详情</h1>
-                    </div>
-                    <div class="header-right">
-                        <button class="export-btn" id="exportBtn">
-                            <span>📥</span>
-                            <span>导出数据</span>
-                        </button>
-                    </div>
+                    <button class="back-btn" id="backBtn">← 返回</button>
+                    <h1 id="pageTitle">患者情绪详情</h1>
+                    <div style="width: 60px;"></div>
                 </header>
 
                 <main class="detail-main">
@@ -92,22 +86,18 @@ class PatientEmotionDetailPage {
                 * { box-sizing: border-box; }
                 .patient-detail-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; }
 
-                /* 头部 */
+                /* 页面头部 */
                 .detail-header {
-                    background: white; height: 56px; display: flex; align-items: center;
-                    justify-content: space-between; padding: 0 24px;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100;
+                    display: flex; align-items: center; justify-content: space-between;
+                    padding: 16px 24px; background: white; border-bottom: 1px solid #EBEEF5;
                 }
-                .header-left, .header-right { display: flex; align-items: center; gap: 16px; }
-                .header-left h1 { font-size: 18px; color: #2C3E50; margin: 0; }
-                .back-btn { padding: 6px 12px; background: transparent; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; }
-                .back-btn:hover { background: #f5f5f5; }
-                .export-btn {
-                    display: flex; align-items: center; gap: 6px;
-                    padding: 8px 16px; background: #FF69B4; color: white;
-                    border: none; border-radius: 20px; cursor: pointer; font-size: 14px;
+                .detail-header h1 { font-size: 18px; font-weight: 600; color: #2C3E50; margin: 0; }
+                .back-btn {
+                    padding: 8px 16px; background: #F5F7FA; border: 1px solid #DCDFE6;
+                    border-radius: 8px; cursor: pointer; font-size: 14px; color: #606266;
+                    transition: all 0.3s;
                 }
-                .export-btn:hover { background: #FF1493; }
+                .back-btn:hover { background: #E9E9EB; }
 
                 /* 主内容 */
                 .detail-main { flex: 1; padding: 20px; max-width: 1000px; margin: 0 auto; width: 100%; }
@@ -491,11 +481,15 @@ class PatientEmotionDetailPage {
     }
 
     attachEventListeners() {
-        // 返回
-        document.getElementById('backBtn')?.addEventListener('click', () => router?.navigate('/doctor/emotions'));
-
-        // 导出
-        document.getElementById('exportBtn')?.addEventListener('click', () => this.exportData());
+        // 返回按钮
+        const backBtn = document.getElementById('backBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                if (typeof router !== 'undefined') {
+                    router.navigate('/doctor/emotions');
+                }
+            });
+        }
 
         // 图表切换
         document.querySelectorAll('.chart-toggle-btn').forEach(btn => {

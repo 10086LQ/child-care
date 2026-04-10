@@ -10,7 +10,8 @@ class DoctorTaskManagementPage {
         this.user = null;
         this.tasks = [];
         this.patients = [];
-        this.filter = 'all'; // all, pending, completed
+        this.pendingReviews = []; // 待批阅任务
+        this.filter = 'all'; // all, pending, submitted, reviewed
     }
 
     async render() {
@@ -43,45 +44,26 @@ class DoctorTaskManagementPage {
     // 加载任务和患者数据
     async loadData() {
         try {
-            const [tasksRes, patientsRes] = await Promise.all([
+            const [tasksRes, patientsRes, pendingReviewsRes] = await Promise.all([
                 window.authService.getDoctorTasks().catch(() => ({ data: [] })),
-                window.authService.getDoctorPatients().catch(() => ({ data: [] }))
+                window.authService.getDoctorPatients().catch(() => ({ data: [] })),
+                window.authService.getPendingReviews().catch(() => ({ data: [] }))
             ]);
 
             this.tasks = tasksRes.data || [];
             this.patients = patientsRes.data || [];
+            this.pendingReviews = pendingReviewsRes.data || [];
         } catch (error) {
             console.error('加载数据失败:', error);
             this.tasks = [];
             this.patients = [];
+            this.pendingReviews = [];
         }
     }
 
     getHTML() {
         return `
             <div class="doctor-task-page">
-                <!-- 顶部导航栏 -->
-                <header class="doctor-header">
-                    <div class="doctor-header-left">
-                        <button class="back-btn" id="backBtn">← 返回</button>
-                        <div class="doctor-logo">
-                            <span class="logo-icon">🏥</span>
-                            <span class="logo-text">童心陪诊·医生端</span>
-                        </div>
-                    </div>
-                    <div class="doctor-header-right">
-                        <div class="doctor-avatar-container">
-                            <span class="doctor-user-label">医生</span>
-                            <div class="doctor-avatar">
-                                ${this.user?.avatar_url
-                                    ? `<img src="${this.user.avatar_url}?t=${Date.now()}" alt="头像">`
-                                    : `<span class="avatar-placeholder">${this.getInitial(this.user?.nickname || this.user?.username)}</span>`
-                                }
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
                 <!-- 主内容区域 -->
                 <main class="doctor-main">
                     <!-- 页面标题 -->
@@ -95,7 +77,8 @@ class DoctorTaskManagementPage {
                         <div class="filter-tabs">
                             <button class="filter-tab ${this.filter === 'all' ? 'active' : ''}" data-filter="all">全部</button>
                             <button class="filter-tab ${this.filter === 'pending' ? 'active' : ''}" data-filter="pending">进行中</button>
-                            <button class="filter-tab ${this.filter === 'completed' ? 'active' : ''}" data-filter="completed">已完成</button>
+                            <button class="filter-tab ${this.filter === 'submitted' ? 'active' : ''}" data-filter="submitted">待批阅 ${this.pendingReviews.length > 0 ? `(${this.pendingReviews.length})` : ''}</button>
+                            <button class="filter-tab ${this.filter === 'reviewed' ? 'active' : ''}" data-filter="reviewed">已批阅</button>
                         </div>
                         <button class="btn-create-task" id="createTaskBtn">
                             <span>➕</span> 发布新任务
@@ -108,6 +91,18 @@ class DoctorTaskManagementPage {
                     </div>
                 </main>
 
+                <!-- 底部 -->
+                <footer class="page-footer">
+                    <p class="copyright">© 2026 童心画语 - 华北理工大学</p>
+                    <div class="icp-info">
+                        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">晋ICP备2026002531号</a>
+                        <a href="http://www.beian.gov.cn/portal/recordQuery?token=14020202003010" target="_blank" rel="noopener noreferrer" class="police-record">
+                            <img class="police-icon" src="/picture/beian-gongan.png" alt="公安备案图标">
+                            晋公网安备14020202003010号
+                        </a>
+                    </div>
+                </footer>
+
                 <style>
                     ${this.getStyles()}
                 </style>
@@ -117,22 +112,30 @@ class DoctorTaskManagementPage {
 
     // 渲染任务列表
     renderTaskList() {
+        // 如果是待批阅筛选，直接渲染待批阅任务
+        if (this.filter === 'submitted') {
+            return this.renderPendingReviews();
+        }
+
         // 根据筛选条件过滤任务
         let filteredTasks = this.tasks;
         if (this.filter === 'pending') {
             filteredTasks = this.tasks.filter(t => t.pending_count > 0);
-        } else if (this.filter === 'completed') {
-            filteredTasks = this.tasks.filter(t => t.pending_count === 0);
+        } else if (this.filter === 'reviewed') {
+            // 已批阅：所有任务都有完成记录，且没有待批阅的
+            filteredTasks = this.tasks.filter(t => t.pending_count === 0 && t.completed_count > 0);
         }
 
         if (filteredTasks.length === 0) {
             return `
                 <div class="empty-state">
                     <div class="empty-icon">📭</div>
-                    <p>暂无任务</p>
-                    <button class="btn-create-task" onclick="document.getElementById('createTaskBtn').click()">
-                        发布第一个任务
-                    </button>
+                    <p>${this.filter === 'reviewed' ? '暂无已批阅的任务' : '暂无任务'}</p>
+                    ${this.filter === 'all' ? `
+                        <button class="btn-create-task" onclick="document.getElementById('createTaskBtn').click()">
+                            发布第一个任务
+                        </button>
+                    ` : ''}
                 </div>
             `;
         }
@@ -144,10 +147,75 @@ class DoctorTaskManagementPage {
         `;
     }
 
+    // 渲染待批阅任务列表
+    renderPendingReviews() {
+        if (this.pendingReviews.length === 0) {
+            return `
+                <div class="empty-state">
+                    <div class="empty-icon">✅</div>
+                    <p>暂无待批阅的任务</p>
+                </div>
+            `;
+        }
+
+        return `
+            <div class="pending-reviews-list">
+                ${this.pendingReviews.map(review => this.renderPendingReviewCard(review)).join('')}
+            </div>
+        `;
+    }
+
+    // 渲染待批阅任务卡片
+    renderPendingReviewCard(review) {
+        const submittedAt = review.submitted_at ? new Date(review.submitted_at).toLocaleString('zh-CN') : '';
+
+        return `
+            <div class="pending-review-card">
+                <div class="review-card-header">
+                    <div class="patient-info">
+                        <div class="patient-avatar">
+                            ${review.patient?.avatar_url
+                                ? `<img src="${review.patient.avatar_url}?t=${Date.now()}" alt="">`
+                                : `<span>${this.getInitial(review.patient?.nickname || review.patient?.username)}</span>`
+                            }
+                        </div>
+                        <div class="patient-details">
+                            <div class="patient-name">${review.patient?.nickname || review.patient?.username || '未知患者'}</div>
+                            <div class="task-title">${review.task_icon || '📋'} ${review.task_title}</div>
+                        </div>
+                    </div>
+                    <div class="submitted-time">
+                        <span class="time-icon">📅</span>
+                        <span>${submittedAt}</span>
+                    </div>
+                </div>
+
+                ${review.artwork ? `
+                    <div class="artwork-preview">
+                        <img src="${review.artwork.image_data}" alt="作品" onclick="window.open('${review.artwork.image_data}', '_blank')">
+                    </div>
+                ` : ''}
+
+                ${review.patient_note ? `
+                    <div class="patient-note-section">
+                        <span class="note-icon">💬</span>
+                        <span class="note-text">${review.patient_note}</span>
+                    </div>
+                ` : ''}
+
+                <div class="review-card-actions">
+                    <button class="btn-review" data-assignment-id="${review.assignment_id}">
+                        📝 批阅任务
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
     // 渲染单个任务卡片
     renderTaskCard(task) {
         const progress = task.total_assignments > 0
-            ? Math.round(task.completed_count / task.total_assignments * 100)
+            ? Math.round((task.submitted_count + task.reviewed_count) / task.total_assignments * 100)
             : 0;
 
         const dueDate = task.due_date ? new Date(task.due_date) : null;
@@ -184,12 +252,23 @@ class DoctorTaskManagementPage {
                             </span>
                         ` : ''}
                     </div>
+                    <div class="task-status-counts">
+                        <span class="status-count pending">
+                            <span class="count">${task.pending_count}</span> 待完成
+                        </span>
+                        <span class="status-count submitted">
+                            <span class="count">${task.submitted_count}</span> 待批阅
+                        </span>
+                        <span class="status-count reviewed">
+                            <span class="count">${task.reviewed_count}</span> 已批阅
+                        </span>
+                    </div>
                     <div class="task-progress">
                         <div class="progress-bar">
                             <div class="progress-fill" style="width: ${progress}%"></div>
                         </div>
                         <div class="progress-text">
-                            ${task.completed_count}/${task.total_assignments} 已完成 (${progress}%)
+                            ${task.submitted_count + task.reviewed_count}/${task.total_assignments} 已提交 (${progress}%)
                         </div>
                     </div>
                 </div>
@@ -204,92 +283,6 @@ class DoctorTaskManagementPage {
                 background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
                 display: flex;
                 flex-direction: column;
-            }
-
-            .doctor-header {
-                width: 100%;
-                background: white;
-                padding: 0 !important;
-                height: 64px;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-                position: sticky;
-                top: 0;
-                z-index: 100;
-            }
-
-            .doctor-header-left {
-                display: flex;
-                align-items: center;
-                gap: 16px;
-                padding-left: 24px;
-            }
-
-            .back-btn {
-                background: none;
-                border: none;
-                font-size: 14px;
-                color: #3498DB;
-                cursor: pointer;
-                padding: 8px 12px;
-                border-radius: 8px;
-                transition: background 0.2s;
-            }
-
-            .back-btn:hover {
-                background: #F5F7FA;
-            }
-
-            .doctor-logo {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-            }
-
-            .logo-icon {
-                font-size: 24px;
-            }
-
-            .logo-text {
-                font-size: 16px;
-                font-weight: 600;
-                color: #2C3E50;
-            }
-
-            .doctor-header-right {
-                padding-right: 24px;
-            }
-
-            .doctor-user-label {
-                font-size: 14px;
-                font-weight: 600;
-                color: #2C3E50;
-                margin-right: 12px;
-            }
-
-            .doctor-avatar {
-                width: 36px;
-                height: 36px;
-                border-radius: 50%;
-                background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                overflow: hidden;
-            }
-
-            .doctor-avatar img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-            }
-
-            .avatar-placeholder {
-                color: white;
-                font-size: 14px;
-                font-weight: 600;
             }
 
             .doctor-main {
@@ -535,6 +528,152 @@ class DoctorTaskManagementPage {
                 white-space: nowrap;
             }
 
+            /* 状态数量显示 */
+            .task-status-counts {
+                display: flex;
+                gap: 12px;
+                margin-bottom: 12px;
+            }
+
+            .status-count {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                padding: 4px 10px;
+                border-radius: 12px;
+                font-size: 12px;
+            }
+
+            .status-count .count {
+                font-weight: 600;
+            }
+
+            .status-count.pending {
+                background: #F5F7FA;
+                color: #909399;
+            }
+
+            .status-count.submitted {
+                background: #FFF9E6;
+                color: #E6A23C;
+            }
+
+            .status-count.reviewed {
+                background: #F0F9EB;
+                color: #67C23A;
+            }
+
+            /* 待批阅任务样式 */
+            .pending-reviews-list {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .pending-review-card {
+                background: white;
+                border-radius: 16px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+                overflow: hidden;
+                border-left: 4px solid #E6A23C;
+            }
+
+            .review-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 16px 20px;
+                background: #FFF9E6;
+            }
+
+            .patient-info {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .review-card-header .patient-avatar {
+                width: 44px;
+                height: 44px;
+            }
+
+            .review-card-header .patient-name {
+                font-size: 15px;
+                font-weight: 600;
+                color: #2C3E50;
+            }
+
+            .review-card-header .task-title {
+                font-size: 13px;
+                color: #909399;
+                margin-top: 2px;
+            }
+
+            .submitted-time {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 12px;
+                color: #909399;
+            }
+
+            .pending-review-card .artwork-preview {
+                padding: 16px 20px;
+            }
+
+            .pending-review-card .artwork-preview img {
+                width: 100%;
+                max-height: 200px;
+                object-fit: contain;
+                border-radius: 8px;
+                cursor: pointer;
+            }
+
+            .patient-note-section {
+                display: flex;
+                align-items: flex-start;
+                gap: 8px;
+                padding: 12px 20px;
+                background: #F5F7FA;
+                font-size: 13px;
+                color: #606266;
+            }
+
+            .note-icon {
+                flex-shrink: 0;
+            }
+
+            .note-text {
+                flex: 1;
+            }
+
+            .review-card-actions {
+                padding: 16px 20px;
+                display: flex;
+                justify-content: flex-end;
+            }
+
+            .btn-review {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 10px 20px;
+                background: linear-gradient(135deg, #E6A23C 0%, #F56C6C 100%);
+                color: white;
+                border: none;
+                border-radius: 25px;
+                font-size: 14px;
+                font-weight: 500;
+                cursor: pointer;
+                box-shadow: 0 2px 8px rgba(230, 162, 60, 0.3);
+                transition: all 0.3s;
+            }
+
+            .btn-review:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(230, 162, 60, 0.4);
+            }
+
             @media (max-width: 768px) {
                 .action-bar {
                     flex-direction: column;
@@ -554,21 +693,13 @@ class DoctorTaskManagementPage {
     }
 
     attachEventListeners() {
-        // 返回按钮
-        const backBtn = this.container.querySelector('#backBtn');
-        if (backBtn) {
-            backBtn.addEventListener('click', () => {
-                if (typeof router !== 'undefined') {
-                    router.navigate('/doctor');
-                }
-            });
-        }
-
-        // 创建任务按钮
+        // 创建任务按钮 - 跳转到新页面
         const createBtn = this.container.querySelector('#createTaskBtn');
         if (createBtn) {
             createBtn.addEventListener('click', () => {
-                this.showCreateTaskDialog();
+                if (typeof router !== 'undefined') {
+                    router.navigate('/doctor/tasks/create');
+                }
             });
         }
 
@@ -624,382 +755,16 @@ class DoctorTaskManagementPage {
                 }
             });
         });
-    }
 
-    // 显示创建任务对话框
-    showCreateTaskDialog() {
-        const dialog = document.createElement('div');
-        dialog.className = 'modal-overlay';
-        dialog.innerHTML = `
-            <div class="modal create-task-modal">
-                <div class="modal-header">
-                    <h3>📋 发布新任务</h3>
-                    <button class="modal-close-btn" id="closeModal">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <form id="createTaskForm">
-                        <div class="form-group">
-                            <label>任务标题 <span class="required">*</span></label>
-                            <input type="text" id="taskTitle" class="form-input" placeholder="例如：画一幅我的家" required maxlength="100">
-                        </div>
-
-                        <div class="form-group">
-                            <label>任务描述 <span class="required">*</span></label>
-                            <textarea id="taskDescription" class="form-textarea" placeholder="描述任务的具体内容..." required rows="3" maxlength="500"></textarea>
-                        </div>
-
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label>难度</label>
-                                <select id="taskDifficulty" class="form-select">
-                                    <option value="简单">简单</option>
-                                    <option value="中等">中等</option>
-                                    <option value="困难">困难</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>预计时长</label>
-                                <input type="text" id="taskDuration" class="form-input" placeholder="20分钟" value="20分钟">
-                            </div>
-                            <div class="form-group">
-                                <label>图标</label>
-                                <select id="taskIcon" class="form-select">
-                                    <option value="🎨">🎨 绘画</option>
-                                    <option value="📖">📖 阅读</option>
-                                    <option value="🎵">🎵 音乐</option>
-                                    <option value="🧘">🧘 放松</option>
-                                    <option value="📝">📝 写作</option>
-                                    <option value="🏃">🏃 运动</option>
-                                    <option value="🎭">🎭 表演</option>
-                                    <option value="🧩">🧩 拼图</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>截止日期（可选）</label>
-                            <input type="date" id="taskDueDate" class="form-input">
-                        </div>
-
-                        <div class="form-group">
-                            <label>选择患者 <span class="required">*</span></label>
-                            <div class="patient-selector">
-                                <div class="selector-header">
-                                    <button type="button" class="btn-select-all" id="selectAllPatients">全选</button>
-                                    <button type="button" class="btn-clear" id="clearPatients">清空</button>
-                                </div>
-                                <div class="patient-list" id="patientList">
-                                    ${this.patients.map(p => `
-                                        <label class="patient-option">
-                                            <input type="checkbox" name="patient_ids" value="${p.id}">
-                                            <span class="patient-info">
-                                                <span class="patient-name">${p.nickname || p.username}</span>
-                                                <span class="patient-meta">${p.age || '--'}岁</span>
-                                            </span>
-                                        </label>
-                                    `).join('')}
-                                </div>
-                                <div class="selected-count">
-                                    已选择 <span id="selectedCount">0</span> 位患者
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-cancel" id="cancelCreate">取消</button>
-                    <button type="button" class="btn-submit" id="submitCreate">发布任务</button>
-                </div>
-            </div>
-            <style>
-                .modal-overlay {
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    background: rgba(0, 0, 0, 0.5);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    z-index: 1000;
+        // 批阅按钮 - 跳转到批阅页面
+        const reviewBtns = this.container.querySelectorAll('.btn-review');
+        reviewBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const assignmentId = btn.dataset.assignmentId;
+                if (typeof router !== 'undefined') {
+                    router.navigate(`/doctor/tasks/review/${assignmentId}`);
                 }
-
-                .create-task-modal {
-                    background: white;
-                    border-radius: 16px;
-                    width: 90%;
-                    max-width: 600px;
-                    max-height: 90vh;
-                    overflow-y: auto;
-                }
-
-                .modal-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    padding: 20px;
-                    border-bottom: 1px solid #EBEEF5;
-                }
-
-                .modal-header h3 {
-                    margin: 0;
-                    font-size: 18px;
-                    color: #2C3E50;
-                }
-
-                .modal-close-btn {
-                    background: none;
-                    border: none;
-                    font-size: 24px;
-                    cursor: pointer;
-                    color: #909399;
-                }
-
-                .modal-body {
-                    padding: 20px;
-                }
-
-                .form-group {
-                    margin-bottom: 16px;
-                }
-
-                .form-group label {
-                    display: block;
-                    font-size: 14px;
-                    font-weight: 500;
-                    color: #606266;
-                    margin-bottom: 8px;
-                }
-
-                .required {
-                    color: #F56C6C;
-                }
-
-                .form-input, .form-textarea, .form-select {
-                    width: 100%;
-                    padding: 10px 12px;
-                    border: 1px solid #DCDFE6;
-                    border-radius: 8px;
-                    font-size: 14px;
-                    transition: border-color 0.2s;
-                    box-sizing: border-box;
-                }
-
-                .form-input:focus, .form-textarea:focus, .form-select:focus {
-                    outline: none;
-                    border-color: #3498DB;
-                }
-
-                .form-row {
-                    display: grid;
-                    grid-template-columns: repeat(3, 1fr);
-                    gap: 12px;
-                }
-
-                .patient-selector {
-                    border: 1px solid #EBEEF5;
-                    border-radius: 8px;
-                    overflow: hidden;
-                }
-
-                .selector-header {
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 8px;
-                    padding: 8px 12px;
-                    background: #F5F7FA;
-                }
-
-                .btn-select-all, .btn-clear {
-                    padding: 4px 12px;
-                    font-size: 12px;
-                    border: 1px solid #DCDFE6;
-                    background: white;
-                    border-radius: 4px;
-                    cursor: pointer;
-                }
-
-                .btn-select-all:hover {
-                    background: #3498DB;
-                    color: white;
-                    border-color: #3498DB;
-                }
-
-                .btn-clear:hover {
-                    background: #F56C6C;
-                    color: white;
-                    border-color: #F56C6C;
-                }
-
-                .patient-list {
-                    max-height: 200px;
-                    overflow-y: auto;
-                    padding: 8px;
-                }
-
-                .patient-option {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    padding: 10px 12px;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    transition: background 0.2s;
-                }
-
-                .patient-option:hover {
-                    background: #F5F7FA;
-                }
-
-                .patient-option input[type="checkbox"] {
-                    width: 18px;
-                    height: 18px;
-                    cursor: pointer;
-                }
-
-                .patient-name {
-                    font-size: 14px;
-                    color: #303133;
-                }
-
-                .patient-meta {
-                    font-size: 12px;
-                    color: #909399;
-                    margin-left: 8px;
-                }
-
-                .selected-count {
-                    padding: 10px 12px;
-                    background: #F5F7FA;
-                    font-size: 13px;
-                    color: #606266;
-                    text-align: center;
-                }
-
-                .modal-footer {
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 12px;
-                    padding: 16px 20px;
-                    border-top: 1px solid #EBEEF5;
-                }
-
-                .btn-cancel {
-                    padding: 10px 20px;
-                    border: 1px solid #DCDFE6;
-                    background: white;
-                    border-radius: 8px;
-                    font-size: 14px;
-                    cursor: pointer;
-                }
-
-                .btn-submit {
-                    padding: 10px 20px;
-                    background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
-                    color: white;
-                    border: none;
-                    border-radius: 8px;
-                    font-size: 14px;
-                    cursor: pointer;
-                }
-
-                .btn-submit:hover {
-                    opacity: 0.9;
-                }
-            </style>
-        `;
-
-        document.body.appendChild(dialog);
-
-        // 更新选中计数
-        const updateSelectedCount = () => {
-            const checked = dialog.querySelectorAll('input[name="patient_ids"]:checked');
-            const countEl = dialog.querySelector('#selectedCount');
-            if (countEl) {
-                countEl.textContent = checked.length;
-            }
-        };
-
-        // 患者选择事件
-        dialog.querySelectorAll('input[name="patient_ids"]').forEach(cb => {
-            cb.addEventListener('change', updateSelectedCount);
-        });
-
-        // 全选按钮
-        dialog.querySelector('#selectAllPatients').addEventListener('click', () => {
-            dialog.querySelectorAll('input[name="patient_ids"]').forEach(cb => {
-                cb.checked = true;
             });
-            updateSelectedCount();
-        });
-
-        // 清空按钮
-        dialog.querySelector('#clearPatients').addEventListener('click', () => {
-            dialog.querySelectorAll('input[name="patient_ids"]').forEach(cb => {
-                cb.checked = false;
-            });
-            updateSelectedCount();
-        });
-
-        // 关闭弹窗
-        const closeModal = () => dialog.remove();
-        dialog.querySelector('#closeModal').addEventListener('click', closeModal);
-        dialog.querySelector('#cancelCreate').addEventListener('click', closeModal);
-        dialog.addEventListener('click', (e) => {
-            if (e.target === dialog) closeModal();
-        });
-
-        // 提交创建
-        dialog.querySelector('#submitCreate').addEventListener('click', async () => {
-            const title = dialog.querySelector('#taskTitle').value.trim();
-            const description = dialog.querySelector('#taskDescription').value.trim();
-            const difficulty = dialog.querySelector('#taskDifficulty').value;
-            const duration = dialog.querySelector('#taskDuration').value.trim();
-            const icon = dialog.querySelector('#taskIcon').value;
-            const dueDate = dialog.querySelector('#taskDueDate').value;
-
-            const checkedPatients = dialog.querySelectorAll('input[name="patient_ids"]:checked');
-            const patientIds = Array.from(checkedPatients).map(cb => parseInt(cb.value));
-
-            // 验证
-            if (!title) {
-                this.showNotification('请输入任务标题', 'warning');
-                return;
-            }
-            if (!description) {
-                this.showNotification('请输入任务描述', 'warning');
-                return;
-            }
-            if (patientIds.length === 0) {
-                this.showNotification('请至少选择一位患者', 'warning');
-                return;
-            }
-
-            try {
-                const taskData = {
-                    title,
-                    description,
-                    difficulty,
-                    duration,
-                    icon,
-                    patient_ids: patientIds
-                };
-
-                if (dueDate) {
-                    taskData.due_date = new Date(dueDate).toISOString();
-                }
-
-                await window.authService.createDoctorTask(taskData);
-                this.showNotification('任务发布成功！', 'success');
-                dialog.remove();
-                await this.loadData();
-                this.container.querySelector('.tasks-container').innerHTML = this.renderTaskList();
-                this.bindTaskEvents();
-            } catch (error) {
-                console.error('创建任务失败:', error);
-                this.showNotification('发布失败: ' + error.message, 'error');
-            }
         });
     }
 
@@ -1035,31 +800,54 @@ class DoctorTaskManagementPage {
                         <div class="assignments-section">
                             <h4>分配情况 (${task.assignments?.length || 0} 位患者)</h4>
                             <div class="assignments-list">
-                                ${task.assignments?.map(a => `
-                                    <div class="assignment-item ${a.status}">
-                                        <div class="patient-avatar">
-                                            ${a.patient?.avatar_url
-                                                ? `<img src="${a.patient.avatar_url}?t=${Date.now()}" alt="">`
-                                                : `<span>${this.getInitial(a.patient?.nickname || a.patient?.username)}</span>`
-                                            }
-                                        </div>
-                                        <div class="assignment-info">
-                                            <div class="patient-name">${a.patient?.nickname || a.patient?.username || '未知患者'}</div>
-                                            <div class="assignment-status">
-                                                ${a.status === 'completed'
-                                                    ? `<span class="status-completed">✅ 已完成 - ${a.completed_at ? new Date(a.completed_at).toLocaleDateString('zh-CN') : ''}</span>`
-                                                    : `<span class="status-pending">⏳ 待完成</span>`
+                                ${task.assignments?.map(a => {
+                                    let statusText = '';
+                                    let statusClass = '';
+                                    let actionBtn = '';
+
+                                    switch (a.status) {
+                                        case 'pending':
+                                            statusText = '⏳ 待完成';
+                                            statusClass = 'pending';
+                                            break;
+                                        case 'submitted':
+                                            statusText = '📋 等待批阅';
+                                            statusClass = 'submitted';
+                                            actionBtn = `<button class="btn-go-review" data-assignment-id="${a.id}">去批阅</button>`;
+                                            break;
+                                        case 'reviewed':
+                                            statusText = `✅ 已批阅 ⭐${a.score || 0}分`;
+                                            statusClass = 'reviewed';
+                                            actionBtn = `<button class="btn-view-review" data-assignment-id="${a.id}">查看</button>`;
+                                            break;
+                                    }
+
+                                    return `
+                                        <div class="assignment-item ${statusClass}">
+                                            <div class="patient-avatar">
+                                                ${a.patient?.avatar_url
+                                                    ? `<img src="${a.patient.avatar_url}?t=${Date.now()}" alt="">`
+                                                    : `<span>${this.getInitial(a.patient?.nickname || a.patient?.username)}</span>`
                                                 }
                                             </div>
-                                            ${a.patient_note ? `<div class="patient-note">💬 ${a.patient_note}</div>` : ''}
-                                        </div>
-                                        ${a.artwork ? `
-                                            <div class="artwork-preview">
-                                                <img src="${a.artwork.image_data}" alt="作品" onclick="window.open('${a.artwork.image_data}', '_blank')">
+                                            <div class="assignment-info">
+                                                <div class="patient-name">${a.patient?.nickname || a.patient?.username || '未知患者'}</div>
+                                                <div class="assignment-status">
+                                                    <span class="status-${statusClass}">${statusText}</span>
+                                                    ${a.submitted_at ? `<span class="submit-time">提交于 ${new Date(a.submitted_at).toLocaleDateString('zh-CN')}</span>` : ''}
+                                                </div>
+                                                ${a.patient_note ? `<div class="patient-note">💬 ${a.patient_note}</div>` : ''}
+                                                ${a.doctor_comment ? `<div class="doctor-comment">👨‍⚕️ 医生评语：${a.doctor_comment}</div>` : ''}
                                             </div>
-                                        ` : ''}
-                                    </div>
-                                `).join('') || '<p class="empty-message">暂无分配记录</p>'}
+                                            ${a.artwork ? `
+                                                <div class="artwork-preview">
+                                                    <img src="${a.artwork.image_data}" alt="作品" onclick="window.open('${a.artwork.image_data}', '_blank')">
+                                                </div>
+                                            ` : ''}
+                                            ${actionBtn}
+                                        </div>
+                                    `;
+                                }).join('') || '<p class="empty-message">暂无分配记录</p>'}
                             </div>
                         </div>
                     </div>
@@ -1116,8 +904,14 @@ class DoctorTaskManagementPage {
                         border-radius: 12px;
                     }
 
-                    .assignment-item.completed {
+                    .assignment-item.submitted {
+                        background: #FFF9E6;
+                        border-left: 3px solid #E6A23C;
+                    }
+
+                    .assignment-item.reviewed {
                         background: #F0F9EB;
+                        border-left: 3px solid #67C23A;
                     }
 
                     .patient-avatar {
@@ -1164,12 +958,32 @@ class DoctorTaskManagementPage {
                     }
 
                     .status-pending {
+                        color: #909399;
+                    }
+
+                    .status-submitted {
                         color: #E6A23C;
+                        font-weight: 500;
+                    }
+
+                    .status-reviewed {
+                        color: #67C23A;
+                    }
+
+                    .submit-time {
+                        color: #909399;
+                        margin-left: 8px;
                     }
 
                     .patient-note {
                         font-size: 12px;
                         color: #909399;
+                        margin-top: 4px;
+                    }
+
+                    .doctor-comment {
+                        font-size: 12px;
+                        color: #3498DB;
                         margin-top: 4px;
                     }
 
@@ -1187,6 +1001,25 @@ class DoctorTaskManagementPage {
                         object-fit: cover;
                     }
 
+                    .btn-go-review, .btn-view-review {
+                        padding: 6px 12px;
+                        border: none;
+                        border-radius: 6px;
+                        font-size: 12px;
+                        cursor: pointer;
+                        white-space: nowrap;
+                    }
+
+                    .btn-go-review {
+                        background: #E6A23C;
+                        color: white;
+                    }
+
+                    .btn-view-review {
+                        background: #67C23A;
+                        color: white;
+                    }
+
                     .empty-message {
                         text-align: center;
                         color: #909399;
@@ -1202,6 +1035,18 @@ class DoctorTaskManagementPage {
             dialog.querySelector('#closeDetailModal').addEventListener('click', closeModal);
             dialog.addEventListener('click', (e) => {
                 if (e.target === dialog) closeModal();
+            });
+
+            // 批阅按钮 - 跳转到批阅页面
+            const goReviewBtns = dialog.querySelectorAll('.btn-go-review, .btn-view-review');
+            goReviewBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const assignmentId = btn.dataset.assignmentId;
+                    closeModal();
+                    if (typeof router !== 'undefined') {
+                        router.navigate(`/doctor/tasks/review/${assignmentId}`);
+                    }
+                });
             });
 
         } catch (error) {

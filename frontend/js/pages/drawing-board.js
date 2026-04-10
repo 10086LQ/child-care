@@ -167,25 +167,19 @@ class DrawingBoardPage {
      */
     async handleSave() {
         try {
-            // 检查存储空间
-            if (!storageService.hasEnoughSpace(1024 * 1024)) {
-                alert('存储空间不够了! 请清理浏览器缓存或删除一些数据。');
-                return;
-            }
-            
             // 导出画布数据
             if (!this.drawingService) {
                 this.showToast('绘画服务未初始化 😢');
                 return;
             }
-            
+
             const imageData = this.drawingService.exportAsImage();
-            
+
             if (!imageData) {
                 this.showToast('导出画布数据失败 😢');
                 return;
             }
-            
+
             // 显示保存中提示
             this.showToast('正在保存作品... ⏳');
 
@@ -201,41 +195,37 @@ class DrawingBoardPage {
             const doctorTaskAssignmentId = sessionStorage.getItem('doctor_task_assignment_id');
             const doctorTaskTitle = sessionStorage.getItem('doctor_task_title');
 
-            // 创建作品对象
-            const artwork = {
-                id: this.artworkId || this.generateId(),
+            // 构建作品数据
+            const artworkData = {
                 title: doctorTaskTitle || (taskId ? this.getTaskTitle(taskId) : '我的作品'),
-                imageData: imageData,
-                audioData: audioData, // 保存录音数据
-                timestamp: this.artworkId ? undefined : Date.now(),
-                lastModified: Date.now(),
-                templateId: null,
-                taskId: taskId ? parseInt(taskId) : null // 保存任务ID
+                image_data: imageData,
+                description: audioData ? '包含语音故事' : '',
+                is_public: false
             };
 
-            // 保存到localStorage(使用异步方法支持压缩)
-            const success = await storageService.saveArtwork(artwork);
+            // 保存到后端
+            const response = await window.authService.createDrawing(artworkData);
+            const backendArtworkId = response.data?.id;
 
-            if (success) {
+            if (backendArtworkId) {
                 this.showToast('作品保存成功! 🎉');
-                this.artworkId = artwork.id; // 更新作品ID
 
                 // 如果是医生任务作品,记录医生任务完成
                 if (doctorTaskAssignmentId) {
-                    await this.saveDoctorTaskCompletion(parseInt(doctorTaskAssignmentId), artwork.id);
+                    await this.saveDoctorTaskCompletion(parseInt(doctorTaskAssignmentId), backendArtworkId);
                     sessionStorage.removeItem('doctor_task_assignment_id');
                     sessionStorage.removeItem('doctor_task_title');
                 } else if (taskId) {
                     // 如果是普通任务作品,记录任务完成
-                    this.saveTaskCompletion(parseInt(taskId), artwork.id);
-                    sessionStorage.removeItem('current_task_id'); // 清除任务ID
+                    await this.saveTaskCompletion(parseInt(taskId), backendArtworkId);
+                    sessionStorage.removeItem('current_task_id');
                 }
             } else {
                 this.showToast('作品保存失败,请重试 😢');
             }
         } catch (error) {
             console.error('保存作品失败:', error);
-            this.showToast('保存时出错了 😢');
+            this.showToast('保存时出错了: ' + error.message + ' 😢');
         }
     }
     
@@ -269,20 +259,29 @@ class DrawingBoardPage {
      */
     async saveDoctorTaskCompletion(assignmentId, artworkId) {
         try {
-            // 先上传作品到后端
-            const artworkData = {
-                title: sessionStorage.getItem('doctor_task_title') || '我的作品',
-                image_data: this.drawingService.exportAsImage(),
-                description: '医生任务作品'
-            };
+            // 标记医生任务完成（使用已经保存的作品ID）
+            const completeResponse = await window.authService.completeDoctorTask(assignmentId, artworkId);
 
-            const response = await window.authService.createDrawing(artworkData);
-            const backendArtworkId = response.data?.id;
+            // 检查是否获得勋章
+            const rewardReceived = completeResponse.data?.completion_reward_received || 0;
+            const videoRewardReceived = completeResponse.data?.video_reward_received || 0;
 
-            // 标记医生任务完成
-            await window.authService.completeDoctorTask(assignmentId, backendArtworkId);
-            console.log('医生任务完成记录已保存:', { assignmentId, artworkId: backendArtworkId });
-            this.showToast('任务已完成! 🎉');
+            let message = '任务已完成! 🎉';
+            if (rewardReceived > 0 && videoRewardReceived > 0) {
+                message = `任务完成！获得 ${rewardReceived} 个勋章和 ${videoRewardReceived} 次免费视频解锁！ 🎉`;
+            } else if (rewardReceived > 0) {
+                message = `任务完成！获得 ${rewardReceived} 个勋章！ 🎉`;
+            } else if (videoRewardReceived > 0) {
+                message = `任务完成！获得 ${videoRewardReceived} 次免费视频解锁！ 🎉`;
+            }
+            this.showToast(message);
+
+            // 更新导航栏勋章显示
+            if (rewardReceived > 0 && window.updateNavigationFlowers) {
+                window.updateNavigationFlowers(rewardReceived);
+            }
+
+            console.log('医生任务完成记录已保存:', { assignmentId, artworkId, rewardReceived, videoRewardReceived });
         } catch (error) {
             console.error('保存医生任务完成记录失败:', error);
             this.showToast('任务保存失败,但作品已保存 😢');

@@ -12,12 +12,26 @@ class PortfolioPage {
     /**
      * 渲染页面
      */
-    render() {
+    async render() {
         console.log('渲染作品集页面...');
-        
-        // 从本地存储加载作品
-        this.loadArtworks();
-        
+
+        // 先显示加载中状态
+        this.container.innerHTML = `
+            <div class="page portfolio-page">
+                <div class="page-subtitle-banner">
+                    <span class="subtitle-icon">💝</span>
+                    <span class="subtitle-text">这里保存了你所有的艺术创作</span>
+                </div>
+                <div class="loading-state">
+                    <div class="loading-spinner">⏳</div>
+                    <p>正在加载作品...</p>
+                </div>
+            </div>
+        `;
+
+        // 从后端加载作品
+        await this.loadArtworks();
+
         // 创建页面HTML
         const html = `
             <div class="page portfolio-page">
@@ -25,7 +39,7 @@ class PortfolioPage {
                     <span class="subtitle-icon">💝</span>
                     <span class="subtitle-text">这里保存了你所有的艺术创作</span>
                 </div>
-                
+
                 <!-- 作品网格 -->
                 <div class="artworks-section">
                     ${this.artworks.length > 0 ? this.renderArtworksGrid() : this.renderEmptyState()}
@@ -44,12 +58,12 @@ class PortfolioPage {
                 </footer>
             </div>
         `;
-        
+
         this.container.innerHTML = html;
-        
+
         // 绑定事件
         this.bindEvents();
-        
+
         // 如果有指定要查看的作品ID,自动打开
         if (this.params.viewArtworkId) {
             const index = this.artworks.findIndex(a => a.id === this.params.viewArtworkId);
@@ -59,21 +73,34 @@ class PortfolioPage {
                 }, 100);
             }
         }
-        
+
         console.log('作品集页面渲染完成!');
     }
 
     /**
-     * 从本地存储加载作品
+     * 从后端加载作品
      */
-    loadArtworks() {
+    async loadArtworks() {
         try {
-            // 使用 storageService 获取保存的作品
-            if (typeof storageService !== 'undefined') {
-                this.artworks = storageService.getAllArtworks();
+            // 使用 authService 从后端获取作品
+            if (window.authService && authService.isAuthenticated()) {
+                const response = await authService.getDrawings();
+                const drawings = response.data || [];
+
+                // 转换为前端期望的格式
+                this.artworks = drawings.map(d => ({
+                    id: d.id.toString(),
+                    title: d.title || '我的作品',
+                    imageData: d.image_data,
+                    description: d.description || '',
+                    isPublic: d.is_public || false,
+                    timestamp: d.created_at ? new Date(d.created_at).getTime() : Date.now(),
+                    lastModified: d.updated_at ? new Date(d.updated_at).getTime() : Date.now()
+                }));
+
                 console.log(`加载了 ${this.artworks.length} 件作品`);
             } else {
-                console.error('storageService 未定义');
+                console.warn('用户未登录，无法加载作品');
                 this.artworks = [];
             }
         } catch (error) {
@@ -307,41 +334,30 @@ class PortfolioPage {
     /**
      * 删除作品
      */
-    deleteArtwork(artworkId) {
+    async deleteArtwork(artworkId) {
         if (!confirm('确定要删除这件作品吗?')) return;
 
-        // 使用 storageService 删除作品
         try {
-            if (typeof storageService !== 'undefined') {
-                // 先获取作品信息,检查是否关联任务
-                const artwork = storageService.getArtwork(artworkId);
-                
-                const success = storageService.deleteArtwork(artworkId);
-                
-                if (success) {
-                    console.log('作品已删除');
-                    
-                    // 如果作品关联了任务,清除任务完成记录
-                    if (artwork && artwork.taskId) {
-                        this.clearTaskCompletion(artwork.taskId);
-                    }
-                    
-                    // 重新渲染页面
-                    this.render();
-                    
-                    // 显示通知
-                    this.showToast('作品已删除 🗑️');
-                } else {
-                    console.error('删除作品失败');
-                    this.showToast('删除失败,请重试 😢');
-                }
+            if (window.authService && authService.isAuthenticated()) {
+                // 调用后端API删除作品
+                await authService.deleteDrawing(parseInt(artworkId));
+
+                console.log('作品已删除');
+
+                // 从本地数组中移除
+                this.artworks = this.artworks.filter(a => a.id !== artworkId);
+
+                // 重新渲染页面
+                await this.render();
+
+                // 显示通知
+                this.showToast('作品已删除 🗑️');
             } else {
-                console.error('storageService 未定义');
-                this.showToast('删除失败 😢');
+                this.showToast('请先登录 😢');
             }
         } catch (error) {
             console.error('删除作品失败:', error);
-            this.showToast('删除时出错了 😢');
+            this.showToast('删除失败: ' + error.message + ' 😢');
         }
     }
     

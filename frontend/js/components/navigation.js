@@ -9,6 +9,7 @@ class Navigation {
         this.currentPath = '/';
         this.isMobileMenuOpen = false;
         this.initialized = false;
+        this.totalFlowers = 0; // 小红花总数
 
         // 基础导航菜单项配置（所有用户可见）
         this.baseMenuItems = [
@@ -61,10 +62,14 @@ class Navigation {
         // 监听登录事件（登录后更新用户信息）
         window.addEventListener('auth:login', (e) => {
             this.updateUserAvatar(e.detail?.user);
+            this.loadFlowersCount(); // 登录后加载小红花数量
         });
 
         // 初始化用户头像
         this.updateUserAvatar();
+
+        // 加载小红花数量
+        this.loadFlowersCount();
 
         console.log('导航组件已初始化');
     }
@@ -86,8 +91,16 @@ class Navigation {
                     ${this.renderMenuItems()}
                 </ul>
 
-                <!-- 用户头像区域 -->
-                <div class="user-avatar-container" id="userAvatarContainer">
+                <!-- 用户信息区域 - 视觉容器 -->
+                <div class="user-info-group">
+                    <!-- 小红花显示区域 -->
+                    <div class="flowers-display" id="flowersDisplay" style="display: none;">
+                        <span class="flowers-icon"></span>
+                        <span class="flowers-count" id="flowersCount">0</span>
+                    </div>
+
+                    <!-- 用户头像区域 -->
+                    <div class="user-avatar-container" id="userAvatarContainer">
                     <div class="user-avatar" id="userAvatar">
                         <span class="avatar-initial" id="avatarInitial">?</span>
                     </div>
@@ -114,6 +127,7 @@ class Navigation {
                             </li>
                         </ul>
                     </div>
+                </div>
                 </div>
 
                 <!-- 移动端汉堡菜单按钮 -->
@@ -443,6 +457,83 @@ class Navigation {
     }
 
     /**
+     * 加载小红花数量
+     */
+    async loadFlowersCount() {
+        if (!window.authService || !window.authService.isAuthenticated()) {
+            return;
+        }
+
+        // 只有患儿用户才显示小红花
+        const user = window.authService.getCurrentUser();
+        if (user?.role !== 'patient') {
+            // 隐藏小红花显示
+            const display = this.container.querySelector('#flowersDisplay');
+            if (display) display.style.display = 'none';
+            return;
+        }
+
+        // 显示小红花区域
+        const display = this.container.querySelector('#flowersDisplay');
+        if (display) display.style.display = 'flex';
+
+        try {
+            const response = await window.authService.getPatientFlowersCount();
+            this.totalFlowers = response.total_flowers || 0;
+            this.updateFlowersDisplay();
+        } catch (error) {
+            console.error('加载小红花数量失败:', error);
+        }
+    }
+
+    /**
+     * 更新小红花显示
+     */
+    updateFlowersDisplay() {
+        const countEl = this.container.querySelector('#flowersCount');
+        if (countEl) {
+            countEl.textContent = this.totalFlowers;
+        }
+    }
+
+    /**
+     * 增加小红花（用于实时更新）
+     * @param {number} amount - 增加的数量
+     */
+    addFlowers(amount) {
+        if (!amount || amount <= 0) return;
+
+        this.totalFlowers += amount;
+        this.updateFlowersDisplay();
+
+        // 显示获得动画
+        this.showFlowersAnimation(amount);
+    }
+
+    /**
+     * 显示获得小红花动画
+     * @param {number} amount - 获得的数量
+     */
+    showFlowersAnimation(amount) {
+        const display = this.container.querySelector('#flowersDisplay');
+        if (!display) return;
+
+        // 添加动画类
+        display.classList.add('flowers-received');
+
+        // 显示提示
+        const toast = document.createElement('div');
+        toast.className = 'flowers-toast';
+        toast.innerHTML = `+${amount} <span class="medal-icon medal-icon-sm"></span>`;
+        display.appendChild(toast);
+
+        setTimeout(() => {
+            display.classList.remove('flowers-received');
+            toast.remove();
+        }, 2000);
+    }
+
+    /**
      * 销毁组件
      */
     destroy() {
@@ -468,6 +559,13 @@ window.updateNavigation = function(userData) {
 window.initNavigation = function() {
     if (navigationInstance && !navigationInstance.initialized) {
         navigationInstance.init();
+    }
+};
+
+// 暴露全局小红花更新方法
+window.updateNavigationFlowers = function(amount) {
+    if (navigationInstance) {
+        navigationInstance.addFlowers(amount);
     }
 };
 

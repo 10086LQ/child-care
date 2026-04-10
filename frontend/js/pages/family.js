@@ -216,8 +216,12 @@ class FamilyPage {
         const taskId = e.target.dataset.taskId;
         const assignmentId = e.target.dataset.assignmentId;
         const isDoctorTask = e.target.dataset.isDoctorTask === 'true';
+        const isViewReview = btn.classList.contains('view-review-btn');
 
-        if (isDoctorTask && assignmentId) {
+        if (isViewReview && assignmentId) {
+          // 查看批阅结果
+          this.showReviewResultDialog(assignmentId);
+        } else if (isDoctorTask && assignmentId) {
           this.handleDoctorTaskAction(assignmentId);
         } else if (taskId) {
           this.handleTaskAction(parseInt(taskId));
@@ -276,11 +280,53 @@ class FamilyPage {
   renderHealingTasks() {
     // 渲染医生任务
     const doctorTasksHTML = this.doctorTasks.map(task => {
-      const isCompleted = task.status === 'completed';
+      let statusText = '';
+      let statusClass = '';
+      let actionButton = '';
+
+      switch (task.status) {
+        case 'pending':
+          statusText = '⏳ 待完成';
+          statusClass = 'pending';
+          actionButton = `
+            <button class="task-action-btn doctor-task-btn" data-assignment-id="${task.assignment_id}" data-is-doctor-task="true">
+              开始任务
+            </button>
+          `;
+          break;
+        case 'submitted':
+          statusText = '📋 等待医生批阅';
+          statusClass = 'submitted';
+          actionButton = `
+            <button class="task-action-btn doctor-task-btn disabled" disabled>
+              等待批阅中...
+            </button>
+          `;
+          break;
+        case 'reviewed':
+          statusText = '✅ 已批阅';
+          statusClass = 'reviewed';
+          actionButton = `
+            <button class="task-action-btn doctor-task-btn view-review-btn" data-assignment-id="${task.assignment_id}">
+              查看批阅结果
+              ${task.reward_flowers > 0 ? `<span class="flower-badge"><span class="medal-icon medal-icon-sm"></span> ${task.reward_flowers}</span>` : ''}
+            </button>
+          `;
+          break;
+        default:
+          statusText = '⏳ 待完成';
+          statusClass = 'pending';
+          actionButton = `
+            <button class="task-action-btn doctor-task-btn" data-assignment-id="${task.assignment_id}" data-is-doctor-task="true">
+              开始任务
+            </button>
+          `;
+      }
+
       const doctorName = task.doctor?.nickname || task.doctor?.username || '医生';
 
       return `
-        <div class="task-card doctor-task ${isCompleted ? 'completed' : ''}">
+        <div class="task-card doctor-task ${statusClass}">
           <div class="task-icon">${task.icon || '📋'}</div>
           <div class="task-content">
             <h3 class="task-title">
@@ -304,15 +350,13 @@ class FamilyPage {
                 </span>
               ` : ''}
             </div>
+            <div class="task-status-display ${statusClass}">
+              ${statusText}
+              ${task.status === 'reviewed' && task.score ? `<span class="score-display">⭐ ${task.score}分</span>` : ''}
+            </div>
           </div>
           <div class="task-actions">
-            <button
-              class="task-action-btn doctor-task-btn ${isCompleted ? 'completed-btn' : ''}"
-              data-assignment-id="${task.assignment_id}"
-              data-is-doctor-task="true"
-            >
-              ${isCompleted ? '✅ 已完成' : '开始任务'}
-            </button>
+            ${actionButton}
           </div>
         </div>
       `;
@@ -535,8 +579,8 @@ class FamilyPage {
       return;
     }
 
-    if (doctorTask.status === 'completed') {
-      console.log('医生任务已完成');
+    if (doctorTask.status === 'submitted' || doctorTask.status === 'reviewed') {
+      console.log('医生任务已提交或已批阅');
       return;
     }
 
@@ -549,6 +593,267 @@ class FamilyPage {
     } else {
       window.location.href = '/drawing-board';
     }
+  }
+
+  // 显示批阅结果对话框
+  async showReviewResultDialog(assignmentId) {
+    const doctorTask = this.doctorTasks.find(t => t.assignment_id === parseInt(assignmentId));
+
+    if (!doctorTask) {
+      this.showNotification('找不到任务信息', 'error');
+      return;
+    }
+
+    const review = doctorTask;
+
+    const dialog = document.createElement('div');
+    dialog.className = 'modal-overlay';
+    dialog.innerHTML = `
+      <div class="modal review-result-modal">
+        <div class="modal-header">
+          <h3>🎉 任务批阅结果</h3>
+          <button class="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <!-- 任务信息 -->
+          <div class="task-info-section">
+            <div class="task-icon-large">${review.icon || '📋'}</div>
+            <div class="task-title-large">${review.title}</div>
+          </div>
+
+          <!-- 评分展示 -->
+          <div class="score-display-section">
+            <div class="score-label">医生评分</div>
+            <div class="score-stars">
+              ${[1,2,3,4,5].map(i => `
+                <span class="star ${i <= review.score ? 'filled' : ''}">${i <= review.score ? '★' : '☆'}</span>
+              `).join('')}
+            </div>
+            <div class="score-text">${review.score} 分</div>
+          </div>
+
+          <!-- 医生评语 -->
+          ${review.doctor_comment ? `
+            <div class="comment-section">
+              <h4>💬 医生评语</h4>
+              <p class="doctor-comment">${review.doctor_comment}</p>
+            </div>
+          ` : ''}
+
+          <!-- 勋章奖励 -->
+          ${review.reward_flowers > 0 ? `
+            <div class="reward-section">
+              <h4><span class="medal-icon"></span> 勋章奖励</h4>
+              <div class="flower-animation">
+                <div class="flower-count">
+                  <span class="medal-icon medal-icon-lg"></span>
+                  <span class="count">+${review.reward_flowers}</span>
+                </div>
+                <p class="reward-message">恭喜你获得了 ${review.reward_flowers} 个勋章！</p>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 医生信息 -->
+          <div class="doctor-info">
+            <span>批阅医生：${review.doctor?.nickname || '医生'}</span>
+            ${review.reviewed_at ? `<span>批阅时间：${new Date(review.reviewed_at).toLocaleString('zh-CN')}</span>` : ''}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-confirm">确定</button>
+        </div>
+      </div>
+      <style>
+        .review-result-modal {
+          background: white;
+          border-radius: 16px;
+          width: 90%;
+          max-width: 500px;
+          max-height: 90vh;
+          overflow-y: auto;
+        }
+
+        .review-result-modal .modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 20px;
+          border-bottom: 1px solid #EBEEF5;
+        }
+
+        .review-result-modal .modal-header h3 {
+          margin: 0;
+          font-size: 18px;
+          color: #2C3E50;
+        }
+
+        .review-result-modal .modal-close-btn {
+          background: none;
+          border: none;
+          font-size: 24px;
+          cursor: pointer;
+          color: #909399;
+        }
+
+        .review-result-modal .modal-body {
+          padding: 20px;
+        }
+
+        .task-info-section {
+          text-align: center;
+          padding: 16px;
+          background: linear-gradient(135deg, #FFF5F7 0%, #F0F8FF 100%);
+          border-radius: 12px;
+          margin-bottom: 20px;
+        }
+
+        .task-icon-large {
+          font-size: 48px;
+          margin-bottom: 8px;
+        }
+
+        .task-title-large {
+          font-size: 18px;
+          font-weight: 600;
+          color: #2C3E50;
+        }
+
+        .score-display-section {
+          text-align: center;
+          padding: 20px;
+          background: #FFF9E6;
+          border-radius: 12px;
+          margin-bottom: 20px;
+        }
+
+        .score-label {
+          font-size: 14px;
+          color: #909399;
+          margin-bottom: 8px;
+        }
+
+        .score-stars {
+          display: flex;
+          justify-content: center;
+          gap: 4px;
+          margin-bottom: 8px;
+        }
+
+        .score-stars .star {
+          font-size: 32px;
+          color: #DCDFE6;
+        }
+
+        .score-stars .star.filled {
+          color: #F7BA2A;
+        }
+
+        .score-text {
+          font-size: 20px;
+          font-weight: 600;
+          color: #E6A23C;
+        }
+
+        .comment-section, .reward-section {
+          margin-bottom: 20px;
+        }
+
+        .comment-section h4, .reward-section h4 {
+          font-size: 14px;
+          font-weight: 600;
+          color: #2C3E50;
+          margin: 0 0 10px 0;
+        }
+
+        .doctor-comment {
+          background: #F5F7FA;
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 14px;
+          color: #606266;
+          margin: 0;
+          line-height: 1.6;
+        }
+
+        .flower-animation {
+          text-align: center;
+          padding: 20px;
+          background: linear-gradient(135deg, #FFE4EC 0%, #FFF0F5 100%);
+          border-radius: 12px;
+        }
+
+        .flower-count {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+
+        .flower-icon {
+          font-size: 48px;
+          animation: flowerBounce 0.6s ease-in-out;
+        }
+
+        .count {
+          font-size: 36px;
+          font-weight: 700;
+          color: #E91E63;
+        }
+
+        .reward-message {
+          font-size: 14px;
+          color: #C2185B;
+          margin: 0;
+        }
+
+        @keyframes flowerBounce {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.2); }
+        }
+
+        .doctor-info {
+          display: flex;
+          justify-content: space-between;
+          font-size: 12px;
+          color: #909399;
+          padding-top: 12px;
+          border-top: 1px solid #EBEEF5;
+        }
+
+        .review-result-modal .modal-footer {
+          display: flex;
+          justify-content: center;
+          padding: 16px 20px;
+          border-top: 1px solid #EBEEF5;
+        }
+
+        .btn-confirm {
+          padding: 10px 40px;
+          background: linear-gradient(135deg, #3498DB 0%, #2ECC71 100%);
+          color: white;
+          border: none;
+          border-radius: 25px;
+          font-size: 14px;
+          cursor: pointer;
+        }
+
+        .btn-confirm:hover {
+          opacity: 0.9;
+        }
+      </style>
+    `;
+
+    document.body.appendChild(dialog);
+
+    // 关闭事件
+    const closeDialog = () => dialog.remove();
+    dialog.querySelector('.modal-close-btn').addEventListener('click', closeDialog);
+    dialog.querySelector('.btn-confirm').addEventListener('click', closeDialog);
+    dialog.addEventListener('click', (e) => {
+      if (e.target.classList.contains('modal-overlay')) closeDialog();
+    });
   }
 
   // 开始故事任务
@@ -1111,24 +1416,49 @@ class FamilyPage {
 
   // 渲染消息列表
   renderMessages() {
+    // 按时间排序（最新在前）
+    const sortedMessages = [...this.messages].sort((a, b) =>
+      new Date(b.created_at) - new Date(a.created_at)
+    );
+
     return `
       <div class="messages-container">
-        <h3>消息记录</h3>
+        <h3>💬 与医生的对话</h3>
         <div class="messages-list">
-          ${this.messages.map(msg => `
-            <div class="message-item ${msg.is_read ? '' : 'unread'} ${msg.is_sent ? 'sent' : ''}" data-message-id="${msg.id}">
-              <div class="message-avatar">${msg.avatar || '👤'}</div>
-              <div class="message-content">
-                <div class="message-header">
-                  <span class="message-from">${msg.from}</span>
-                  <span class="message-date">${msg.date || new Date(msg.created_at).toLocaleString('zh-CN')}</span>
-                </div>
-                <h4 class="message-subject">${msg.subject}</h4>
-                <p class="message-preview">${msg.content ? msg.content.substring(0, 50) + (msg.content.length > 50 ? '...' : '') : ''}</p>
-              </div>
-              ${!msg.is_read ? '<span class="unread-badge">新</span>' : ''}
+          ${sortedMessages.length === 0 ? `
+            <div class="empty-messages">
+              <p>暂无消息记录</p>
+              <p class="hint">发送消息给医生开始沟通</p>
             </div>
-          `).join('')}
+          ` : sortedMessages.map(msg => {
+            // 判断消息方向：新版用 sender_role，旧版用 is_sent
+            const isSent = msg.sender_role === 'patient' || msg.is_sent;
+            const isReceived = !isSent;
+
+            // 获取发送者名称
+            const fromName = isSent
+              ? '我'
+              : (msg.sender?.nickname || msg.sender?.username || msg.from || '医生');
+
+            // 获取消息内容
+            const content = msg.content || '';
+
+            return `
+              <div class="message-item ${isSent ? 'sent' : 'received'} ${!msg.is_read && isReceived ? 'unread' : ''}"
+                   data-message-id="${msg.id}">
+                <div class="message-avatar">${isSent ? '👤' : '👨‍⚕️'}</div>
+                <div class="message-content">
+                  <div class="message-header">
+                    <span class="message-from">${fromName}</span>
+                    <span class="message-date">${new Date(msg.created_at).toLocaleString('zh-CN')}</span>
+                  </div>
+                  ${msg.subject && !msg.sender_role ? `<h4 class="message-subject">${msg.subject}</h4>` : ''}
+                  <p class="message-preview">${content.substring(0, 80)}${content.length > 80 ? '...' : ''}</p>
+                </div>
+                ${!msg.is_read && isReceived ? '<span class="unread-badge">新</span>' : ''}
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -1139,8 +1469,12 @@ class FamilyPage {
     const message = this.messages.find(m => m.id === messageId);
     if (!message) return;
 
-    // 标记为已读
-    if (!message.is_read) {
+    // 判断消息方向
+    const isSent = message.sender_role === 'patient' || message.is_sent;
+    const isReceived = !isSent;
+
+    // 标记为已读（只标记接收的消息）
+    if (!message.is_read && isReceived) {
       try {
         await window.authService.markMessageRead(messageId);
         message.is_read = true;
@@ -1149,20 +1483,28 @@ class FamilyPage {
       }
     }
 
+    // 获取发送者名称
+    const fromName = isSent
+      ? '我'
+      : (message.sender?.nickname || message.sender?.username || message.from || '医生');
+
+    // 获取消息内容
+    const content = message.content || '';
+
     this.showModal(`
       <div class="message-detail">
         <div class="message-detail-header">
-          <div class="message-detail-avatar">${message.avatar || '👤'}</div>
+          <div class="message-detail-avatar">${isSent ? '👤' : '👨‍⚕️'}</div>
           <div class="message-detail-info">
-            <h3>${message.subject}</h3>
+            <h3>${message.subject || (isSent ? '发给医生的消息' : '来自医生的消息')}</h3>
             <p class="message-detail-meta">
-              <span>来自: ${message.from}</span>
-              <span>${message.date || new Date(message.created_at).toLocaleString('zh-CN')}</span>
+              <span>${isSent ? '发送给: 医生' : '来自: ' + fromName}</span>
+              <span>${new Date(message.created_at).toLocaleString('zh-CN')}</span>
             </p>
           </div>
         </div>
         <div class="message-detail-content">
-          ${message.content ? message.content.split('\n').map(line => `<p>${line}</p>`).join('') : ''}
+          ${content.split('\n').map(line => `<p>${line}</p>`).join('')}
         </div>
       </div>
     `, '关闭');
