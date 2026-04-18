@@ -5045,38 +5045,128 @@
     margin: 0;
 }
 
+/* 作品卡片操作按钮区域 */
 .artwork-actions {
-    padding: 0 15px 15px;
+    padding: 0 12px 12px;
     display: flex;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.artwork-actions button {
+.action-row {
+    display: flex;
+    gap: 8px;
+}
+
+.action-row button {
     flex: 1;
-    padding: 8px 16px;
+    padding: 10px 12px;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     cursor: pointer;
     font-size: 14px;
-    transition: background-color 0.3s ease;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
-.btn-view {
-    background: #FFB6C1;
+/* 主操作按钮 */
+.main-actions .btn-view {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
 }
 
-.btn-view:hover {
-    background: #FF9FB0;
+.main-actions .btn-view:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
-.btn-delete {
+.main-actions .btn-edit {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+}
+
+.main-actions .btn-edit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+}
+
+/* 次要操作按钮 */
+.sub-actions .btn-delete {
+    flex: 0 0 auto;
+    width: 44px;
+    padding: 10px;
     background: #f5f5f5;
-    color: #666;
+    color: #999;
+    font-size: 16px;
 }
 
-.btn-delete:hover {
+.sub-actions .btn-delete:hover {
     background: #ff6b6b;
+    color: white;
+}
+
+.sub-actions .btn-therapy {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    color: white;
+}
+
+.sub-actions .btn-therapy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(56, 239, 125, 0.4);
+}
+
+/* 疗愈状态标签 */
+.therapy-status {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    backdrop-filter: blur(4px);
+}
+
+.therapy-status.completed {
+    background: rgba(82, 196, 26, 0.9);
+    color: white;
+}
+
+.therapy-status.active {
+    background: rgba(24, 144, 255, 0.9);
+    color: white;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* 保留旧样式兼容 */
+.artwork-actions .btn-view {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.artwork-actions .btn-edit {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+}
+
+.artwork-actions .btn-delete {
+    background: #f5f5f5;
+    color: #999;
+}
+
+.artwork-actions .btn-delete:hover {
+    background: #ff6b6b;
+    color: white;
+}
+
+.artwork-actions .btn-therapy {
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
     color: white;
 }
 

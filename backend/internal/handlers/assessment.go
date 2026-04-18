@@ -9,9 +9,12 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
+	"child-care-backend/config"
 	"child-care-backend/internal/middleware"
 	"child-care-backend/internal/models"
 
@@ -38,6 +41,16 @@ func SetupAssessmentRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		// DELETE /api/v1/assessments/:id - 删除评估记录
 		assessments.DELETE("/:id", func(c *gin.Context) {
 			deleteAssessment(c, db)
+		})
+
+		// POST /api/v1/assessments/:id/analyze - AI智能解读评估记录
+		assessments.POST("/:id/analyze", func(c *gin.Context) {
+			analyzeAssessment(c, db)
+		})
+
+		// GET /api/v1/assessments/:id/analysis - 获取评估记录的AI分析结果
+		assessments.GET("/:id/analysis", func(c *gin.Context) {
+			getAssessmentAnalysis(c, db)
 		})
 	}
 }
@@ -198,4 +211,160 @@ func deleteAssessment(c *gin.Context, db *gorm.DB) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "删除成功"})
+}
+
+// ========================================
+// AI智能解读评估记录
+// ========================================
+func analyzeAssessment(c *gin.Context, db *gorm.DB) {
+	userID, ok := middleware.GetCurrentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权"})
+		return
+	}
+
+	// 获取评估记录ID
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的ID"})
+		return
+	}
+
+	// 查询评估记录
+	var assessment models.ClinicalAssessment
+	result := db.Where("id = ?", id).First(&assessment)
+	if result.Error != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "评估记录不存在"})
+		return
+	}
+
+	// 获取用户信息（检查权限：医生可以查看所有，患儿只能查看自己的）
+	var currentUser models.User
+	db.First(&currentUser, userID)
+
+	if currentUser.Role != models.RoleDoctor && currentUser.Role != models.RoleAdmin {
+		if assessment.UserID != userID {
+			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问此评估记录"})
+			return
+		}
+	}
+
+	// 如果已经有AI分析结果，直接返回
+	if assessment.AIAnalysis != "" {
+		c.JSON(http.StatusOK, gin.H{
+			"data":    assessment,
+			"message": "已有AI分析结果",
+		})
+		return
+	}
+
+	// 获取患者信息
+	var patient models.User
+	db.First(&patient, assessment.UserID)
+	patientInfo := patient.Nickname
+	if patientInfo == "" {
+		patientInfo = patient.Username
+	}
+
+	// 获取历史评估记录（同类型，最近5条）
+	var historyRecords []models.ClinicalAssessment
+	db.Where("user_id = ? AND assessment_type = ? AND id != ? AND created_at < ?",
+		assessment.UserID, assessment.AssessmentType, assessment.ID, assessment.CreatedAt).
+		Order("created_at desc").
+		Limit(5).
+		Find(&historyRecords)
+
+	// 转换为历史数据
+	var historyItems []config.AssessmentHistoryItem
+	for _, h := range historyRecords {
+		historyItems = append(historyItems, config.AssessmentHistoryItem{
+			Date:  h.CreatedAt.Format("2006-01-02"),
+			Score: h.Score,
+			Level: h.Level,
+		})
+	}
+
+	// 调用AI服务进行分析
+	aiClient := config.NewAIServiceClient()
+	analysisResult, err := aiClient.GenerateAssessmentAnalysis(
+		string(assessment.AssessmentType),
+		assessment.Score,
+		assessment.Level,
+		assessment.Details,
+		historyItems,
+		patientInfo,
+	)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "AI分析失败: " + err.Error()})
+		return
+	}
+
+	// 更新评估记录，保存AI分析结果
+	now := time.Now()
+	keyFindingsJSON, _ := json.Marshal(analysisResult.KeyFindings)
+	suggestionsJSON, _ := json.Marshal(analysisResult.Suggestions)
+
+	updates := map[string]interface{}{
+		"ai_analysis":   analysisResult.Summary,
+		"risk_level":    analysisResult.RiskLevel,
+		"key_findings":  string(keyFindingsJSON),
+		"suggestions":   string(suggestionsJSON),
+		"analyzed_at":   &now,
+	}
+
+	if analysisResult.TrendAnalysis != "" {
+		updates["details"] = assessment.Details + "\n\n## 趋势分析\n" + analysisResult.TrendAnalysis
+	}
+
+	db.Model(&assessment).Updates(updates)
+
+	// 重新查询更新后的数据
+	db.First(&assessment, assessment.ID)
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":    assessment,
+		"message": "AI分析完成",
+	})
+}
+
+// ========================================
+// 获取评估记录的AI分析结果
+// ========================================
+func getAssessmentAnalysis(c *gin.Context, db *gorm.DB) {
+	userID, ok := middleware.GetCurrentUserID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "未授权"})
+		return
+	}
+
+	// 获取评估记录ID
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "无效的ID"})
+		return
+	}
+
+	// 查询评估记录
+	var assessment models.ClinicalAssessment
+	result := db.Where("id = ?", id).First(&assessment)
+	if result.Error != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "评估记录不存在"})
+		return
+	}
+
+	// 获取用户信息（检查权限）
+	var currentUser models.User
+	db.First(&currentUser, userID)
+
+	if currentUser.Role != models.RoleDoctor && currentUser.Role != models.RoleAdmin {
+		if assessment.UserID != userID {
+			c.JSON(http.StatusForbidden, gin.H{"error": "无权访问此评估记录"})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": assessment,
+	})
 }

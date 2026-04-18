@@ -152,6 +152,9 @@ func InitDatabase() (*gorm.DB, error) {
 		&models.GalleryUnlock{},         // 画册解锁记录表
 		&models.VideoResource{},         // 视频资源表
 		&models.VideoUnlock{},           // 视频解锁记录表
+		&models.TherapySession{},        // 疗愈会话表
+		&models.TherapyMessage{},        // 疗愈对话消息表
+		&models.TherapyAnalysis{},       // 疗愈分析报告表
 	)
 	if err != nil {
 		return nil, fmt.Errorf("数据库迁移失败: %w", err)

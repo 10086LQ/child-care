@@ -30,6 +30,12 @@ class AssessmentRecordsPage {
             return;
         }
 
+        // 立即隐藏患儿端导航栏（在任何异步操作之前）
+        const navigation = document.getElementById('navigation');
+        if (navigation) {
+            navigation.style.display = 'none';
+        }
+
         this.container.innerHTML = this.getHTML();
         await this.loadData();
         this.attachEventListeners();
@@ -536,6 +542,298 @@ class AssessmentRecordsPage {
                 }
 
                 /* ========================================
+                   AI解读按钮样式
+                   ======================================== */
+                .action-btn.ai-btn {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    border: none;
+                }
+
+                .action-btn.ai-btn:hover {
+                    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+                }
+
+                .action-btn.ai-btn.analyzed {
+                    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+                }
+
+                .ai-analyzed-tag {
+                    font-size: 11px;
+                    padding: 2px 6px;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    border-radius: 4px;
+                    margin-left: 8px;
+                }
+
+                /* ========================================
+                   AI解读弹窗样式
+                   ======================================== */
+                .ai-analysis-modal {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(0, 0, 0, 0.5);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 10000;
+                    animation: fadeIn 0.3s ease;
+                }
+
+                @keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+
+                .ai-analysis-content {
+                    background: white;
+                    border-radius: 16px;
+                    width: 90%;
+                    max-width: 700px;
+                    max-height: 85vh;
+                    overflow: hidden;
+                    display: flex;
+                    flex-direction: column;
+                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                    animation: slideUp 0.3s ease;
+                }
+
+                @keyframes slideUp {
+                    from { transform: translateY(20px); opacity: 0; }
+                    to { transform: translateY(0); opacity: 1; }
+                }
+
+                .ai-analysis-header {
+                    padding: 20px 24px;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+
+                .ai-analysis-header h3 {
+                    margin: 0;
+                    font-size: 18px;
+                    font-weight: 600;
+                }
+
+                .ai-analysis-header .close-btn {
+                    background: rgba(255, 255, 255, 0.15);
+                    border: 1px solid rgba(255, 255, 255, 0.3);
+                    color: white;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%;
+                    font-size: 24px;
+                    line-height: 1;
+                    cursor: pointer;
+                    transition: all 0.25s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0;
+                    backdrop-filter: blur(4px);
+                }
+
+                .ai-analysis-header .close-btn:hover {
+                    background: rgba(255, 255, 255, 0.95);
+                    border-color: transparent;
+                    color: #667eea;
+                    transform: rotate(90deg) scale(1.1);
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                }
+
+                .ai-analysis-header .close-btn:active {
+                    transform: rotate(90deg) scale(0.95);
+                }
+
+                .ai-analysis-body {
+                    padding: 24px;
+                    overflow-y: auto;
+                    flex: 1;
+                }
+
+                .ai-analysis-body .loading-state {
+                    text-align: center;
+                    padding: 60px 20px;
+                }
+
+                .ai-analysis-body .loading-spinner {
+                    width: 50px;
+                    height: 50px;
+                    border: 4px solid #EBEEF5;
+                    border-top-color: #667eea;
+                    border-radius: 50%;
+                    animation: spin 1s linear infinite;
+                    margin: 0 auto 16px;
+                }
+
+                .ai-analysis-body .error-state {
+                    text-align: center;
+                    padding: 60px 20px;
+                }
+
+                .ai-analysis-body .error-icon {
+                    font-size: 48px;
+                    display: block;
+                    margin-bottom: 12px;
+                }
+
+                /* ========================================
+                   AI分析结果卡片样式
+                   ======================================== */
+                .analysis-result {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 16px;
+                }
+
+                .result-card {
+                    background: #F8F9FA;
+                    border-radius: 12px;
+                    overflow: hidden;
+                }
+
+                .result-card .card-header {
+                    padding: 12px 16px;
+                    background: white;
+                    border-bottom: 1px solid #EBEEF5;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                }
+
+                .result-card .card-icon {
+                    font-size: 18px;
+                }
+
+                .result-card .card-title {
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #2C3E50;
+                }
+
+                .result-card .card-body {
+                    padding: 16px;
+                }
+
+                .info-row {
+                    display: flex;
+                    justify-content: space-between;
+                    padding: 8px 0;
+                    border-bottom: 1px dashed #EBEEF5;
+                }
+
+                .info-row:last-child {
+                    border-bottom: none;
+                }
+
+                .info-label {
+                    color: #909399;
+                    font-size: 13px;
+                }
+
+                .info-value {
+                    font-weight: 600;
+                    color: #2C3E50;
+                    font-size: 13px;
+                }
+
+                .info-value.score-mild { color: #E6A23C; }
+                .info-value.score-moderate { color: #F56C6C; }
+                .info-value.score-severe { color: #F56C6C; }
+
+                .info-value.risk-low { color: #67C23A; }
+                .info-value.risk-medium { color: #E6A23C; }
+                .info-value.risk-high { color: #F56C6C; }
+
+                .summary-text {
+                    font-size: 14px;
+                    line-height: 1.8;
+                    color: #2C3E50;
+                    margin: 0;
+                }
+
+                .findings-list, .suggestions-list {
+                    margin: 0;
+                    padding-left: 20px;
+                }
+
+                .findings-list li, .suggestions-list li {
+                    font-size: 13px;
+                    color: #606266;
+                    line-height: 1.8;
+                    margin-bottom: 8px;
+                }
+
+                .trend-summary {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin-bottom: 16px;
+                }
+
+                .trend-label {
+                    font-size: 13px;
+                    color: #909399;
+                }
+
+                .trend-value {
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: #2C3E50;
+                }
+
+                .trend-stats {
+                    display: grid;
+                    grid-template-columns: repeat(4, 1fr);
+                    gap: 12px;
+                    margin-bottom: 12px;
+                }
+
+                .trend-stats .stat-item {
+                    text-align: center;
+                    background: white;
+                    padding: 12px;
+                    border-radius: 8px;
+                }
+
+                .trend-stats .stat-label {
+                    display: block;
+                    font-size: 12px;
+                    color: #909399;
+                    margin-bottom: 4px;
+                }
+
+                .trend-stats .stat-value {
+                    display: block;
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: #2C3E50;
+                }
+
+                .trend-detail {
+                    font-size: 13px;
+                    color: #606266;
+                    padding: 12px;
+                    background: white;
+                    border-radius: 8px;
+                    border-left: 3px solid #409EFF;
+                }
+
+                .analysis-time {
+                    text-align: center;
+                    font-size: 12px;
+                    color: #C0C4CC;
+                    margin-top: 12px;
+                }
+
+                /* ========================================
                    底部版权
                    ======================================== */
                 .doctor-footer {
@@ -725,6 +1023,9 @@ class AssessmentRecordsPage {
         const itemClass = isDanger ? 'danger' : (isAbnormal ? 'abnormal' : '');
         const scoreClass = isDanger ? 'danger' : (isAbnormal ? 'abnormal' : '');
 
+        // 判断是否已有AI分析
+        const hasAIAnalysis = assessment.ai_analysis && assessment.ai_analysis.length > 0;
+
         return `
             <div class="assessment-item ${itemClass}" data-id="${assessment.id}">
                 <div class="patient-avatar">${avatarHTML}</div>
@@ -732,6 +1033,7 @@ class AssessmentRecordsPage {
                     <div class="assessment-header">
                         <span class="patient-name">${patient.nickname || patient.username || '未知患者'}</span>
                         <span class="assessment-type-tag ${assessment.assessment_type}">${typeInfo.name}</span>
+                        ${hasAIAnalysis ? '<span class="ai-analyzed-tag">🤖 已解读</span>' : ''}
                     </div>
                     <div class="assessment-meta">
                         <span class="assessment-score">
@@ -742,6 +1044,9 @@ class AssessmentRecordsPage {
                     </div>
                 </div>
                 <div class="assessment-actions">
+                    <button class="action-btn ai-btn ${hasAIAnalysis ? 'analyzed' : ''}" data-id="${assessment.id}" data-patient-id="${patient.id}" data-type="${assessment.assessment_type}">
+                        ${hasAIAnalysis ? '查看解读' : '🤖 AI解读'}
+                    </button>
                     <button class="action-btn primary" data-patient-id="${patient.id}">查看患者</button>
                 </div>
             </div>
@@ -827,20 +1132,260 @@ class AssessmentRecordsPage {
             });
         }
 
-        // 查看患者按钮点击
+        // 评估记录列表点击事件
         const listContainer = document.getElementById('assessmentList');
         if (listContainer) {
-            listContainer.addEventListener('click', (e) => {
+            listContainer.addEventListener('click', async (e) => {
                 const btn = e.target.closest('.action-btn');
                 if (btn) {
-                    const patientId = btn.dataset.patientId;
-                    if (patientId && typeof router !== 'undefined') {
-                        // 跳转到患者详情页（可以扩展）
-                        router.navigate(`/doctor/patients`);
+                    // AI解读按钮
+                    if (btn.classList.contains('ai-btn')) {
+                        const assessmentId = btn.dataset.id;
+                        const patientId = btn.dataset.patientId;
+                        const assessmentType = btn.dataset.type;
+                        await this.showAIAnalysisDialog(assessmentId, patientId, assessmentType);
+                    }
+                    // 查看患者按钮
+                    else if (btn.classList.contains('primary')) {
+                        const patientId = btn.dataset.patientId;
+                        if (patientId && typeof router !== 'undefined') {
+                            router.navigate(`/doctor/patients`);
+                        }
                     }
                 }
             });
         }
+    }
+
+    // ========================================
+    // 显示AI解读弹窗
+    // ========================================
+    async showAIAnalysisDialog(assessmentId, patientId, assessmentType) {
+        // 先移除已存在的弹窗（防止重复弹窗）
+        const existingModal = document.querySelector('.ai-analysis-modal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        // 创建弹窗容器
+        const modal = document.createElement('div');
+        modal.className = 'ai-analysis-modal';
+        // 使用唯一的ID
+        const modalId = `aiModal_${Date.now()}`;
+        modal.id = modalId;
+        modal.innerHTML = `
+            <div class="ai-analysis-content">
+                <div class="ai-analysis-header">
+                    <h3>🤖 AI智能解读报告</h3>
+                    <button class="close-btn">&times;</button>
+                </div>
+                <div class="ai-analysis-body" id="aiAnalysisBody">
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>AI正在分析中...</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        // 保存body元素的引用
+        const bodyElement = modal.querySelector('.ai-analysis-body');
+
+        // 关闭按钮事件
+        modal.querySelector('.close-btn').addEventListener('click', () => {
+            modal.remove();
+        });
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
+
+        try {
+            // 先尝试获取已有的分析结果
+            let analysisResult = await authService.getAssessmentAnalysis(assessmentId);
+            let assessment = analysisResult?.data;
+
+            // 如果没有AI分析结果，则调用AI分析接口
+            if (!assessment?.ai_analysis) {
+                analysisResult = await authService.analyzeAssessment(assessmentId);
+                assessment = analysisResult?.data;
+            }
+
+            // 获取趋势数据
+            let trendData = null;
+            try {
+                const trendResponse = await authService.getPatientAssessmentTrend(patientId, assessmentType);
+                trendData = trendResponse;
+            } catch (err) {
+                console.warn('获取趋势数据失败:', err);
+            }
+
+            // 渲染分析结果（直接使用保存的引用）
+            this.renderAIAnalysisResult(assessment, trendData, bodyElement);
+
+        } catch (error) {
+            console.error('AI分析失败:', error);
+            if (bodyElement) {
+                bodyElement.innerHTML = `
+                    <div class="error-state">
+                        <span class="error-icon">⚠️</span>
+                        <p>AI分析失败: ${error.message || '请稍后重试'}</p>
+                    </div>
+                `;
+            }
+        }
+    }
+
+    // 渲染AI分析结果
+    renderAIAnalysisResult(assessment, trendData, bodyElement = null) {
+        // 使用传入的元素引用，或者尝试通过ID获取
+        const body = bodyElement || document.getElementById('aiAnalysisBody');
+        if (!body) return;
+
+        const typeInfo = this.getTypeInfo(assessment.assessment_type);
+        const scoreLevel = this.getScoreLevel(assessment.assessment_type, assessment.score);
+        const riskLevel = assessment.risk_level || 'low';
+        const riskLevelMap = {
+            'low': { label: '低风险', class: 'low', color: '#67C23A' },
+            'medium': { label: '中风险', class: 'medium', color: '#E6A23C' },
+            'high': { label: '高风险', class: 'high', color: '#F56C6C' }
+        };
+        const riskInfo = riskLevelMap[riskLevel] || riskLevelMap['low'];
+
+        // 解析关键发现
+        let keyFindings = [];
+        try {
+            if (assessment.key_findings) {
+                keyFindings = JSON.parse(assessment.key_findings);
+            }
+        } catch (e) {
+            keyFindings = assessment.key_findings ? [assessment.key_findings] : [];
+        }
+
+        // 解析建议
+        let suggestions = [];
+        try {
+            if (assessment.suggestions) {
+                suggestions = JSON.parse(assessment.suggestions);
+            }
+        } catch (e) {
+            suggestions = assessment.suggestions ? [assessment.suggestions] : [];
+        }
+
+        body.innerHTML = `
+            <div class="analysis-result">
+                <!-- 基本信息卡片 -->
+                <div class="result-card info-card">
+                    <div class="card-header">
+                        <span class="card-icon">📊</span>
+                        <span class="card-title">评估基本信息</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row">
+                            <span class="info-label">量表类型：</span>
+                            <span class="info-value">${typeInfo.name}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">评估得分：</span>
+                            <span class="info-value score-${scoreLevel.class}">${assessment.score}分</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">评估等级：</span>
+                            <span class="info-value">${assessment.level || scoreLevel.label}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">风险等级：</span>
+                            <span class="info-value risk-${riskInfo.class}">${riskInfo.label}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI摘要卡片 -->
+                <div class="result-card summary-card">
+                    <div class="card-header">
+                        <span class="card-icon">🤖</span>
+                        <span class="card-title">AI智能摘要</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="summary-text">${assessment.ai_analysis || '暂无AI分析结果'}</p>
+                    </div>
+                </div>
+
+                <!-- 关键发现卡片 -->
+                ${keyFindings.length > 0 ? `
+                <div class="result-card findings-card">
+                    <div class="card-header">
+                        <span class="card-icon">🔍</span>
+                        <span class="card-title">关键发现</span>
+                    </div>
+                    <div class="card-body">
+                        <ul class="findings-list">
+                            ${keyFindings.map(f => `<li>${f}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 干预建议卡片 -->
+                ${suggestions.length > 0 ? `
+                <div class="result-card suggestions-card">
+                    <div class="card-header">
+                        <span class="card-icon">💡</span>
+                        <span class="card-title">干预建议</span>
+                    </div>
+                    <div class="card-body">
+                        <ul class="suggestions-list">
+                            ${suggestions.map(s => `<li>${s}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 趋势分析卡片 -->
+                ${trendData && trendData.data && trendData.data.length > 0 ? `
+                <div class="result-card trend-card">
+                    <div class="card-header">
+                        <span class="card-icon">📈</span>
+                        <span class="card-title">历史趋势分析</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="trend-summary">
+                            <span class="trend-label">变化趋势：</span>
+                            <span class="trend-value">${trendData.trend}</span>
+                        </div>
+                        <div class="trend-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">平均分</span>
+                                <span class="stat-value">${trendData.avg_score?.toFixed(1) || '--'}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">最高分</span>
+                                <span class="stat-value">${trendData.max_score || '--'}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">最低分</span>
+                                <span class="stat-value">${trendData.min_score || '--'}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">评估次数</span>
+                                <span class="stat-value">${trendData.total_records || 0}</span>
+                            </div>
+                        </div>
+                        <div class="trend-detail">${trendData.trend_detail || ''}</div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 分析时间 -->
+                ${assessment.analyzed_at ? `
+                <div class="analysis-time">
+                    AI分析时间：${this.formatDateTime(assessment.analyzed_at)}
+                </div>
+                ` : ''}
+            </div>
+        `;
     }
 
     // 格式化日期时间

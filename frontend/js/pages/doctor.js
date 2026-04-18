@@ -31,6 +31,12 @@ class DoctorPage {
             return;
         }
 
+        // 立即隐藏患儿端导航栏（在任何异步操作之前）
+        const navigation = document.getElementById('navigation');
+        if (navigation) {
+            navigation.style.display = 'none';
+        }
+
         // 加载警报数据
         await this.loadAlertData();
 
@@ -157,6 +163,15 @@ class DoctorPage {
                                 <div class="card-content">
                                     <h3 class="card-title">任务发布</h3>
                                     <p class="card-desc">为患者分配疗愈任务</p>
+                                </div>
+                                <div class="card-arrow">→</div>
+                            </div>
+
+                            <div class="function-card" data-function="therapy-log">
+                                <div class="card-icon">🌱</div>
+                                <div class="card-content">
+                                    <h3 class="card-title">疗愈日志</h3>
+                                    <p class="card-desc">查看AI叙事疗愈记录</p>
                                 </div>
                                 <div class="card-arrow">→</div>
                             </div>
@@ -550,6 +565,14 @@ class DoctorPage {
                 if (func === 'messages') {
                     if (typeof router !== 'undefined') {
                         router.navigate('/doctor/messages');
+                    }
+                    return;
+                }
+
+                // 疗愈日志 - 跳转到疗愈日志页面
+                if (func === 'therapy-log') {
+                    if (typeof router !== 'undefined') {
+                        router.navigate('/doctor/therapy-log');
                     }
                     return;
                 }

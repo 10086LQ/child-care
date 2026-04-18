@@ -2,19 +2,30 @@
  * 绘画板页面 - 数字绘画创作
  */
 
+// 动态导入疗愈对话组件
+let TherapyDialogComponent = null;
+
 class DrawingBoardPage {
     constructor(container, params = {}) {
         this.container = container;
         this.params = params;
         this.name = 'drawing-board';
-        
+
         // 组件实例
         this.drawingService = null;
         this.canvasComponent = null;
         this.toolbarComponent = null;
-        
+
         // 加载作品ID(如果是编辑模式)
         this.artworkId = params.artworkId || null;
+
+        // 编辑模式下的作品信息
+        this.editingArtwork = null;
+
+        // 绑定事件处理器（保存引用以便正确移除）
+        this.boundHandleSave = this.handleSave.bind(this);
+        this.boundHandleExport = this.handleExport.bind(this);
+        this.boundHandleAudioRecorded = this.handleAudioRecorded.bind(this);
     }
 
     /**
@@ -110,11 +121,11 @@ class DrawingBoardPage {
      * 设置事件监听
      */
     setupEventListeners() {
-        // 监听保存事件
+        // 监听保存事件（使用预绑定的方法引用）
         if (typeof EventBus !== 'undefined') {
-            EventBus.on('toolbar:save', this.handleSave.bind(this));
-            EventBus.on('toolbar:export', this.handleExport.bind(this));
-            EventBus.on('toolbar:audio-recorded', this.handleAudioRecorded.bind(this));
+            EventBus.on('toolbar:save', this.boundHandleSave);
+            EventBus.on('toolbar:export', this.boundHandleExport);
+            EventBus.on('toolbar:audio-recorded', this.boundHandleAudioRecorded);
         }
     }
 
@@ -133,28 +144,30 @@ class DrawingBoardPage {
      */
     async loadArtwork(artworkId) {
         try {
-            const artwork = storageService.getArtwork(artworkId);
-            
+            // 从后端API获取作品数据
+            const response = await window.authService.request(`/drawings/${artworkId}`);
+            const artwork = response.data;
+
             if (!artwork) {
                 this.showToast('作品不存在 😢');
                 return;
             }
-            
+
+            // 保存当前编辑的作品信息
+            this.editingArtwork = {
+                id: artwork.id,
+                title: artwork.title
+            };
+
             // 加载图片数据到画布
-            if (artwork.imageData && this.drawingService) {
-                const success = await this.drawingService.loadImageData(artwork.imageData);
-                
+            if (artwork.image_data && this.drawingService) {
+                const success = await this.drawingService.loadImageData(artwork.image_data);
+
                 if (success) {
-                    this.showToast('作品已加载! 🎉');
+                    this.showToast('作品已加载，编辑后保存将更新原作品 🎉');
                 } else {
                     this.showToast('作品加载失败 😢');
                 }
-            }
-            
-            // 加载录音数据到工具栏组件
-            if (artwork.audioData && this.toolbarComponent) {
-                this.toolbarComponent.setAudioData(artwork.audioData);
-                console.log('录音数据已加载');
             }
         } catch (error) {
             console.error('加载作品失败:', error);
@@ -197,19 +210,32 @@ class DrawingBoardPage {
 
             // 构建作品数据
             const artworkData = {
-                title: doctorTaskTitle || (taskId ? this.getTaskTitle(taskId) : '我的作品'),
+                title: doctorTaskTitle || (taskId ? this.getTaskTitle(taskId) : this.editingArtwork?.title || '我的作品'),
                 image_data: imageData,
                 description: audioData ? '包含语音故事' : '',
                 is_public: false
             };
 
-            // 保存到后端
-            const response = await window.authService.createDrawing(artworkData);
-            const backendArtworkId = response.data?.id;
+            let response;
+            let backendArtworkId;
+
+            // 判断是编辑模式还是新建模式
+            if (this.editingArtwork?.id) {
+                // 编辑模式：更新已有作品
+                response = await window.authService.request(`/drawings/${this.editingArtwork.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(artworkData)
+                });
+                backendArtworkId = this.editingArtwork.id;
+                this.showToast('作品更新成功! 🎉');
+            } else {
+                // 新建模式：创建新作品
+                response = await window.authService.createDrawing(artworkData);
+                backendArtworkId = response.data?.id;
+                this.showToast('作品保存成功! 🎉');
+            }
 
             if (backendArtworkId) {
-                this.showToast('作品保存成功! 🎉');
-
                 // 如果是医生任务作品,记录医生任务完成
                 if (doctorTaskAssignmentId) {
                     await this.saveDoctorTaskCompletion(parseInt(doctorTaskAssignmentId), backendArtworkId);
@@ -219,6 +245,14 @@ class DrawingBoardPage {
                     // 如果是普通任务作品,记录任务完成
                     await this.saveTaskCompletion(parseInt(taskId), backendArtworkId);
                     sessionStorage.removeItem('current_task_id');
+                }
+
+                // 只在新建模式下询问是否开始AI疗愈对话
+                const wasEditing = !!this.editingArtwork;
+                this.editingArtwork = null;
+
+                if (!wasEditing) {
+                    this.showTherapyDialogPrompt(backendArtworkId, artworkData.title);
                 }
             } else {
                 this.showToast('作品保存失败,请重试 😢');
@@ -286,6 +320,315 @@ class DrawingBoardPage {
             console.error('保存医生任务完成记录失败:', error);
             this.showToast('任务保存失败,但作品已保存 😢');
         }
+    }
+
+    /**
+     * 显示AI疗愈对话提示
+     * @param {number} drawingId - 画作ID
+     * @param {string} title - 画作标题
+     */
+    async showTherapyDialogPrompt(drawingId, title) {
+        // 创建确认弹窗
+        const promptDiv = document.createElement('div');
+        promptDiv.id = 'therapy-prompt-overlay';
+        promptDiv.innerHTML = `
+            <div class="therapy-prompt-dialog">
+                <button class="prompt-close-btn" id="close-prompt"></button>
+                <div class="prompt-icon-wrapper">
+                    <div class="prompt-icon">🌱</div>
+                    <div class="prompt-sparkle"></div>
+                </div>
+                <h3>想和小语聊聊你的画吗？</h3>
+                <p>小语想听你讲讲画里的故事，<br>一起分享创作的心情吧！</p>
+                <div class="prompt-features">
+                    <div class="feature-item">
+                        <span class="feature-icon">💬</span>
+                        <span>轻松聊天</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">🎨</span>
+                        <span>分享故事</span>
+                    </div>
+                    <div class="feature-item">
+                        <span class="feature-icon">💚</span>
+                        <span>温暖陪伴</span>
+                    </div>
+                </div>
+                <div class="prompt-buttons">
+                    <button class="btn-secondary" id="skip-therapy">下次再说</button>
+                    <button class="btn-primary" id="start-therapy">
+                        <span class="btn-icon">✨</span>
+                        开始聊天
+                    </button>
+                </div>
+            </div>
+            <style>
+                /* 遮罩层 */
+                #therapy-prompt-overlay {
+                    position: fixed;
+                    top: 0; left: 0; right: 0; bottom: 0;
+                    background: rgba(0, 0, 0, 0.6);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 9999;
+                    animation: overlayFadeIn 0.3s ease;
+                    backdrop-filter: blur(4px);
+                }
+
+                @keyframes overlayFadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+
+                /* 弹窗主体 - 更大更美观 */
+                .therapy-prompt-dialog {
+                    position: relative;
+                    background: white;
+                    padding: 40px 32px 32px;
+                    border-radius: 28px;
+                    text-align: center;
+                    max-width: 420px;
+                    width: 90%;
+                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+                    animation: dialogSlideUp 0.4s ease;
+                }
+
+                @keyframes dialogSlideUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(30px) scale(0.95);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0) scale(1);
+                    }
+                }
+
+                /* 关闭按钮 - 重新设计 */
+                .prompt-close-btn {
+                    position: absolute;
+                    top: 16px;
+                    right: 16px;
+                    width: 36px;
+                    height: 36px;
+                    border: none;
+                    background: #F5F7FA;
+                    border-radius: 50%;
+                    font-size: 0;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                .prompt-close-btn::before,
+                .prompt-close-btn::after {
+                    content: '';
+                    position: absolute;
+                    width: 14px;
+                    height: 2px;
+                    background: #909399;
+                    border-radius: 1px;
+                    transition: all 0.3s ease;
+                }
+
+                .prompt-close-btn::before {
+                    transform: rotate(45deg);
+                }
+
+                .prompt-close-btn::after {
+                    transform: rotate(-45deg);
+                }
+
+                .prompt-close-btn:hover {
+                    background: #EBEEF5;
+                }
+
+                .prompt-close-btn:hover::before,
+                .prompt-close-btn:hover::after {
+                    background: #606266;
+                }
+
+                .prompt-close-btn:hover {
+                    transform: rotate(90deg);
+                }
+
+                /* 图标区域 */
+                .prompt-icon-wrapper {
+                    position: relative;
+                    display: inline-block;
+                    margin-bottom: 20px;
+                }
+
+                .prompt-icon {
+                    font-size: 64px;
+                    animation: iconBounce 2s ease-in-out infinite;
+                }
+
+                @keyframes iconBounce {
+                    0%, 100% { transform: translateY(0); }
+                    50% { transform: translateY(-8px); }
+                }
+
+                .prompt-sparkle {
+                    position: absolute;
+                    top: -8px;
+                    right: -8px;
+                    width: 24px;
+                    height: 24px;
+                    background: linear-gradient(135deg, #FFD700, #FFA500);
+                    border-radius: 50%;
+                    animation: sparkle 1.5s ease-in-out infinite;
+                }
+
+                .prompt-sparkle::before {
+                    content: '✨';
+                    position: absolute;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    font-size: 14px;
+                }
+
+                @keyframes sparkle {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: 0.6; transform: scale(0.8); }
+                }
+
+                /* 标题和描述 */
+                .therapy-prompt-dialog h3 {
+                    margin: 0 0 12px;
+                    color: #2C3E50;
+                    font-size: 22px;
+                    font-weight: 600;
+                }
+
+                .therapy-prompt-dialog p {
+                    margin: 0 0 24px;
+                    color: #909399;
+                    font-size: 15px;
+                    line-height: 1.6;
+                }
+
+                /* 特性标签 */
+                .prompt-features {
+                    display: flex;
+                    justify-content: center;
+                    gap: 16px;
+                    margin-bottom: 28px;
+                }
+
+                .feature-item {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 12px 16px;
+                    background: linear-gradient(135deg, #F8F9FF 0%, #FFF5F8 100%);
+                    border-radius: 12px;
+                    font-size: 12px;
+                    color: #606266;
+                }
+
+                .feature-icon {
+                    font-size: 20px;
+                }
+
+                /* 按钮区域 */
+                .prompt-buttons {
+                    display: flex;
+                    gap: 12px;
+                }
+
+                .btn-secondary, .btn-primary {
+                    flex: 1;
+                    padding: 14px 20px;
+                    border-radius: 14px;
+                    font-size: 15px;
+                    font-weight: 500;
+                    cursor: pointer;
+                    border: none;
+                    transition: all 0.3s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                }
+
+                .btn-secondary {
+                    background: #F5F7FA;
+                    color: #606266;
+                }
+
+                .btn-secondary:hover {
+                    background: #EBEEF5;
+                    transform: translateY(-2px);
+                }
+
+                .btn-primary {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+                }
+
+                .btn-primary:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+                }
+
+                .btn-primary:active {
+                    transform: translateY(0);
+                }
+
+                .btn-icon {
+                    font-size: 16px;
+                }
+            </style>
+        `;
+
+        document.body.appendChild(promptDiv);
+
+        // 绑定关闭按钮事件
+        document.getElementById('close-prompt')?.addEventListener('click', () => {
+            promptDiv.remove();
+        });
+
+        // 绑定事件
+        document.getElementById('skip-therapy')?.addEventListener('click', () => {
+            promptDiv.remove();
+        });
+
+        document.getElementById('start-therapy')?.addEventListener('click', async () => {
+            promptDiv.remove();
+
+            // 动态加载疗愈对话组件
+            if (!TherapyDialogComponent && window.TherapyDialogComponent) {
+                TherapyDialogComponent = window.TherapyDialogComponent;
+            }
+
+            if (!TherapyDialogComponent) {
+                // 尝试动态导入
+                try {
+                    const module = await import('../components/therapy-dialog.js');
+                    TherapyDialogComponent = module.TherapyDialogComponent;
+                } catch (e) {
+                    console.error('加载疗愈对话组件失败:', e);
+                    this.showToast('无法启动对话，请稍后重试 😢');
+                    return;
+                }
+            }
+
+            const dialog = new TherapyDialogComponent({
+                drawingId: drawingId,
+                drawingTitle: title,
+                onComplete: (session) => {
+                    this.showToast('对话已保存！医生会看到你的分享 🌟');
+                }
+            });
+            dialog.open();
+        });
     }
 
     /**
@@ -378,26 +721,27 @@ class DrawingBoardPage {
      * 销毁页面
      */
     destroy() {
-        // 移除事件监听
+        // 移除事件监听（使用预绑定的方法引用）
         if (typeof EventBus !== 'undefined') {
-            EventBus.off('toolbar:save', this.handleSave.bind(this));
-            EventBus.off('toolbar:export', this.handleExport.bind(this));
-            EventBus.off('toolbar:audio-recorded', this.handleAudioRecorded.bind(this));
+            EventBus.off('toolbar:save', this.boundHandleSave);
+            EventBus.off('toolbar:export', this.boundHandleExport);
+            EventBus.off('toolbar:audio-recorded', this.boundHandleAudioRecorded);
         }
-        
+
         // 销毁组件
         if (this.canvasComponent) {
             this.canvasComponent.destroy();
             this.canvasComponent = null;
         }
-        
+
         if (this.toolbarComponent) {
             this.toolbarComponent.destroy();
             this.toolbarComponent = null;
         }
-        
+
         this.drawingService = null;
-        
+        this.editingArtwork = null;
+
         console.log('绘画板页面已销毁');
     }
 }

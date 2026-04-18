@@ -35,17 +35,17 @@ class DoctorMessagesPage {
             return;
         }
 
+        // 立即隐藏患儿端导航栏（在任何异步操作之前）
+        const navigation = document.getElementById('navigation');
+        if (navigation) {
+            navigation.style.display = 'none';
+        }
+
         // 加载数据
         await this.loadData();
 
         this.container.innerHTML = this.getHTML();
         this.attachEventListeners();
-
-        // 隐藏患儿端导航栏
-        const navigation = document.getElementById('navigation');
-        if (navigation) {
-            navigation.style.display = 'none';
-        }
     }
 
     // 加载所有数据

@@ -19,7 +19,9 @@ class HomePage {
         }
 
         const welcomeTitle = '欢迎来到童心陪诊';
-        
+        const welcomeSubtitle = '专业的儿童情绪疗愈平台，陪伴孩子健康成长';
+        const welcomeDescription = '在这里，你可以观看疗愈画册、学习医疗知识、创作绘画作品、记录每日心情，还能通过完成任务获得安心岛徽章奖励！医生和家长也会陪伴你一起成长 💖';
+
         // 检查是否已经有首页内容
         const existingHomePage = this.container.querySelector('.home-page');
         if (existingHomePage) {
@@ -40,8 +42,8 @@ class HomePage {
                 <div class="welcome-section">
                     <div class="welcome-icon">🌈✨</div>
                     <h1 class="welcome-title">${welcomeTitle}</h1>
-                    <p class="welcome-subtitle">让我们一起用画笔和故事,记录美好的时光!</p>
-                    <p class="welcome-description">在这里,你可以浏览精美的童话画册、创作属于自己的艺术作品、保存珍贵的回忆 💖</p>
+                    <p class="welcome-subtitle">${welcomeSubtitle}</p>
+                    <p class="welcome-description">${welcomeDescription}</p>
                 </div>
                 
                 <!-- 今日心情 -->
@@ -84,21 +86,21 @@ class HomePage {
                         <a href="/emotional-healing" data-route="/emotional-healing" class="quick-link-card card-emotional">
                             <div class="card-icon">💝</div>
                             <h3 class="card-title">情绪疗愈</h3>
-                            <p class="card-description">通过童话故事和艺术创作,帮助孩子表达情绪、缓解焦虑</p>
+                            <p class="card-description">观看童话画册、医疗科普视频，用安心岛徽章解锁精彩内容</p>
                             <div class="card-arrow">→</div>
                         </a>
-                        
+
                         <a href="/clinical" data-route="/clinical" class="quick-link-card card-clinical">
                             <div class="card-icon">🏥</div>
                             <h3 class="card-title">临床支持</h3>
-                            <p class="card-description">为医护人员提供疼痛评估、治疗记录等专业工具</p>
+                            <p class="card-description">疼痛评估、焦虑量表、情绪记录，帮助医生了解你的状态</p>
                             <div class="card-arrow">→</div>
                         </a>
-                        
+
                         <a href="/family" data-route="/family" class="quick-link-card card-family">
                             <div class="card-icon">👨‍👩‍👧</div>
                             <h3 class="card-title">家庭延伸</h3>
-                            <p class="card-description">家长指导手册和亲子互动活动,延续治疗效果到家庭</p>
+                            <p class="card-description">完成医生布置的任务、与医生沟通、查看批阅结果</p>
                             <div class="card-arrow">→</div>
                         </a>
                     </div>
@@ -109,39 +111,39 @@ class HomePage {
                     <h2 class="section-title">你可以做什么 🌟</h2>
                     <div class="features-grid">
                         <div class="feature-item">
-                            <div class="feature-icon">🎭</div>
-                            <h4 class="feature-title">观看童话画册</h4>
-                            <p class="feature-text">精美画册故事等你来探索</p>
+                            <div class="feature-icon">📚</div>
+                            <h4 class="feature-title">童话画册</h4>
+                            <p class="feature-text">精美疗愈画册，用安心岛徽章解锁</p>
                         </div>
-                        
+
                         <div class="feature-item">
                             <div class="feature-icon">🎬</div>
-                            <h4 class="feature-title">学习医疗知识</h4>
-                            <p class="feature-text">通过视频了解各种医疗过程</p>
+                            <h4 class="feature-title">科普视频</h4>
+                            <p class="feature-text">了解医疗检查，不再害怕</p>
                         </div>
-                        
+
                         <div class="feature-item">
-                            <div class="feature-icon">🖌️</div>
-                            <h4 class="feature-title">自由创作</h4>
-                            <p class="feature-text">使用多种颜色和工具绘画</p>
+                            <div class="feature-icon">🎨</div>
+                            <h4 class="feature-title">自由绘画</h4>
+                            <p class="feature-text">丰富画笔工具，随心创作</p>
                         </div>
-                        
+
                         <div class="feature-item">
-                            <div class="feature-icon">🎤</div>
-                            <h4 class="feature-title">录制故事</h4>
-                            <p class="feature-text">为你的作品添加语音叙事</p>
+                            <div class="feature-icon">📋</div>
+                            <h4 class="feature-title">完成任务</h4>
+                            <p class="feature-text">完成医生布置的疗愈任务</p>
                         </div>
-                        
+
                         <div class="feature-item">
-                            <div class="feature-icon">💾</div>
-                            <h4 class="feature-title">保存作品</h4>
-                            <p class="feature-text">所有数据安全存储在本地</p>
+                            <div class="feature-icon">🏆</div>
+                            <h4 class="feature-title">安心岛徽章奖励</h4>
+                            <p class="feature-text">努力获得奖励，解锁精彩</p>
                         </div>
-                        
+
                         <div class="feature-item">
-                            <div class="feature-icon">📱</div>
-                            <h4 class="feature-title">随时随地</h4>
-                            <p class="feature-text">支持手机、平板和电脑</p>
+                            <div class="feature-icon">💬</div>
+                            <h4 class="feature-title">医患沟通</h4>
+                            <p class="feature-text">与医生安全私密交流</p>
                         </div>
                     </div>
                 </div>
@@ -152,7 +154,7 @@ class HomePage {
                         <div class="tips-icon">💡</div>
                         <div class="tips-content">
                             <h4 class="tips-title">温馨提示</h4>
-                            <p class="tips-text">你的所有作品和数据都安全地保存在你的设备上,不会上传到任何服务器哦!</p>
+                            <p class="tips-text">你的作品和数据都安全保存在云端，医生可以查看你的创作和评估结果，更好地帮助你哦！</p>
                         </div>
                     </div>
                 </div>

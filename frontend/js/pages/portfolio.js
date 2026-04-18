@@ -2,11 +2,17 @@
  * 作品集页面 - 展示和管理儿童绘画作品
  */
 
+// 动态导入疗愈对话组件
+let TherapyDialogComponent = null;
+
 class PortfolioPage {
     constructor(container, params = {}) {
         this.container = container;
         this.params = params;
         this.artworks = [];
+        this.therapySessions = {}; // 存储每个画作的疗愈会话状态
+        this.activeTherapySessions = {}; // 存储进行中的会话
+        this.completedTherapySessions = {}; // 存储已完成的会话
     }
 
     /**
@@ -98,6 +104,9 @@ class PortfolioPage {
                     lastModified: d.updated_at ? new Date(d.updated_at).getTime() : Date.now()
                 }));
 
+                // 加载每个画作的疗愈会话状态
+                await this.loadTherapySessions();
+
                 console.log(`加载了 ${this.artworks.length} 件作品`);
             } else {
                 console.warn('用户未登录，无法加载作品');
@@ -106,6 +115,54 @@ class PortfolioPage {
         } catch (error) {
             console.error('加载作品失败:', error);
             this.artworks = [];
+        }
+    }
+
+    /**
+     * 加载疗愈会话状态
+     */
+    async loadTherapySessions() {
+        try {
+            // 获取所有疗愈会话
+            const response = await window.authService.request('/therapy/sessions');
+            const sessions = response.data || [];
+
+            // 分别存储已完成和进行中的会话
+            this.activeTherapySessions = {};
+            this.completedTherapySessions = {};
+            this.therapySessions = {};
+
+            sessions.forEach(session => {
+                if (session.drawing_id) {
+                    if (session.status === 'active') {
+                        // 进行中的会话
+                        this.activeTherapySessions[session.drawing_id] = session;
+                    } else if (session.status === 'completed') {
+                        // 已完成的会话
+                        this.completedTherapySessions[session.drawing_id] = session;
+                    }
+                }
+            });
+
+            // 合并显示：优先显示进行中的会话，其次显示已完成的会话
+            // 这样用户既能继续进行中的对话，也能看到已保存的记录
+            Object.keys(this.completedTherapySessions).forEach(drawingId => {
+                this.therapySessions[drawingId] = this.completedTherapySessions[drawingId];
+            });
+            Object.keys(this.activeTherapySessions).forEach(drawingId => {
+                this.therapySessions[drawingId] = this.activeTherapySessions[drawingId];
+            });
+
+            console.log('疗愈会话状态已加载:', {
+                active: this.activeTherapySessions,
+                completed: this.completedTherapySessions,
+                all: this.therapySessions
+            });
+        } catch (error) {
+            console.error('加载疗愈会话失败:', error);
+            this.therapySessions = {};
+            this.activeTherapySessions = {};
+            this.completedTherapySessions = {};
         }
     }
 
@@ -126,34 +183,68 @@ class PortfolioPage {
     renderArtworkCard(artwork, index) {
         const date = artwork.timestamp ? new Date(artwork.timestamp).toLocaleDateString('zh-CN') : '未知日期';
         const title = artwork.title || `作品 ${index + 1}`;
-        
+
         // 检查是否有录音数据
         const hasAudio = artwork.audioData && (
             (typeof artwork.audioData === 'string' && artwork.audioData.length > 0) ||
             (typeof artwork.audioData === 'object' && artwork.audioData.audioData)
         );
-        
+
+        // 检查疗愈会话状态 - 分别检查已完成和进行中的会话
+        const activeSession = this.activeTherapySessions[artwork.id];
+        const completedSession = this.completedTherapySessions[artwork.id];
+
+        let therapyButtons = '';
+        let therapyStatus = '';
+
+        // 构建按钮和状态显示
+        if (completedSession && activeSession) {
+            // 既有已完成的记录，又有进行中的对话
+            therapyButtons = `
+                <button class="btn-therapy btn-therapy-view" data-drawing-id="${artwork.id}" data-index="${index}" data-session-id="${completedSession.id}">疗愈记录</button>
+                <button class="btn-therapy btn-therapy-continue" data-drawing-id="${artwork.id}" data-index="${index}" data-session-id="${activeSession.id}">继续对话</button>
+            `;
+            therapyStatus = `<span class="therapy-status active">💬 对话中</span>`;
+        } else if (completedSession) {
+            // 只有已完成的记录
+            therapyButtons = `<button class="btn-therapy btn-therapy-view" data-drawing-id="${artwork.id}" data-index="${index}" data-session-id="${completedSession.id}">疗愈记录</button>`;
+            therapyStatus = `<span class="therapy-status completed">✅ 已完成</span>`;
+        } else if (activeSession) {
+            // 只有进行中的对话
+            therapyButtons = `<button class="btn-therapy btn-therapy-continue" data-drawing-id="${artwork.id}" data-index="${index}" data-session-id="${activeSession.id}">继续对话</button>`;
+            therapyStatus = `<span class="therapy-status active">💬 进行中</span>`;
+        } else {
+            // 没有任何会话
+            therapyButtons = `<button class="btn-therapy btn-therapy-start" data-drawing-id="${artwork.id}" data-index="${index}">开始对话</button>`;
+        }
+
         // 不再显示"听故事"按钮,只在查看时才能播放
         const audioOverlay = hasAudio ? `
             <div class="audio-indicator">
                 <span class="audio-badge">🎤</span>
             </div>
         ` : '';
-        
+
         return `
             <div class="artwork-card" data-index="${index}" data-id="${artwork.id}">
                 <div class="artwork-image">
                     <img src="${artwork.imageData}" alt="${title}">
                     ${audioOverlay}
+                    ${therapyStatus}
                 </div>
                 <div class="artwork-info">
                     <h3 class="artwork-title">${title}</h3>
                     <p class="artwork-date">${date}</p>
                 </div>
                 <div class="artwork-actions">
-                    <button class="btn-view" data-index="${index}">查看</button>
-                    <button class="btn-edit" data-id="${artwork.id}">编辑</button>
-                    <button class="btn-delete" data-id="${artwork.id}">删除</button>
+                    <div class="action-row main-actions">
+                        <button class="btn-view" data-index="${index}">👁️ 查看</button>
+                        <button class="btn-edit" data-id="${artwork.id}">✏️ 编辑</button>
+                    </div>
+                    <div class="action-row sub-actions">
+                        <button class="btn-delete" data-id="${artwork.id}">🗑️</button>
+                        ${therapyButtons}
+                    </div>
                 </div>
             </div>
         `;
@@ -203,6 +294,382 @@ class PortfolioPage {
                 this.deleteArtwork(artworkId);
             });
         });
+
+        // 疗愈对话按钮 - 区分不同类型的按钮
+        const therapyButtons = this.container.querySelectorAll('.btn-therapy');
+        therapyButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const drawingId = parseInt(e.target.dataset.drawingId);
+                const index = parseInt(e.target.dataset.index);
+                const sessionId = e.target.dataset.sessionId;
+                const isViewMode = btn.classList.contains('btn-therapy-view');
+                const artwork = this.artworks[index];
+
+                if (isViewMode && sessionId) {
+                    // 查看已保存的疗愈记录
+                    this.viewTherapyRecord(parseInt(sessionId), artwork?.title || '我的作品');
+                } else {
+                    // 开始或继续对话
+                    this.openTherapyDialog(drawingId, artwork?.title || '我的作品');
+                }
+            });
+        });
+    }
+
+    /**
+     * 查看已保存的疗愈记录（只读模式）
+     */
+    async viewTherapyRecord(sessionId, title) {
+        try {
+            // 获取会话详情
+            const response = await window.authService.request(`/therapy/sessions/${sessionId}`);
+            const session = response.data;
+
+            if (!session) {
+                this.showToast('找不到疗愈记录 😢');
+                return;
+            }
+
+            // 创建一个简单的弹窗显示记录
+            const overlay = document.createElement('div');
+            overlay.id = 'therapy-record-overlay';
+            overlay.innerHTML = `
+                <div class="therapy-record-dialog">
+                    <div class="therapy-record-header">
+                        <div class="ai-avatar">🌱</div>
+                        <div class="header-info">
+                            <h3>${title}</h3>
+                            <p>疗愈对话记录</p>
+                        </div>
+                        <button class="close-btn" id="therapy-record-close">×</button>
+                    </div>
+                    <div class="therapy-record-messages">
+                        ${session.messages && session.messages.length > 0
+                            ? session.messages.map(msg => `
+                                <div class="message ${msg.role === 'ai' ? 'ai-message' : 'patient-message'}">
+                                    <div class="message-content">${this.escapeHtml(msg.content)}</div>
+                                </div>
+                            `).join('')
+                            : '<p style="text-align:center;color:#909399;">暂无对话记录</p>'
+                        }
+                    </div>
+                    ${session.summary ? `
+                        <div class="therapy-record-summary">
+                            <h4>📝 会话摘要</h4>
+                            <p>${this.escapeHtml(session.summary)}</p>
+                            ${session.emotion_tag ? `<span class="emotion-tag">${session.emotion_tag}</span>` : ''}
+                        </div>
+                    ` : ''}
+                    <div class="therapy-record-footer">
+                        <p>✅ 已保存 · 医生可以看到你的分享</p>
+                    </div>
+                </div>
+
+                <style>
+                    /* 弹窗遮罩层 - 添加动画 */
+                    #therapy-record-overlay {
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        bottom: 0;
+                        background: rgba(0, 0, 0, 0.6);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 10000;
+                        animation: overlayFadeIn 0.3s ease;
+                        backdrop-filter: blur(4px);
+                    }
+
+                    @keyframes overlayFadeIn {
+                        from { opacity: 0; }
+                        to { opacity: 1; }
+                    }
+
+                    /* 弹窗主体 - 更大更美观 */
+                    .therapy-record-dialog {
+                        background: white;
+                        border-radius: 24px;
+                        width: 95%;
+                        max-width: 640px;
+                        max-height: 85vh;
+                        display: flex;
+                        flex-direction: column;
+                        overflow: hidden;
+                        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+                        animation: dialogSlideUp 0.4s ease;
+                    }
+
+                    @keyframes dialogSlideUp {
+                        from {
+                            opacity: 0;
+                            transform: translateY(30px) scale(0.95);
+                        }
+                        to {
+                            opacity: 1;
+                            transform: translateY(0) scale(1);
+                        }
+                    }
+
+                    /* 弹窗头部 - 更精美的渐变 */
+                    .therapy-record-header {
+                        display: flex;
+                        align-items: center;
+                        padding: 20px 24px;
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        gap: 16px;
+                        position: relative;
+                    }
+
+                    .therapy-record-header .ai-avatar {
+                        width: 56px;
+                        height: 56px;
+                        background: rgba(255, 255, 255, 0.95);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 28px;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                    }
+
+                    .therapy-record-header .header-info {
+                        flex: 1;
+                    }
+
+                    .therapy-record-header .header-info h3 {
+                        margin: 0;
+                        font-size: 20px;
+                        font-weight: 600;
+                        color: white;
+                        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+                    }
+
+                    .therapy-record-header .header-info p {
+                        margin: 6px 0 0;
+                        font-size: 14px;
+                        color: rgba(255, 255, 255, 0.9);
+                    }
+
+                    /* 关闭按钮 - 重新设计，更美观 */
+                    .therapy-record-header .close-btn {
+                        position: absolute;
+                        top: 16px;
+                        right: 16px;
+                        width: 36px;
+                        height: 36px;
+                        border: none;
+                        background: rgba(255, 255, 255, 0.2);
+                        border-radius: 50%;
+                        font-size: 0;
+                        cursor: pointer;
+                        transition: all 0.3s ease;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                    .therapy-record-header .close-btn::before,
+                    .therapy-record-header .close-btn::after {
+                        content: '';
+                        position: absolute;
+                        width: 16px;
+                        height: 2px;
+                        background: white;
+                        border-radius: 1px;
+                    }
+
+                    .therapy-record-header .close-btn::before {
+                        transform: rotate(45deg);
+                    }
+
+                    .therapy-record-header .close-btn::after {
+                        transform: rotate(-45deg);
+                    }
+
+                    .therapy-record-header .close-btn:hover {
+                        background: rgba(255, 255, 255, 0.35);
+                        transform: rotate(90deg);
+                    }
+
+                    .therapy-record-header .close-btn:active {
+                        transform: rotate(90deg) scale(0.9);
+                    }
+
+                    /* 消息区域 - 更大更舒适 */
+                    .therapy-record-messages {
+                        flex: 1;
+                        overflow-y: auto;
+                        padding: 24px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 16px;
+                        min-height: 280px;
+                        max-height: 400px;
+                        background: linear-gradient(180deg, #FAFBFC 0%, #F5F7FA 100%);
+                    }
+
+                    .therapy-record-messages .message {
+                        display: flex;
+                        max-width: 80%;
+                    }
+
+                    .therapy-record-messages .ai-message {
+                        align-self: flex-start;
+                    }
+
+                    .therapy-record-messages .patient-message {
+                        align-self: flex-end;
+                    }
+
+                    .therapy-record-messages .message-content {
+                        padding: 14px 18px;
+                        border-radius: 18px;
+                        font-size: 15px;
+                        line-height: 1.6;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+                    }
+
+                    .therapy-record-messages .ai-message .message-content {
+                        background: white;
+                        color: #2C3E50;
+                        border-bottom-left-radius: 6px;
+                        border: 1px solid rgba(0, 0, 0, 0.05);
+                    }
+
+                    .therapy-record-messages .patient-message .message-content {
+                        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                        color: white;
+                        border-bottom-right-radius: 6px;
+                    }
+
+                    /* 摘要区域 */
+                    .therapy-record-summary {
+                        padding: 20px 24px;
+                        background: linear-gradient(135deg, #FFF9E6 0%, #FFF5F7 100%);
+                        border-top: 1px solid rgba(255, 200, 100, 0.2);
+                    }
+
+                    .therapy-record-summary h4 {
+                        margin: 0 0 10px;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: #8B7355;
+                    }
+
+                    .therapy-record-summary p {
+                        margin: 0;
+                        font-size: 14px;
+                        color: #5D4E6D;
+                        line-height: 1.6;
+                    }
+
+                    .therapy-record-summary .emotion-tag {
+                        display: inline-block;
+                        margin-top: 12px;
+                        padding: 6px 16px;
+                        background: linear-gradient(135deg, #FFB6D9 0%, #A8D8EA 100%);
+                        color: #5D4E6D;
+                        border-radius: 20px;
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+
+                    /* 底部状态 */
+                    .therapy-record-footer {
+                        padding: 16px 24px;
+                        text-align: center;
+                        background: linear-gradient(135deg, #E8F5E9 0%, #F1F8E9 100%);
+                        border-top: 1px solid rgba(76, 175, 80, 0.1);
+                    }
+
+                    .therapy-record-footer p {
+                        margin: 0;
+                        color: #4CAF50;
+                        font-size: 14px;
+                        font-weight: 500;
+                    }
+
+                    /* 滚动条美化 */
+                    .therapy-record-messages::-webkit-scrollbar {
+                        width: 6px;
+                    }
+
+                    .therapy-record-messages::-webkit-scrollbar-track {
+                        background: transparent;
+                    }
+
+                    .therapy-record-messages::-webkit-scrollbar-thumb {
+                        background: rgba(0, 0, 0, 0.15);
+                        border-radius: 3px;
+                    }
+
+                    .therapy-record-messages::-webkit-scrollbar-thumb:hover {
+                        background: rgba(0, 0, 0, 0.25);
+                    }
+                </style>
+            `;
+
+            document.body.appendChild(overlay);
+
+            // 绑定关闭事件
+            document.getElementById('therapy-record-close')?.addEventListener('click', () => {
+                overlay.remove();
+            });
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    overlay.remove();
+                }
+            });
+        } catch (error) {
+            console.error('获取疗愈记录失败:', error);
+            this.showToast('获取疗愈记录失败 😢');
+        }
+    }
+
+    /**
+     * HTML转义
+     */
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    /**
+     * 打开疗愈对话
+     */
+    async openTherapyDialog(drawingId, title) {
+        // 动态加载疗愈对话组件
+        if (!TherapyDialogComponent && window.TherapyDialogComponent) {
+            TherapyDialogComponent = window.TherapyDialogComponent;
+        }
+
+        if (!TherapyDialogComponent) {
+            try {
+                const module = await import('../components/therapy-dialog.js');
+                TherapyDialogComponent = module.TherapyDialogComponent;
+            } catch (e) {
+                console.error('加载疗愈对话组件失败:', e);
+                this.showToast('无法启动对话，请稍后重试 😢');
+                return;
+            }
+        }
+
+        const dialog = new TherapyDialogComponent({
+            drawingId: drawingId,
+            drawingTitle: title,
+            onComplete: async (session) => {
+                this.showToast('对话已保存！医生会看到你的分享 🌟');
+                // 重新加载疗愈会话状态
+                await this.loadTherapySessions();
+                // 重新渲染页面
+                await this.render();
+            }
+        });
+        dialog.open();
     }
 
     /**

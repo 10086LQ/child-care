@@ -44,6 +44,11 @@ func main() {
 	}()
 
 	// ========================================
+	// 初始化AI配置
+	// ========================================
+	config.InitAIConfig()
+
+	// ========================================
 	// 第三步：创建 Gin 路由引擎
 	// ========================================
 	r := gin.Default()
@@ -118,6 +123,9 @@ func main() {
 
 			// 医生任务发布
 			handlers.SetupDoctorTaskRoutes(protected, db)
+
+			// AI叙事疗愈
+			handlers.SetupTherapyRoutes(protected, db)
 
 		}
 	}

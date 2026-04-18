@@ -257,6 +257,12 @@ type ClinicalAssessment struct {
 	Score           int            `json:"score"`                  // 总分
 	Level           string         `gorm:"size:50" json:"level"`   // 评估等级/结果
 	Details         string         `gorm:"type:text" json:"details,omitempty"` // 详细结果 JSON
+	// AI智能解读字段
+	AIAnalysis      string         `gorm:"type:text" json:"ai_analysis,omitempty"`      // AI生成的解读报告
+	RiskLevel       string         `gorm:"size:20" json:"risk_level,omitempty"`         // 风险等级: low, medium, high
+	KeyFindings     string         `gorm:"type:text" json:"key_findings,omitempty"`     // 关键发现(JSON数组)
+	Suggestions     string         `gorm:"type:text" json:"suggestions,omitempty"`      // 干预建议
+	AnalyzedAt      *time.Time     `json:"analyzed_at,omitempty"`                       // AI分析时间
 	CreatedAt       time.Time      `json:"created_at"`
 	UpdatedAt       time.Time      `json:"updated_at"`
 
@@ -458,4 +464,70 @@ type VideoUnlock struct {
 	// 关联
 	User  *User          `gorm:"foreignKey:UserID" json:"user,omitempty"`
 	Video *VideoResource `gorm:"foreignKey:VideoID" json:"video,omitempty"`
+}
+
+// ========================================
+// 疗愈会话模型
+// ========================================
+// 功能：记录患儿与AI的叙事疗愈对话会话
+// ========================================
+type TherapySession struct {
+	ID         uint       `gorm:"primaryKey" json:"id"`
+	UserID     uint       `gorm:"index;not null" json:"user_id"`              // 患儿ID
+	DrawingID  uint       `gorm:"index" json:"drawing_id"`                    // 关联的绘画作品ID
+	Title      string     `gorm:"size:200" json:"title"`                      // 会话标题(自动生成)
+	Status     string     `gorm:"size:20;default:'active'" json:"status"`     // 状态: active, completed
+	StartedAt  time.Time  `json:"started_at"`                                 // 开始时间
+	EndedAt    *time.Time `json:"ended_at,omitempty"`                         // 结束时间
+	Summary    string     `gorm:"type:text" json:"summary,omitempty"`         // AI生成的会话摘要
+	EmotionTag string     `gorm:"size:100" json:"emotion_tag,omitempty"`      // 情绪标签
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+
+	// 关联
+	User     *User            `gorm:"foreignKey:UserID" json:"user,omitempty"`
+	Drawing  *Drawing         `gorm:"foreignKey:DrawingID" json:"drawing,omitempty"`
+	Messages []TherapyMessage `gorm:"foreignKey:SessionID" json:"messages,omitempty"`
+}
+
+// ========================================
+// 疗愈对话消息模型
+// ========================================
+// 功能：记录疗愈会话中的每一条对话
+// ========================================
+type TherapyMessage struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	SessionID   uint      `gorm:"index;not null" json:"session_id"`        // 所属会话ID
+	Role        string    `gorm:"size:20;not null" json:"role"`            // 角色: ai, patient
+	Content     string    `gorm:"type:text;not null" json:"content"`       // 消息内容
+	MessageType string    `gorm:"size:20;default:'text'" json:"message_type"` // 类型: text, image
+	ImageURL    string    `gorm:"type:text" json:"image_url,omitempty"`   // 图片URL(如果是图片消息)
+	CreatedAt   time.Time `json:"created_at"`
+
+	// 关联
+	Session *TherapySession `gorm:"foreignKey:SessionID" json:"session,omitempty"`
+}
+
+// ========================================
+// 疗愈分析报告模型
+// ========================================
+// 功能：存储AI对疗愈会话的分析报告，供医生查看
+// ========================================
+type TherapyAnalysis struct {
+	ID               uint       `gorm:"primaryKey" json:"id"`
+	SessionID        uint       `gorm:"uniqueIndex;not null" json:"session_id"`        // 关联会话ID
+	PatientID        uint       `gorm:"index;not null" json:"patient_id"`              // 患儿ID
+	EmotionalState   string     `gorm:"type:text" json:"emotional_state"`              // 情绪状态分析
+	KeyThemes        string     `gorm:"type:text" json:"key_themes"`                   // 关键主题(JSON数组)
+	NarrativePattern string     `gorm:"type:text" json:"narrative_pattern"`            // 叙事模式分析
+	Suggestions      string     `gorm:"type:text" json:"suggestions"`                  // 干预建议
+	RiskLevel        string     `gorm:"size:20;default:'low'" json:"risk_level"`       // 风险等级: low, medium, high
+	IsRead           bool       `gorm:"default:false" json:"is_read"`                  // 医生是否已读
+	ReadBy           *uint      `json:"read_by,omitempty"`                             // 阅读医生ID
+	ReadAt           *time.Time `json:"read_at,omitempty"`                             // 阅读时间
+	CreatedAt        time.Time  `json:"created_at"`
+
+	// 关联
+	Session *TherapySession `gorm:"foreignKey:SessionID" json:"session,omitempty"`
+	Patient *User           `gorm:"foreignKey:PatientID" json:"patient,omitempty"`
 }

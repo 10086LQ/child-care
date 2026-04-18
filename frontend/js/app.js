@@ -27,6 +27,7 @@ import './components/bilibili-player.js';
 import './components/canvas.js';
 import './components/toolbar.js';
 import './components/audio-recorder.js';
+import './components/therapy-dialog.js'; // AI疗愈对话组件
 
 import { HomePage } from './pages/home.js';
 import { GalleryPage } from './pages/gallery.js';
@@ -47,6 +48,7 @@ import { DoctorTaskReviewPage } from './pages/doctor-task-review.js';
 import { DoctorTaskCreatePage } from './pages/doctor-task-create.js';
 import { DoctorResourceManagementPage } from './pages/doctor-resource-management.js';
 import { DoctorMessagesPage } from './pages/doctor-messages.js';
+import { DoctorTherapyLogPage } from './pages/doctor-therapy-log.js';
 
 import './router.js';
 
@@ -178,6 +180,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 医生家庭沟通页面（仅医生可访问）
         router.register('/doctor/messages', DoctorMessagesPage);
+
+        // 医生疗愈日志页面（仅医生可访问）
+        if (typeof DoctorTherapyLogPage !== 'undefined') {
+            router.register('/doctor/therapy-log', DoctorTherapyLogPage);
+        }
 
         // 初始化路由器
         router.init();

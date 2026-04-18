@@ -536,6 +536,89 @@ func SetupDoctorRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		})
 
 		// ========================================
+		// 获取患者评估趋势分析
+		// ========================================
+		doctor.GET("/patients/:id/assessment-trend", func(c *gin.Context) {
+			_, ok := validateDoctorPermission(c, db)
+			if !ok {
+				return
+			}
+
+			patientID := c.Param("id")
+			assessmentType := c.Query("type") // depression, anxiety, pain
+
+			// 构建查询
+			query := db.Where("user_id = ?", patientID)
+			if assessmentType != "" {
+				query = query.Where("assessment_type = ?", models.AssessmentType(assessmentType))
+			}
+
+			// 获取最近20条评估记录
+			var assessments []models.ClinicalAssessment
+			if err := query.Order("created_at ASC").Limit(20).Find(&assessments).Error; err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "查询评估记录失败"})
+				return
+			}
+
+			if len(assessments) == 0 {
+				c.JSON(http.StatusOK, gin.H{
+					"data":       []interface{}{},
+					"trend":      "无数据",
+					"suggestion": "暂无评估记录，建议引导患者进行评估",
+				})
+				return
+			}
+
+			// 计算趋势
+			var trend string
+			var trendSuggestion string
+			if len(assessments) >= 2 {
+				// 比较最近两次评估
+				lastTwo := assessments[len(assessments)-2:]
+				scoreDiff := lastTwo[1].Score - lastTwo[0].Score
+
+				if scoreDiff > 5 {
+					trend = "上升趋势 ⬆️"
+					trendSuggestion = "分数上升明显，建议密切关注患者状态，必要时进行干预"
+				} else if scoreDiff < -5 {
+					trend = "下降趋势 ⬇️"
+					trendSuggestion = "分数下降明显，说明干预措施可能有效，继续保持"
+				} else {
+					trend = "平稳 ➡️"
+					trendSuggestion = "分数变化不大，建议持续监测"
+				}
+			} else {
+				trend = "数据不足"
+				trendSuggestion = "建议进行更多评估以获取趋势分析"
+			}
+
+			// 计算平均值和最高/最低分
+			var totalScore int
+			maxScore := assessments[0].Score
+			minScore := assessments[0].Score
+			for _, a := range assessments {
+				totalScore += a.Score
+				if a.Score > maxScore {
+					maxScore = a.Score
+				}
+				if a.Score < minScore {
+					minScore = a.Score
+				}
+			}
+			avgScore := float64(totalScore) / float64(len(assessments))
+
+			c.JSON(http.StatusOK, gin.H{
+				"data":          assessments,
+				"trend":         trend,
+				"trend_detail":  trendSuggestion,
+				"avg_score":     avgScore,
+				"max_score":     maxScore,
+				"min_score":     minScore,
+				"total_records": len(assessments),
+			})
+		})
+
+		// ========================================
 		// 情绪追踪相关接口
 		// ========================================
 

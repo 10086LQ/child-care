@@ -598,6 +598,33 @@ class AuthService {
     }
 
     /**
+     * AI智能解读评估记录
+     */
+    async analyzeAssessment(assessmentId) {
+        return this.request(`/assessments/${assessmentId}/analyze`, {
+            method: 'POST',
+        });
+    }
+
+    /**
+     * 获取评估记录的AI分析结果
+     */
+    async getAssessmentAnalysis(assessmentId) {
+        return this.request(`/assessments/${assessmentId}/analysis`);
+    }
+
+    /**
+     * 获取患者评估趋势分析
+     */
+    async getPatientAssessmentTrend(patientId, type = null) {
+        let endpoint = `/doctor/patients/${patientId}/assessment-trend`;
+        if (type) {
+            endpoint += `?type=${type}`;
+        }
+        return this.request(endpoint);
+    }
+
+    /**
      * 获取所有患者的情绪记录（医生端）
      */
     async getAllEmotions(patientId = null, startDate = null, endDate = null) {
