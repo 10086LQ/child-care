@@ -1,5 +1,92 @@
 // 临床支持页面 - 完整功能实现
 
+// 文字转语音工具类（点读功能）
+class TextToSpeech {
+  constructor() {
+    this.synth = window.speechSynthesis;
+    this.isSpeaking = false;
+    this.currentUtterance = null;
+    // 默认使用中文语音
+    this.voice = null;
+    this.initVoice();
+  }
+
+  // 初始化语音
+  initVoice() {
+    if (!this.synth) return;
+
+    // 等待语音列表加载
+    const setVoice = () => {
+      const voices = this.synth.getVoices();
+      // 优先选择中文语音
+      this.voice = voices.find(v => v.lang.includes('zh')) || voices[0];
+    };
+
+    if (this.synth.getVoices().length > 0) {
+      setVoice();
+    } else {
+      this.synth.addEventListener('voiceschanged', setVoice);
+    }
+  }
+
+  // 朗读文字
+  speak(text) {
+    if (!this.synth) {
+      console.warn('浏览器不支持语音合成');
+      return;
+    }
+
+    // 如果正在朗读，先停止
+    if (this.isSpeaking) {
+      this.synth.cancel();
+      this.isSpeaking = false;
+    }
+
+    // 创建语音对象
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = this.voice;
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.9; // 语速稍慢，适合儿童
+    utterance.pitch = 1.1; // 音调稍高，更亲切
+    utterance.volume = 1;
+
+    // 开始朗读
+    utterance.onstart = () => {
+      this.isSpeaking = true;
+    };
+
+    // 朗读结束
+    utterance.onend = () => {
+      this.isSpeaking = false;
+    };
+
+    // 朗读错误
+    utterance.onerror = (event) => {
+      console.error('语音合成错误:', event);
+      this.isSpeaking = false;
+    };
+
+    this.currentUtterance = utterance;
+    this.synth.speak(utterance);
+  }
+
+  // 停止朗读
+  stop() {
+    if (this.synth && this.isSpeaking) {
+      this.synth.cancel();
+      this.isSpeaking = false;
+    }
+  }
+
+  // 判断是否正在朗读
+  isCurrentlySpeaking() {
+    return this.isSpeaking;
+  }
+}
+
+// 创建全局TTS实例
+window.ttsService = new TextToSpeech();
+
 class ClinicalPage {
   constructor(container, params = {}) {
     this.container = container;
@@ -238,14 +325,18 @@ class ClinicalPage {
 
     return `
       <form class="pain-scale-selector" id="pain-scale-selector">
+        <div class="tts-hint">
+          <span class="tts-hint-icon">🔊</span>
+          <span class="tts-hint-text">点击文字可以朗读哦！</span>
+        </div>
         <div class="pain-faces-grid">
           ${painLevels.map(level => `
             <label class="pain-face-item">
               <input type="radio" name="pain-level" value="${level.score}" data-score="${level.score}" required>
-              <div class="pain-face-card">
+              <div class="pain-face-card speakable" data-text="${level.description}，${level.score}分">
                 <div class="pain-face-image-container">
-                  <img src="assets/pain-faces/face-${level.score}.webp" 
-                       alt="${level.description}" 
+                  <img src="assets/pain-faces/face-${level.score}.webp"
+                       alt="${level.description}"
                        class="pain-face-image"
                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                   <div class="pain-face-emoji-fallback" style="display:none;">${level.emoji}</div>
@@ -256,24 +347,24 @@ class ClinicalPage {
             </label>
           `).join('')}
         </div>
-        
+
         <div class="pain-scale-legend">
-          <p><strong>评分标准：</strong></p>
+          <p class="speakable" data-text="评分标准"><strong>评分标准：</strong></p>
           <ul>
-            <li>0分：无痛 (No Hurt)</li>
-            <li>2分：有点痛 (Hurts Little Bit)</li>
-            <li>4分：轻微疼痛 (Hurts Little More)</li>
-            <li>6分：疼痛明显 (Hurts Even More)</li>
-            <li>8分：疼痛严重 (Hurts Whole Lot)</li>
-            <li>10分：疼痛剧烈 (Hurts Worst)</li>
+            <li class="speakable" data-text="0分，无痛">0分：无痛 (No Hurt)</li>
+            <li class="speakable" data-text="2分，有点痛">2分：有点痛 (Hurts Little Bit)</li>
+            <li class="speakable" data-text="4分，轻微疼痛">4分：轻微疼痛 (Hurts Little More)</li>
+            <li class="speakable" data-text="6分，疼痛明显">6分：疼痛明显 (Hurts Even More)</li>
+            <li class="speakable" data-text="8分，疼痛严重">8分：疼痛严重 (Hurts Whole Lot)</li>
+            <li class="speakable" data-text="10分，疼痛剧烈">10分：疼痛剧烈 (Hurts Worst)</li>
           </ul>
         </div>
-        
+
         <div class="pain-scale-actions">
-          <button type="button" class="btn btn-primary" id="submit-pain-score-btn">
+          <button type="button" class="btn btn-primary speakable" data-text="提交评分" id="submit-pain-score-btn">
             提交评分 📊
           </button>
-          <button type="button" class="btn btn-secondary" id="reset-pain-scale-btn">
+          <button type="button" class="btn btn-secondary speakable" data-text="重新选择" id="reset-pain-scale-btn">
             重新选择
           </button>
         </div>
@@ -395,85 +486,94 @@ class ClinicalPage {
       { id: 41, text: '害羞' }
     ];
 
+    const options = ['没有或几乎没有', '部分存在', '有或经常有'];
+
     return `
       <form class="anxiety-scale-table" id="anxiety-scale-table">
+        <div class="tts-hint">
+          <span class="tts-hint-icon">🔊</span>
+          <span class="tts-hint-text">点击文字可以朗读哦！</span>
+        </div>
         <table class="scale-table">
           <thead>
             <tr>
               <th class="item-column">条目</th>
-              <th class="option-column">没有或几乎没有</th>
-              <th class="option-column">部分存在</th>
-              <th class="option-column">有或经常有</th>
+              <th class="option-column speakable" data-text="没有或几乎没有">没有或几乎没有</th>
+              <th class="option-column speakable" data-text="部分存在">部分存在</th>
+              <th class="option-column speakable" data-text="有或经常有">有或经常有</th>
             </tr>
           </thead>
           <tbody>
-            ${questions.map(q => `
+            ${questions.map(q => {
+              // 移除HTML标签，只保留纯文本用于朗读
+              const plainText = q.text.replace(/<br\/>/g, '，');
+              return `
               <tr>
-                <td class="item-text">
+                <td class="item-text speakable" data-text="第${q.id}题，${plainText}">
                   ${q.id}.${q.text}
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="aq${q.id}" value="0" data-score="0" required>
                     <span class="radio-custom"></span>
-                    <span class="score-text">0分</span>
+                    <span class="score-text speakable" data-text="${options[0]}，0分">0分</span>
                   </label>
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="aq${q.id}" value="1" data-score="1">
                     <span class="radio-custom"></span>
-                    <span class="score-text">1分</span>
+                    <span class="score-text speakable" data-text="${options[1]}，1分">1分</span>
                   </label>
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="aq${q.id}" value="2" data-score="2">
                     <span class="radio-custom"></span>
-                    <span class="score-text">2分</span>
+                    <span class="score-text speakable" data-text="${options[2]}，2分">2分</span>
                   </label>
                 </td>
               </tr>
-            `).join('')}
+            `}).join('')}
           </tbody>
           <tfoot>
             <tr>
               <td colspan="4" class="total-row">
-                <button type="button" class="btn btn-primary" id="calculate-anxiety-score-btn">
+                <button type="button" class="btn btn-primary speakable" data-text="计算总分" id="calculate-anxiety-score-btn">
                   计算总分 📊
                 </button>
-                <button type="button" class="btn btn-secondary" id="reset-anxiety-scale-btn">
+                <button type="button" class="btn btn-secondary speakable" data-text="重新填写" id="reset-anxiety-scale-btn">
                   重新填写
                 </button>
               </td>
             </tr>
           </tfoot>
         </table>
-        
+
         <div class="scale-factors">
           <h4>因子分类</h4>
           <div class="factors-grid">
-            <div class="factor-item">
+            <div class="factor-item speakable" data-text="躯体化惊恐因子分，题目：1,6,9,12,15,18,19,22,24,27,30,34,38">
               <span class="factor-label">躯体化/惊恐因子分：</span>
               <span class="factor-value" id="factor-panic">-</span>
               <span class="factor-items">（题目：1,6,9,12,15,18,19,22,24,27,30,34,38）</span>
             </div>
-            <div class="factor-item">
+            <div class="factor-item speakable" data-text="广泛性焦虑因子分，题目：5,7,14,21,23,28,33,35,37">
               <span class="factor-label">广泛性焦虑因子分：</span>
               <span class="factor-value" id="factor-general">-</span>
               <span class="factor-items">（题目：5,7,14,21,23,28,33,35,37）</span>
             </div>
-            <div class="factor-item">
+            <div class="factor-item speakable" data-text="分离性焦虑因子分，题目：4,8,13,16,20,25,29,31">
               <span class="factor-label">分离性焦虑因子分：</span>
               <span class="factor-value" id="factor-separation">-</span>
               <span class="factor-items">（题目：4,8,13,16,20,25,29,31）</span>
             </div>
-            <div class="factor-item">
+            <div class="factor-item speakable" data-text="社交恐怖因子分，题目：3,10,26,32,39,40,41">
               <span class="factor-label">社交恐怖因子分：</span>
               <span class="factor-value" id="factor-social">-</span>
               <span class="factor-items">（题目：3,10,26,32,39,40,41）</span>
             </div>
-            <div class="factor-item">
+            <div class="factor-item speakable" data-text="学校恐怖因子分，题目：2,11,17,36">
               <span class="factor-label">学校恐怖因子分：</span>
               <span class="factor-value" id="factor-school">-</span>
               <span class="factor-items">（题目：2,11,17,36）</span>
@@ -507,42 +607,48 @@ class ClinicalPage {
       { id: 18, text: '感到烦恼', reverse: false, scores: [0, 1, 2] }
     ];
 
+    const options = ['没有', '有时有', '经常有'];
+
     return `
       <form class="depression-scale-table" id="depression-scale-table">
+        <div class="tts-hint">
+          <span class="tts-hint-icon">🔊</span>
+          <span class="tts-hint-text">点击文字可以朗读哦！</span>
+        </div>
         <table class="scale-table">
           <thead>
             <tr>
               <th class="item-column">条目</th>
-              <th class="option-column">没有</th>
-              <th class="option-column">有时有</th>
-              <th class="option-column">经常有</th>
+              <th class="option-column speakable" data-text="没有">没有</th>
+              <th class="option-column speakable" data-text="有时有">有时有</th>
+              <th class="option-column speakable" data-text="经常有">经常有</th>
             </tr>
           </thead>
           <tbody>
             ${questions.map(q => `
               <tr>
-                <td class="item-text">
+                <td class="item-text speakable" data-text="第${q.id}题，${q.text}">
                   ${q.reverse ? '*' : ''}${q.id}.${q.text}
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="q${q.id}" value="0" data-score="${q.scores[0]}" required>
                     <span class="radio-custom"></span>
-                    <span class="score-text">${q.scores[0]}分</span>
+                    <span class="score-text speakable" data-text="${options[0]}，${q.scores[0]}分">${q.scores[0]}分</span>
                   </label>
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="q${q.id}" value="1" data-score="${q.scores[1]}">
                     <span class="radio-custom"></span>
-                    <span class="score-text">${q.scores[1]}分</span>
+                    <span class="score-text speakable" data-text="${options[1]}，${q.scores[1]}分">${q.scores[1]}分</span>
                   </label>
                 </td>
                 <td class="option-cell">
                   <label class="radio-label">
                     <input type="radio" name="q${q.id}" value="2" data-score="${q.scores[2]}">
                     <span class="radio-custom"></span>
-                    <span class="score-text">${q.scores[2]}分</span>
+                    <span class="score-text speakable" data-text="${options[2]}，${q.scores[2]}分">${q.scores[2]}分</span>
                   </label>
                 </td>
               </tr>
@@ -551,10 +657,10 @@ class ClinicalPage {
           <tfoot>
             <tr>
               <td colspan="4" class="total-row">
-                <button type="button" class="btn btn-primary" id="calculate-score-btn">
+                <button type="button" class="btn btn-primary speakable" data-text="计算总分" id="calculate-score-btn">
                   计算总分 📊
                 </button>
-                <button type="button" class="btn btn-secondary" id="reset-scale-btn">
+                <button type="button" class="btn btn-secondary speakable" data-text="重新填写" id="reset-scale-btn">
                   重新填写
                 </button>
               </td>
@@ -743,8 +849,41 @@ class ClinicalPage {
     }
   }
 
+  // 绑定点读功能事件
+  bindTTSEvents() {
+    // 为所有可朗读元素绑定点击事件
+    const speakableElements = this.container.querySelectorAll('.speakable');
+
+    speakableElements.forEach(element => {
+      element.addEventListener('click', (e) => {
+        // 如果点击的是单选按钮或其子元素，不触发朗读
+        if (e.target.type === 'radio' || e.target.closest('input[type="radio"]')) {
+          return;
+        }
+
+        const text = element.dataset.text;
+        if (text && window.ttsService) {
+          // 添加点击动画效果
+          element.classList.add('speaking');
+          setTimeout(() => {
+            element.classList.remove('speaking');
+          }, 300);
+
+          // 朗读文字
+          window.ttsService.speak(text);
+        }
+      });
+
+      // 添加鼠标悬停样式提示
+      element.style.cursor = 'pointer';
+    });
+  }
+
   // 绑定事件
   bindEvents() {
+    // 绑定点读功能事件
+    this.bindTTSEvents();
+
     // 添加情绪记录按钮
     const addEmotionBtn = this.container.querySelector('#add-emotion-btn');
     if (addEmotionBtn) {

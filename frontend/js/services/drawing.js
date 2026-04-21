@@ -5,34 +5,38 @@ class DrawingService {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas ? canvas.getContext('2d') : null;
-        
+
         // 当前工具状态
-        this.currentTool = 'brush'; // 'brush' | 'eraser' | 'sticker' | 'stamp'
+        this.currentTool = 'brush'; // 'brush' | 'eraser' | 'sticker' | 'stamp' | 'fill' | 'glow' | 'rainbow' | 'stars' | 'bubbles'
         this.currentColor = '#000000';
         this.currentSize = 5;
-        
+
+        // 魔法画笔状态
+        this.rainbowHue = 0; // 彩虹画笔色相
+        this.glowIntensity = 15; // 发光强度
+
         // 绘制状态
         this.isDrawing = false;
         this.lastX = 0;
         this.lastY = 0;
-        
+
         // 历史记录(用于撤销/重做)
         this.history = [];
         this.historyStep = -1;
         this.maxHistorySize = 50; // 最多保存50步历史
-        
+
         // 离屏Canvas用于性能优化
         this.offscreenCanvas = null;
         this.offscreenCtx = null;
-        
+
         // 初始化画布设置
         if (this.ctx) {
             this.ctx.lineCap = 'round';
             this.ctx.lineJoin = 'round';
-            
+
             // 创建离屏Canvas
             this.initOffscreenCanvas();
-            
+
             this.saveState(); // 保存初始状态
         }
     }
@@ -59,12 +63,16 @@ class DrawingService {
 
     /**
      * 设置工具
-     * @param {string} tool - 工具类型: 'brush' | 'eraser' | 'sticker' | 'stamp'
+     * @param {string} tool - 工具类型
      */
     setTool(tool) {
-        const validTools = ['brush', 'eraser', 'sticker', 'stamp'];
+        const validTools = [
+            'brush', 'eraser', 'sticker', 'stamp', 'fill',
+            'glow', 'rainbow', 'stars', 'bubbles'
+        ];
         if (validTools.includes(tool)) {
             this.currentTool = tool;
+            console.log('工具已设置:', tool);
         } else {
             console.warn('无效的工具类型:', tool);
         }
@@ -93,15 +101,31 @@ class DrawingService {
      */
     startDrawing(x, y) {
         if (!this.ctx) return;
-        
+
+        // 油漆桶工具使用填充方法
+        if (this.currentTool === 'fill') {
+            this.fill(x, y);
+            return;
+        }
+
         this.isDrawing = true;
         this.lastX = x;
         this.lastY = y;
-        
-        // 对于画笔和橡皮擦,开始新路径
-        if (this.currentTool === 'brush' || this.currentTool === 'eraser') {
+
+        // 对于画笔类工具，开始新路径
+        const brushTools = ['brush', 'eraser', 'glow', 'rainbow'];
+        if (brushTools.includes(this.currentTool)) {
             this.ctx.beginPath();
             this.ctx.moveTo(x, y);
+        }
+
+        // 星星和泡泡工具：点击时立即绘制一个
+        if (this.currentTool === 'stars') {
+            const randomSize = this.currentSize * (0.8 + Math.random() * 0.6);
+            this.drawStar(x, y, randomSize, this.currentColor);
+        } else if (this.currentTool === 'bubbles') {
+            const randomSize = this.currentSize * (0.6 + Math.random() * 0.8);
+            this.drawBubble(x, y, randomSize, this.currentColor);
         }
     }
 
@@ -112,27 +136,331 @@ class DrawingService {
      */
     draw(x, y) {
         if (!this.ctx || !this.isDrawing) return;
-        
-        if (this.currentTool === 'brush') {
-            this.ctx.strokeStyle = this.currentColor;
-            this.ctx.lineWidth = this.currentSize;
-            this.ctx.globalCompositeOperation = 'source-over';
-            
-            this.ctx.lineTo(x, y);
-            this.ctx.stroke();
-            
-            this.lastX = x;
-            this.lastY = y;
-        } else if (this.currentTool === 'eraser') {
-            this.ctx.globalCompositeOperation = 'destination-out';
-            this.ctx.lineWidth = this.currentSize;
-            
-            this.ctx.lineTo(x, y);
-            this.ctx.stroke();
-            
-            this.lastX = x;
-            this.lastY = y;
+
+        switch (this.currentTool) {
+            case 'brush':
+                this.drawBrush(x, y);
+                break;
+            case 'eraser':
+                this.drawEraser(x, y);
+                break;
+            case 'glow':
+                this.drawGlow(x, y);
+                break;
+            case 'rainbow':
+                this.drawRainbow(x, y);
+                break;
+            case 'stars':
+                this.drawStars(x, y);
+                break;
+            case 'bubbles':
+                this.drawBubbles(x, y);
+                break;
         }
+
+        this.lastX = x;
+        this.lastY = y;
+    }
+
+    /**
+     * 普通画笔绘制
+     */
+    drawBrush(x, y) {
+        this.ctx.strokeStyle = this.currentColor;
+        this.ctx.lineWidth = this.currentSize;
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.shadowBlur = 0;
+
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+    }
+
+    /**
+     * 橡皮擦绘制
+     */
+    drawEraser(x, y) {
+        this.ctx.globalCompositeOperation = 'destination-out';
+        this.ctx.lineWidth = this.currentSize;
+        this.ctx.shadowBlur = 0;
+
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+    }
+
+    /**
+     * 发光画笔（霓虹效果）
+     */
+    drawGlow(x, y) {
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.lineWidth = this.currentSize;
+        this.ctx.strokeStyle = this.currentColor;
+
+        // 外发光效果
+        this.ctx.shadowColor = this.currentColor;
+        this.ctx.shadowBlur = this.glowIntensity;
+        this.ctx.shadowOffsetX = 0;
+        this.ctx.shadowOffsetY = 0;
+
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+
+        // 内部亮线
+        this.ctx.shadowBlur = 0;
+        this.ctx.strokeStyle = '#FFFFFF';
+        this.ctx.lineWidth = this.currentSize * 0.3;
+        this.ctx.beginPath();
+        this.ctx.moveTo(this.lastX, this.lastY);
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+
+        // 恢复设置
+        this.ctx.strokeStyle = this.currentColor;
+        this.ctx.lineWidth = this.currentSize;
+    }
+
+    /**
+     * 彩虹画笔
+     */
+    drawRainbow(x, y) {
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.lineWidth = this.currentSize;
+        this.ctx.shadowBlur = 0;
+
+        // 更新色相，形成彩虹渐变
+        this.rainbowHue = (this.rainbowHue + 2) % 360;
+
+        // 使用 HSL 颜色创建彩虹效果
+        const color = `hsl(${this.rainbowHue}, 100%, 50%)`;
+        this.ctx.strokeStyle = color;
+
+        this.ctx.lineTo(x, y);
+        this.ctx.stroke();
+    }
+
+    /**
+     * 星星画笔
+     */
+    drawStars(x, y) {
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.shadowBlur = 0;
+
+        // 计算移动距离
+        const distance = Math.sqrt(Math.pow(x - this.lastX, 2) + Math.pow(y - this.lastY, 2));
+
+        // 设置间距阈值
+        const minDistance = Math.max(5, this.currentSize * 0.8);
+
+        // 如果移动距离较大，使用插值绘制多个星星
+        if (distance > minDistance) {
+            const steps = Math.max(1, Math.floor(distance / minDistance));
+            for (let i = 1; i <= steps; i++) {
+                const t = i / steps;
+                const px = this.lastX + (x - this.lastX) * t;
+                const py = this.lastY + (y - this.lastY) * t;
+                // 随机大小变化
+                const randomSize = this.currentSize * (0.8 + Math.random() * 0.6);
+                this.drawStar(px, py, randomSize, this.currentColor);
+            }
+        } else if (distance > 2) {
+            // 短距离移动也绘制一个
+            const randomSize = this.currentSize * (0.8 + Math.random() * 0.6);
+            this.drawStar(x, y, randomSize, this.currentColor);
+        }
+    }
+
+    /**
+     * 绘制单个星星
+     */
+    drawStar(x, y, size, color) {
+        const spikes = 5;
+        const outerRadius = size;
+        const innerRadius = size / 2;
+
+        this.ctx.save();
+        this.ctx.translate(x, y);
+        this.ctx.rotate(Math.random() * Math.PI * 2); // 随机旋转
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, -outerRadius);
+
+        for (let i = 0; i < spikes; i++) {
+            this.ctx.rotate(Math.PI / spikes);
+            this.ctx.lineTo(0, -innerRadius);
+            this.ctx.rotate(Math.PI / spikes);
+            this.ctx.lineTo(0, -outerRadius);
+        }
+
+        this.ctx.closePath();
+        this.ctx.fillStyle = color;
+        this.ctx.shadowColor = color;
+        this.ctx.shadowBlur = 5;
+        this.ctx.fill();
+
+        this.ctx.restore();
+    }
+
+    /**
+     * 泡泡画笔
+     */
+    drawBubbles(x, y) {
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.shadowBlur = 0;
+
+        // 计算移动距离
+        const distance = Math.sqrt(Math.pow(x - this.lastX, 2) + Math.pow(y - this.lastY, 2));
+
+        // 设置间距阈值
+        const minDistance = Math.max(5, this.currentSize * 0.6);
+
+        // 如果移动距离较大，使用插值绘制多个泡泡
+        if (distance > minDistance) {
+            const steps = Math.max(1, Math.floor(distance / minDistance));
+            for (let i = 1; i <= steps; i++) {
+                const t = i / steps;
+                const px = this.lastX + (x - this.lastX) * t;
+                const py = this.lastY + (y - this.lastY) * t;
+                // 随机大小变化
+                const randomSize = this.currentSize * (0.6 + Math.random() * 0.8);
+                this.drawBubble(px, py, randomSize, this.currentColor);
+            }
+        } else if (distance > 2) {
+            // 短距离移动也绘制一个
+            const randomSize = this.currentSize * (0.6 + Math.random() * 0.8);
+            this.drawBubble(x, y, randomSize, this.currentColor);
+        }
+    }
+
+    /**
+     * 绘制单个泡泡
+     */
+    drawBubble(x, y, size, color) {
+        // 确保尺寸有效
+        const radius = Math.max(2, size * (0.8 + Math.random() * 0.4));
+
+        this.ctx.save();
+
+        // 绘制泡泡主体（渐变效果）
+        const gradient = this.ctx.createRadialGradient(
+            x - radius * 0.3, y - radius * 0.3, 0,
+            x, y, radius
+        );
+        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+        gradient.addColorStop(0.3, this.hexToRgba(color, 0.4));
+        gradient.addColorStop(1, this.hexToRgba(color, 0.15));
+
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, radius, 0, Math.PI * 2);
+        this.ctx.fillStyle = gradient;
+        this.ctx.fill();
+
+        // 绘制高光
+        this.ctx.beginPath();
+        this.ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.25, 0, Math.PI * 2);
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        this.ctx.fill();
+
+        this.ctx.restore();
+    }
+
+    /**
+     * 十六进制颜色转 RGBA
+     */
+    hexToRgba(hex, alpha) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    /**
+     * 油漆桶填充（泛洪填充算法）
+     * @param {number} x - X坐标
+     * @param {number} y - Y坐标
+     */
+    fill(x, y) {
+        if (!this.ctx || !this.canvas) return false;
+
+        const width = this.canvas.width;
+        const height = this.canvas.height;
+
+        // 获取画布像素数据
+        const imageData = this.ctx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+
+        // 计算点击位置的像素索引
+        const targetIndex = (Math.floor(y) * width + Math.floor(x)) * 4;
+
+        // 获取目标颜色
+        const targetR = data[targetIndex];
+        const targetG = data[targetIndex + 1];
+        const targetB = data[targetIndex + 2];
+        const targetA = data[targetIndex + 3];
+
+        // 解析填充颜色
+        const fillColor = this.hexToRgb(this.currentColor);
+
+        // 如果目标颜色和填充颜色相同，不需要填充
+        if (targetR === fillColor.r && targetG === fillColor.g &&
+            targetB === fillColor.b && targetA === 255) {
+            return false;
+        }
+
+        // 使用栈进行泛洪填充（更高效）
+        const stack = [[Math.floor(x), Math.floor(y)]];
+        const visited = new Set();
+        const tolerance = 32; // 颜色容差
+
+        while (stack.length > 0) {
+            const [px, py] = stack.pop();
+            const key = `${px},${py}`;
+
+            // 检查边界和是否已访问
+            if (px < 0 || px >= width || py < 0 || py >= height || visited.has(key)) {
+                continue;
+            }
+
+            const index = (py * width + px) * 4;
+
+            // 检查颜色是否匹配（带容差）
+            if (Math.abs(data[index] - targetR) > tolerance ||
+                Math.abs(data[index + 1] - targetG) > tolerance ||
+                Math.abs(data[index + 2] - targetB) > tolerance ||
+                Math.abs(data[index + 3] - targetA) > tolerance) {
+                continue;
+            }
+
+            visited.add(key);
+
+            // 填充颜色
+            data[index] = fillColor.r;
+            data[index + 1] = fillColor.g;
+            data[index + 2] = fillColor.b;
+            data[index + 3] = 255;
+
+            // 添加相邻像素到栈
+            stack.push([px + 1, py]);
+            stack.push([px - 1, py]);
+            stack.push([px, py + 1]);
+            stack.push([px, py - 1]);
+        }
+
+        // 应用填充后的像素数据
+        this.ctx.putImageData(imageData, 0, 0);
+
+        // 保存状态
+        this.saveState();
+
+        return true;
+    }
+
+    /**
+     * 十六进制颜色转 RGB
+     */
+    hexToRgb(hex) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return { r, g, b };
     }
 
     /**
@@ -140,11 +468,15 @@ class DrawingService {
      */
     stopDrawing() {
         if (!this.ctx || !this.isDrawing) return;
-        
+
         this.isDrawing = false;
-        
-        // 保存到历史记录
-        if (this.currentTool === 'brush' || this.currentTool === 'eraser') {
+
+        // 重置阴影效果
+        this.ctx.shadowBlur = 0;
+
+        // 保存到历史记录（所有绘画工具都需要保存）
+        const drawingTools = ['brush', 'eraser', 'glow', 'rainbow', 'stars', 'bubbles'];
+        if (drawingTools.includes(this.currentTool)) {
             this.saveState();
         }
     }
@@ -153,15 +485,21 @@ class DrawingService {
      * 保存当前画布状态到历史记录
      */
     saveState() {
-        if (!this.canvas) return;
-        
+        if (!this.canvas || !this.ctx) return;
+
+        // 检查画布是否有有效尺寸
+        if (this.canvas.width <= 0 || this.canvas.height <= 0) {
+            console.warn('画布尺寸无效，跳过保存状态');
+            return;
+        }
+
         // 删除当前步骤之后的所有历史记录
         this.history = this.history.slice(0, this.historyStep + 1);
-        
+
         // 保存当前状态
         const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
         this.history.push(imageData);
-        
+
         // 限制历史记录大小
         if (this.history.length > this.maxHistorySize) {
             this.history.shift();

@@ -751,16 +751,16 @@ func SetupDoctorRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			// 患者级别统计和关注列表
 			// ========================================
 
-			// 情绪到分数的映射
+			// 情绪到分数的映射（使用中文情绪名称，与前端保持一致）
 			emotionScoreMap := map[string]float64{
-				"happy": 9, "excited": 10, "calm": 7,
-				"tired": 5,
-				"sad": 3, "anxious": 4, "scared": 3, "angry": 2,
+				"开心": 9, "兴奋": 10, "平静": 7,
+				"疲惫": 5,
+				"难过": 3, "焦虑": 4, "害怕": 3, "生气": 2,
 			}
 
-			// 负面情绪集合
+			// 负面情绪集合（使用中文情绪名称）
 			negativeEmotions := map[string]bool{
-				"sad": true, "angry": true, "anxious": true, "scared": true,
+				"难过": true, "生气": true, "焦虑": true, "害怕": true,
 			}
 
 			// 获取所有情绪记录

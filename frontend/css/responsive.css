@@ -123,14 +123,14 @@
     
     /* 显示汉堡菜单按钮 */
     .hamburger-menu {
-        display: flex;
+        display: flex !important;
         min-width: 44px;    /* 确保最小触摸目标 */
         min-height: 44px;   /* 确保最小触摸目标 */
     }
-    
+
     /* 显示移动端菜单遮罩层 */
     .mobile-menu-overlay {
-        display: block;
+        display: block !important;
     }
     
     /* Logo在移动端缩小 */
@@ -145,11 +145,100 @@
     /* 工具栏移动端样式 */
     .toolbar {
         flex-direction: column;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-sm);
     }
-    
+
     .toolbar-section {
         width: 100%;
-        justify-content: center;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: var(--spacing-xs);
+        padding: var(--spacing-xs);
+        background: rgba(255, 245, 247, 0.5);
+        border-radius: var(--radius-medium);
+    }
+
+    .toolbar-divider {
+        display: none;
+    }
+
+    /* 工具按钮优化 */
+    .tool-btn,
+    .action-btn {
+        min-width: 52px;
+        min-height: 52px;
+        padding: 6px;
+        flex: 0 0 auto;
+    }
+
+    .tool-icon,
+    .action-icon {
+        font-size: 1.3rem;
+    }
+
+    .tool-label,
+    .action-label {
+        font-size: 0.65rem;
+    }
+
+    /* 隐藏标签文字 */
+    .section-label {
+        display: none;
+    }
+
+    /* 颜色选择器网格 */
+    .color-picker {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        width: 100%;
+    }
+
+    .color-option {
+        width: 100%;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    .custom-color-picker {
+        width: 100%;
+        height: 36px;
+    }
+
+    .color-input-label {
+        width: 36px;
+        height: 36px;
+    }
+
+    .palette-icon {
+        font-size: 1.2rem;
+    }
+
+    /* 粗细选择器 */
+    .size-picker {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .size-option {
+        flex: 1;
+        min-width: 44px;
+        height: 44px;
+    }
+
+    /* 魔法画笔 */
+    .magic-tools {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        width: 100%;
+    }
+
+    .magic-btn {
+        min-width: auto;
     }
     
     /* 模态框移动端样式 */
@@ -298,8 +387,8 @@
     
     /* 移动端菜单占满屏幕 */
     .mobile-menu {
-        width: 100%;
-        max-width: 100%;
+        width: 60%;
+        max-width: 60%;
     }
     
     /* 首页小屏样式 */

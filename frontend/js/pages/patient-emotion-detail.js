@@ -90,30 +90,36 @@ class PatientEmotionDetailPage {
 
             <style>
                 * { box-sizing: border-box; }
-                .patient-detail-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; }
+                html, body { overflow-x: hidden; max-width: 100vw; }
+                .patient-detail-page {
+                    min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
+                    display: flex; flex-direction: column;
+                    overflow-x: hidden; max-width: 100vw;
+                }
 
                 /* 页面头部 */
                 .detail-header {
                     display: flex; align-items: center; justify-content: space-between;
                     padding: 16px 24px; background: white; border-bottom: 1px solid #EBEEF5;
+                    flex-wrap: wrap; gap: 8px;
                 }
-                .detail-header h1 { font-size: 18px; font-weight: 600; color: #2C3E50; margin: 0; }
+                .detail-header h1 { font-size: 18px; font-weight: 600; color: #2C3E50; margin: 0; flex: 1; text-align: center; min-width: 0; }
                 .back-btn {
                     padding: 8px 16px; background: #F5F7FA; border: 1px solid #DCDFE6;
                     border-radius: 8px; cursor: pointer; font-size: 14px; color: #606266;
-                    transition: all 0.3s;
+                    transition: all 0.3s; white-space: nowrap;
                 }
                 .back-btn:hover { background: #E9E9EB; }
 
                 /* 主内容 */
-                .detail-main { flex: 1; padding: 20px; max-width: 1000px; margin: 0 auto; width: 100%; }
+                .detail-main { flex: 1; padding: 20px; max-width: 1000px; margin: 0 auto; width: 100%; overflow-x: hidden; }
 
                 /* 患者信息卡片 */
                 .patient-info-card {
                     background: white; border-radius: 12px; padding: 20px;
                     margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
                 }
-                .patient-card-content { display: flex; align-items: center; gap: 16px; }
+                .patient-card-content { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
                 .patient-avatar-large {
                     width: 64px; height: 64px; border-radius: 50%;
                     background: linear-gradient(135deg, #FFB6D9, #A8D8EA); display: flex;
@@ -121,9 +127,9 @@ class PatientEmotionDetailPage {
                     color: white; overflow: hidden; flex-shrink: 0;
                 }
                 .patient-avatar-large img { width: 100%; height: 100%; object-fit: cover; }
-                .patient-details { flex: 1; }
-                .patient-name-large { font-size: 20px; font-weight: 600; color: #2C3E50; }
-                .patient-stats-row { display: flex; gap: 24px; margin-top: 8px; }
+                .patient-details { flex: 1; min-width: 0; }
+                .patient-name-large { font-size: 20px; font-weight: 600; color: #2C3E50; word-break: break-word; }
+                .patient-stats-row { display: flex; gap: 24px; margin-top: 8px; flex-wrap: wrap; }
                 .stat-badge { font-size: 14px; color: #606266; }
                 .stat-badge strong { color: #FF69B4; font-size: 18px; }
 
@@ -131,16 +137,22 @@ class PatientEmotionDetailPage {
                 .chart-section {
                     background: white; border-radius: 12px; padding: 20px;
                     margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                    overflow: hidden;
                 }
-                .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+                .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
                 .chart-header h2 { font-size: 16px; color: #2C3E50; margin: 0; }
-                .chart-toggle-buttons { display: flex; gap: 8px; }
+                .chart-toggle-buttons { display: flex; gap: 8px; flex-shrink: 0; }
                 .chart-toggle-btn {
                     padding: 6px 16px; border: 1px solid #ddd; background: white;
                     border-radius: 20px; cursor: pointer; font-size: 13px; color: #606266;
+                    white-space: nowrap;
                 }
                 .chart-toggle-btn.active { background: #FF69B4; color: white; border-color: #FF69B4; }
-                .chart-container { background: #fafafa; border-radius: 8px; padding: 16px; }
+                .chart-container {
+                    background: #fafafa; border-radius: 8px; padding: 16px;
+                    overflow-x: auto; -webkit-overflow-scrolling: touch;
+                }
+                .chart-container canvas { display: block; max-width: 100%; }
 
                 /* 记录列表 */
                 .records-section {
@@ -169,9 +181,43 @@ class PatientEmotionDetailPage {
                 .detail-footer .police-icon { width: 14px; height: 14px; }
 
                 @media (max-width: 768px) {
-                    .detail-main { padding: 12px; }
+                    html, body { overflow-x: hidden; }
+                    .patient-detail-page { padding: 0; }
+                    .detail-header { padding: 12px 16px; }
+                    .detail-header h1 { font-size: 16px; }
+                    .back-btn { padding: 6px 12px; font-size: 13px; }
+                    .detail-main { padding: 12px; overflow-x: hidden; }
+                    .patient-info-card { padding: 16px; }
+                    .patient-avatar-large { width: 48px; height: 48px; font-size: 20px; }
+                    .patient-name-large { font-size: 18px; }
                     .patient-stats-row { flex-wrap: wrap; gap: 12px; }
+                    .stat-badge { font-size: 13px; }
+                    .stat-badge strong { font-size: 16px; }
+                    .chart-section { padding: 16px; }
+                    .chart-header { flex-direction: column; align-items: stretch; gap: 12px; }
+                    .chart-header h2 { font-size: 15px; }
+                    .chart-toggle-buttons { justify-content: center; }
+                    .chart-toggle-btn { padding: 8px 20px; font-size: 14px; }
                     .chart-container { padding: 12px; }
+                    .record-item { padding: 10px; gap: 10px; }
+                    .record-emoji { font-size: 24px; }
+                }
+
+                @media (max-width: 480px) {
+                    .detail-header { padding: 10px 12px; }
+                    .detail-header h1 { font-size: 14px; }
+                    .back-btn { padding: 6px 10px; font-size: 12px; }
+                    .detail-main { padding: 10px; }
+                    .patient-info-card { padding: 12px; }
+                    .patient-avatar-large { width: 40px; height: 40px; font-size: 16px; }
+                    .patient-name-large { font-size: 16px; }
+                    .patient-stats-row { gap: 8px; }
+                    .stat-badge { font-size: 12px; }
+                    .stat-badge strong { font-size: 14px; }
+                    .chart-section { padding: 12px; }
+                    .chart-header h2 { font-size: 14px; }
+                    .chart-toggle-btn { padding: 6px 14px; font-size: 13px; }
+                    .chart-container { padding: 10px; }
                 }
             </style>
         `;

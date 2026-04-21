@@ -85,10 +85,11 @@ class EmotionTrackingPage {
 
             <style>
                 * { box-sizing: border-box; }
-                .emotion-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; }
+                html, body { overflow-x: hidden; max-width: 100vw; }
+                .emotion-page { min-height: 100vh; background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%); display: flex; flex-direction: column; overflow-x: hidden; max-width: 100vw; }
 
                 /* 主内容 */
-                .emotion-main { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
+                .emotion-main { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; overflow-x: hidden; }
 
                 /* 统计行 */
                 .stats-row { display: flex; gap: 16px; margin-bottom: 20px; }
@@ -180,10 +181,56 @@ class EmotionTrackingPage {
                 .doctor-footer .police-icon { width: 14px; height: 14px; }
 
                 @media (max-width: 768px) {
-                    .emotion-main { padding: 16px; }
-                    .stats-row { flex-wrap: wrap; }
-                    .stat-item { min-width: calc(50% - 8px); padding: 16px; }
-                    .patient-grid { grid-template-columns: 1fr; }
+                    html, body { overflow-x: hidden; }
+                    .emotion-page { padding: 0; }
+                    .emotion-main { padding: 12px; overflow-x: hidden; }
+
+                    /* 统计行优化 */
+                    .stats-row { flex-wrap: wrap; gap: 10px; }
+                    .stat-item { flex: 1 1 calc(50% - 5px); min-width: calc(50% - 5px); padding: 14px 10px; }
+                    .stat-num { font-size: 22px; }
+                    .stat-label { font-size: 12px; }
+
+                    /* 关注提醒区优化 */
+                    .attention-header { padding: 12px 14px; gap: 8px; }
+                    .attention-title { font-size: 14px; }
+                    .attention-item { padding: 10px 12px; gap: 10px; }
+                    .attention-patient-name { font-size: 14px; }
+                    .attention-reason { font-size: 12px; padding: 3px 8px; }
+
+                    /* 搜索框优化 */
+                    .search-input { padding: 10px 16px; font-size: 14px; }
+
+                    /* 患者卡片 - 移动端简化版 */
+                    .patient-grid { grid-template-columns: 1fr; gap: 12px; }
+                    .patient-card { padding: 16px; border-radius: 16px; }
+                    .card-header { gap: 12px; margin-bottom: 0; }
+                    .patient-avatar { width: 48px; height: 48px; font-size: 20px; }
+                    .patient-name { font-size: 16px; margin-bottom: 2px; }
+                    .patient-meta { font-size: 12px; }
+                    .avg-score-badge { padding: 6px 14px; font-size: 14px; }
+
+                    /* 移动端隐藏情绪分布条 */
+                    .emotion-bar-container { display: none; }
+                    .emotion-bar-legend { display: none; }
+
+                    /* 移动端隐藏备注 */
+                    .note-section { display: none; }
+
+                    /* 查看详情优化 */
+                    .view-detail { font-size: 13px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+                }
+
+                @media (max-width: 480px) {
+                    html, body { overflow-x: hidden; }
+                    .emotion-main { padding: 10px; overflow-x: hidden; }
+                    .stats-row { gap: 8px; }
+                    .stat-item { flex: 1 1 calc(50% - 4px); padding: 12px 8px; }
+                    .stat-num { font-size: 20px; }
+                    .patient-avatar { width: 44px; height: 44px; font-size: 18px; }
+                    .patient-name { font-size: 15px; }
+                    .avg-score-badge { padding: 5px 12px; font-size: 13px; }
+                    .patient-card { padding: 12px; }
                 }
             </style>
         `;

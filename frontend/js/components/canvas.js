@@ -27,28 +27,35 @@ class CanvasComponent {
         // 创建画布元素
         this.canvas = document.createElement('canvas');
         this.canvas.className = 'drawing-canvas';
-        
-        // 设置初始尺寸
-        this.resize();
-        
-        // 将画布添加到容器
+
+        // 将画布添加到容器（先添加到DOM，才能获取正确的尺寸）
         this.container.appendChild(this.canvas);
-        
-        // 将画布传递给绘画服务
-        if (this.drawingService) {
-            this.drawingService.canvas = this.canvas;
-            this.drawingService.ctx = this.canvas.getContext('2d');
-            this.drawingService.ctx.lineCap = 'round';
-            this.drawingService.ctx.lineJoin = 'round';
-            this.drawingService.saveState(); // 保存初始状态
-        }
-        
+
+        // 使用requestAnimationFrame确保DOM更新后再设置尺寸
+        requestAnimationFrame(() => {
+            // 设置初始尺寸
+            this.resize();
+
+            // 将画布传递给绘画服务
+            if (this.drawingService) {
+                this.drawingService.canvas = this.canvas;
+                this.drawingService.ctx = this.canvas.getContext('2d');
+                this.drawingService.ctx.lineCap = 'round';
+                this.drawingService.ctx.lineJoin = 'round';
+
+                // 确保画布有有效尺寸后再保存初始状态
+                if (this.canvas.width > 0 && this.canvas.height > 0) {
+                    this.drawingService.saveState();
+                }
+            }
+        });
+
         // 设置事件监听器
         this.setupEventListeners();
-        
+
         // 监听窗口大小变化
         this.setupResizeObserver();
-        
+
         console.log('画布组件已初始化');
     }
 
@@ -217,28 +224,40 @@ class CanvasComponent {
      */
     resize() {
         if (!this.canvas || !this.container) return;
-        
+
         // 保存当前画布内容
-        const imageData = this.drawingService && this.drawingService.canvas 
-            ? this.drawingService.exportAsImage() 
+        const imageData = this.drawingService && this.drawingService.canvas
+            ? this.drawingService.exportAsImage()
             : null;
-        
+
         // 获取容器尺寸
-        const containerWidth = this.container.clientWidth;
-        const containerHeight = this.container.clientHeight;
-        
+        let containerWidth = this.container.clientWidth;
+        let containerHeight = this.container.clientHeight;
+
+        // 如果容器没有尺寸，使用默认值
+        if (!containerWidth || containerWidth <= 0) {
+            containerWidth = 800;
+        }
+        if (!containerHeight || containerHeight <= 0) {
+            containerHeight = 600;
+        }
+
         // 设置画布尺寸
         // 使用固定的宽高比(4:3)或填充容器
         const aspectRatio = 4 / 3;
         let canvasWidth = containerWidth;
         let canvasHeight = containerWidth / aspectRatio;
-        
+
         // 如果高度超过容器,则按高度计算
         if (canvasHeight > containerHeight) {
             canvasHeight = containerHeight;
             canvasWidth = containerHeight * aspectRatio;
         }
-        
+
+        // 确保尺寸为正整数
+        canvasWidth = Math.max(100, Math.floor(canvasWidth));
+        canvasHeight = Math.max(100, Math.floor(canvasHeight));
+
         // 设置画布的实际像素尺寸
         this.canvas.width = canvasWidth;
         this.canvas.height = canvasHeight;

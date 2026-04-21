@@ -109,6 +109,35 @@ class ToolbarComponent {
                         <span class="tool-icon">🧹</span>
                         <span class="tool-label">橡皮擦</span>
                     </button>
+                    <button class="tool-btn" data-tool="fill" title="油漆桶">
+                        <span class="tool-icon">🪣</span>
+                        <span class="tool-label">填充</span>
+                    </button>
+                </div>
+
+                <div class="toolbar-divider"></div>
+
+                <!-- 魔法画笔区 -->
+                <div class="toolbar-section magic-brushes">
+                    <label class="section-label">✨ 魔法画笔:</label>
+                    <div class="magic-tools">
+                        <button class="tool-btn magic-btn" data-tool="glow" title="发光画笔 - 霓虹效果">
+                            <span class="tool-icon">💫</span>
+                            <span class="tool-label">发光</span>
+                        </button>
+                        <button class="tool-btn magic-btn" data-tool="rainbow" title="彩虹画笔 - 绚丽彩虹">
+                            <span class="tool-icon">🌈</span>
+                            <span class="tool-label">彩虹</span>
+                        </button>
+                        <button class="tool-btn magic-btn" data-tool="stars" title="星星画笔 - 闪烁星星">
+                            <span class="tool-icon">⭐</span>
+                            <span class="tool-label">星星</span>
+                        </button>
+                        <button class="tool-btn magic-btn" data-tool="bubbles" title="泡泡画笔 - 梦幻泡泡">
+                            <span class="tool-icon">🫧</span>
+                            <span class="tool-label">泡泡</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="toolbar-divider"></div>
@@ -118,8 +147,8 @@ class ToolbarComponent {
                     <label class="section-label">颜色:</label>
                     <div class="color-picker">
                         ${colors.map(color => `
-                            <button 
-                                class="color-option ${color.value === this.currentColor ? 'active' : ''}" 
+                            <button
+                                class="color-option ${color.value === this.currentColor ? 'active' : ''}"
                                 data-color="${color.value}"
                                 style="background-color: ${color.value}; ${color.value === '#FFFFFF' ? 'border: 2px solid #ddd;' : ''}"
                                 title="${color.name}"
@@ -127,10 +156,10 @@ class ToolbarComponent {
                         `).join('')}
                         <!-- 自定义颜色选择器 -->
                         <div class="custom-color-picker">
-                            <input 
-                                type="color" 
-                                id="custom-color-input" 
-                                class="color-input" 
+                            <input
+                                type="color"
+                                id="custom-color-input"
+                                class="color-input"
                                 value="${this.currentColor}"
                                 title="选择自定义颜色"
                             />
@@ -148,8 +177,8 @@ class ToolbarComponent {
                     <label class="section-label">粗细:</label>
                     <div class="size-picker">
                         ${sizes.map(size => `
-                            <button 
-                                class="size-option ${size.value === this.currentSize ? 'active' : ''}" 
+                            <button
+                                class="size-option ${size.value === this.currentSize ? 'active' : ''}"
                                 data-size="${size.value}"
                                 title="${size.name}"
                             >

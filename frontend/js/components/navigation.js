@@ -78,6 +78,7 @@ class Navigation {
      * 渲染导航栏
      */
     render() {
+        // 渲染导航栏主体
         this.container.innerHTML = `
             <nav class="navigation">
                 <!-- Logo和返回首页按钮 -->
@@ -131,29 +132,63 @@ class Navigation {
                 </div>
 
                 <!-- 移动端汉堡菜单按钮 -->
-                <button class="hamburger-menu" aria-label="菜单">
+                <button class="hamburger-menu" id="hamburgerMenuBtn" aria-label="菜单">
                     <span class="hamburger-line"></span>
                     <span class="hamburger-line"></span>
                     <span class="hamburger-line"></span>
                 </button>
-
-                <!-- 移动端导航菜单 -->
-                <div class="mobile-menu-overlay">
-                    <div class="mobile-menu">
-                        <button class="mobile-menu-close" aria-label="关闭菜单">✕</button>
-                        <ul class="navigation-menu">
-                            ${this.renderMenuItems()}
-                        </ul>
-                    </div>
-                </div>
             </nav>
         `;
+
+        // 渲染移动端菜单到 body 级别（全屏覆盖）
+        this.renderMobileMenu();
 
         // 绑定事件
         this.bindEvents();
 
         // 更新当前活动状态
         this.updateActiveState(this.currentPath);
+    }
+
+    /**
+     * 渲染移动端菜单（body级别，全屏覆盖）
+     */
+    renderMobileMenu() {
+        // 检查是否已存在移动端菜单
+        let mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+
+        if (!mobileMenuOverlay) {
+            // 创建移动端菜单容器
+            const menuContainer = document.createElement('div');
+            menuContainer.id = 'mobileMenuOverlay';
+            menuContainer.className = 'mobile-menu-overlay';
+            menuContainer.innerHTML = `
+                <div class="mobile-menu">
+                    <button class="mobile-menu-close" aria-label="关闭菜单">✕</button>
+
+                    <!-- 菜单项 -->
+                    <ul class="navigation-menu mobile-navigation-menu">
+                        ${this.renderMenuItems()}
+                    </ul>
+
+                    <!-- 底部操作区域 -->
+                    <div class="mobile-menu-footer">
+                        <div class="mobile-menu-item" id="mobileMenuItemProfile">
+                            <span class="mobile-menu-icon">👤</span>
+                            <span>个人信息</span>
+                        </div>
+                        <div class="mobile-menu-item" id="mobileMenuItemLogout">
+                            <span class="mobile-menu-icon">🚪</span>
+                            <span>退出登录</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(menuContainer);
+            this.mobileMenuOverlay = menuContainer;
+        } else {
+            this.mobileMenuOverlay = mobileMenuOverlay;
+        }
     }
 
     /**
@@ -184,8 +219,8 @@ class Navigation {
             });
         }
 
-        // 菜单项点击事件
-        const menuItems = this.container.querySelectorAll('.navigation-item');
+        // 桌面端菜单项点击事件
+        const menuItems = this.container.querySelectorAll('.desktop-menu .navigation-item');
         menuItems.forEach(item => {
             item.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -193,37 +228,67 @@ class Navigation {
                 if (typeof router !== 'undefined') {
                     router.navigate(path);
                 }
-                this.closeMobileMenu();
             });
         });
 
         // 汉堡菜单按钮点击事件
-        const hamburger = this.container.querySelector('.hamburger-menu');
+        const hamburger = this.container.querySelector('#hamburgerMenuBtn');
         if (hamburger) {
             hamburger.addEventListener('click', () => {
                 this.toggleMobileMenu();
             });
         }
 
-        // 移动端菜单关闭按钮
-        const closeBtn = this.container.querySelector('.mobile-menu-close');
-        if (closeBtn) {
-            closeBtn.addEventListener('click', () => {
-                this.closeMobileMenu();
+        // 移动端菜单事件（在body级别）
+        if (this.mobileMenuOverlay) {
+            // 移动端菜单项点击
+            const mobileMenuItems = this.mobileMenuOverlay.querySelectorAll('.mobile-navigation-menu .navigation-item');
+            mobileMenuItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const path = item.getAttribute('data-route');
+                    if (typeof router !== 'undefined') {
+                        router.navigate(path);
+                    }
+                    this.closeMobileMenu();
+                });
             });
-        }
 
-        // 点击遮罩层关闭菜单
-        const overlay = this.container.querySelector('.mobile-menu-overlay');
-        if (overlay) {
-            overlay.addEventListener('click', (e) => {
-                if (e.target === overlay) {
+            // 关闭按钮
+            const closeBtn = this.mobileMenuOverlay.querySelector('.mobile-menu-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    this.closeMobileMenu();
+                });
+            }
+
+            // 点击遮罩层关闭
+            this.mobileMenuOverlay.addEventListener('click', (e) => {
+                if (e.target === this.mobileMenuOverlay) {
                     this.closeMobileMenu();
                 }
             });
+
+            // 个人信息点击
+            const mobileMenuItemProfile = this.mobileMenuOverlay.querySelector('#mobileMenuItemProfile');
+            if (mobileMenuItemProfile) {
+                mobileMenuItemProfile.addEventListener('click', () => {
+                    this.showProfileModal();
+                    this.closeMobileMenu();
+                });
+            }
+
+            // 退出登录点击
+            const mobileMenuItemLogout = this.mobileMenuOverlay.querySelector('#mobileMenuItemLogout');
+            if (mobileMenuItemLogout) {
+                mobileMenuItemLogout.addEventListener('click', () => {
+                    this.handleLogout();
+                    this.closeMobileMenu();
+                });
+            }
         }
 
-        // 个人信息菜单项点击
+        // 个人信息菜单项点击 - 桌面端
         const menuItemProfile = this.container.querySelector('#menuItemProfile');
         if (menuItemProfile) {
             menuItemProfile.addEventListener('click', () => {
@@ -231,7 +296,7 @@ class Navigation {
             });
         }
 
-        // 退出登录菜单项点击
+        // 退出登录菜单项点击 - 桌面端
         const menuItemLogout = this.container.querySelector('#menuItemLogout');
         if (menuItemLogout) {
             menuItemLogout.addEventListener('click', () => {
@@ -247,19 +312,35 @@ class Navigation {
     updateActiveState(path) {
         this.currentPath = path;
 
-        // 移除所有活动状态
-        const allItems = this.container.querySelectorAll('.navigation-item');
-        allItems.forEach(item => {
+        // 移除桌面端菜单的活动状态
+        const desktopItems = this.container.querySelectorAll('.desktop-menu .navigation-item');
+        desktopItems.forEach(item => {
             item.classList.remove('active');
         });
 
-        // 添加当前路径的活动状态
-        const activeItems = this.container.querySelectorAll(`[data-route="${path}"]`);
-        activeItems.forEach(item => {
+        // 添加桌面端当前路径的活动状态
+        const activeDesktopItems = this.container.querySelectorAll(`.desktop-menu [data-route="${path}"]`);
+        activeDesktopItems.forEach(item => {
             if (item.classList.contains('navigation-item')) {
                 item.classList.add('active');
             }
         });
+
+        // 移动端菜单的活动状态
+        if (this.mobileMenuOverlay) {
+            const mobileItems = this.mobileMenuOverlay.querySelectorAll('.mobile-navigation-menu .navigation-item');
+            mobileItems.forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // 添加移动端当前路径的活动状态
+            const activeMobileItems = this.mobileMenuOverlay.querySelectorAll(`.mobile-navigation-menu [data-route="${path}"]`);
+            activeMobileItems.forEach(item => {
+                if (item.classList.contains('navigation-item')) {
+                    item.classList.add('active');
+                }
+            });
+        }
     }
 
     /**
@@ -267,15 +348,14 @@ class Navigation {
      */
     toggleMobileMenu() {
         this.isMobileMenuOpen = !this.isMobileMenuOpen;
-        const overlay = this.container.querySelector('.mobile-menu-overlay');
-        const hamburger = this.container.querySelector('.hamburger-menu');
+        const hamburger = this.container.querySelector('#hamburgerMenuBtn');
 
-        if (overlay) {
+        if (this.mobileMenuOverlay) {
             if (this.isMobileMenuOpen) {
-                overlay.classList.add('active');
+                this.mobileMenuOverlay.classList.add('active');
                 document.body.style.overflow = 'hidden';
             } else {
-                overlay.classList.remove('active');
+                this.mobileMenuOverlay.classList.remove('active');
                 document.body.style.overflow = '';
             }
         }
@@ -328,7 +408,7 @@ class Navigation {
             }
         }
 
-        // 获取 DOM 元素
+        // 获取 DOM 元素 - 桌面端
         const avatar = this.container.querySelector('#userAvatar');
         const avatarInitial = this.container.querySelector('#avatarInitial');
         const dropdownAvatar = this.container.querySelector('#dropdownAvatar');
@@ -356,7 +436,7 @@ class Navigation {
         const displayName = user.nickname || user.username || '';
         const initial = this.getInitial(displayName);
 
-        // 更新头像显示
+        // 更新头像显示 - 桌面端
         if (user.avatar_url) {
             const avatarUrl = user.avatar_url + '?t=' + Date.now();
             if (avatar) {
@@ -388,7 +468,7 @@ class Navigation {
             }
         }
 
-        // 更新下拉菜单用户信息
+        // 更新下拉菜单用户信息 - 桌面端
         if (dropdownUserName) dropdownUserName.textContent = displayName;
         if (dropdownUserRole) {
             const roleMap = { patient: '患儿', admin: '管理员' };
@@ -490,6 +570,7 @@ class Navigation {
      * 更新小红花显示
      */
     updateFlowersDisplay() {
+        // 桌面端
         const countEl = this.container.querySelector('#flowersCount');
         if (countEl) {
             countEl.textContent = this.totalFlowers;
@@ -538,9 +619,18 @@ class Navigation {
      */
     destroy() {
         window.removeEventListener('resize', this.handleResize);
+
+        // 清理导航栏容器
         if (this.container) {
             this.container.innerHTML = '';
         }
+
+        // 清理移动端菜单（body级别）
+        if (this.mobileMenuOverlay && this.mobileMenuOverlay.parentNode) {
+            this.mobileMenuOverlay.parentNode.removeChild(this.mobileMenuOverlay);
+            this.mobileMenuOverlay = null;
+        }
+
         this.initialized = false;
     }
 }

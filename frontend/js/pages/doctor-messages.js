@@ -183,6 +183,8 @@ class DoctorMessagesPage {
                     background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
                     display: flex;
                     flex-direction: column;
+                    overflow-x: hidden;
+                    max-width: 100vw;
                 }
 
                 /* ========================================
@@ -668,7 +670,7 @@ class DoctorMessagesPage {
                     border-radius: 16px;
                     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
                     width: auto;
-                    min-width: 580px;
+                    max-width: 95vw;
                     overflow: hidden;
                     display: none;
                     z-index: 1000;
@@ -841,24 +843,91 @@ class DoctorMessagesPage {
                    响应式
                    ======================================== */
                 @media (max-width: 768px) {
+                    html, body { overflow-x: hidden; }
+                    .doctor-messages-page { overflow-x: hidden; }
+                    .messages-main { padding: 12px; overflow-x: hidden; }
+                    .messages-toolbar { flex-wrap: wrap; }
+                    .messages-toolbar .search-box { max-width: 100%; }
                     .messages-layout {
                         flex-direction: column;
                         height: auto;
                         min-height: 500px;
                     }
-
                     .conversations-panel {
                         width: 100%;
                         max-height: 250px;
                     }
-
                     .messages-panel {
                         min-height: 350px;
                     }
-
+                    /* 模板面板移动端优化 - 紧凑标签样式 */
                     .template-panel {
-                        width: 90%;
+                        width: calc(100% - 24px);
+                        max-width: calc(100vw - 24px);
+                        left: 50%;
+                        transform: translateX(-50%);
+                        bottom: 70px;
+                        border-radius: 12px;
                     }
+                    .template-header {
+                        padding: 8px 12px;
+                    }
+                    .template-header h4 {
+                        font-size: 12px;
+                    }
+                    .template-list {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 6px;
+                        padding: 8px;
+                        max-height: 200px;
+                        overflow-y: auto;
+                    }
+                    .template-item {
+                        padding: 6px 10px;
+                        border-radius: 14px;
+                        white-space: nowrap;
+                        flex: 0 0 auto;
+                    }
+                    .template-title {
+                        font-size: 11px;
+                    }
+                    .template-icon {
+                        font-size: 12px;
+                    }
+                    /* 消息输入区优化 */
+                    .message-input-area { padding: 10px; }
+                    .input-tools { flex-wrap: wrap; }
+                    .input-main { flex-wrap: wrap; }
+                    .input-main textarea { min-height: 40px; }
+                    .send-btn { width: 100%; margin-top: 8px; }
+                    /* 新建会话弹窗优化 */
+                    .new-conversation-dialog { width: 95%; max-width: 95vw; }
+                }
+
+                @media (max-width: 480px) {
+                    .messages-main { padding: 10px; }
+                    .template-panel {
+                        width: calc(100% - 16px);
+                        max-width: calc(100vw - 16px);
+                        bottom: 65px;
+                        border-radius: 10px;
+                    }
+                    .template-header { padding: 6px 10px; }
+                    .template-header h4 { font-size: 11px; }
+                    .template-list {
+                        gap: 5px;
+                        padding: 6px;
+                        max-height: 180px;
+                    }
+                    .template-item {
+                        padding: 5px 8px;
+                        border-radius: 12px;
+                    }
+                    .template-title { font-size: 10px; }
+                    .template-icon { font-size: 11px; }
+                    .btn-new-chat { padding: 8px 14px; font-size: 13px; }
+                    .message-bubble { max-width: 85%; }
                 }
 
                 /* ========================================

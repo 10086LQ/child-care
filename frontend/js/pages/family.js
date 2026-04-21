@@ -10,6 +10,7 @@ class FamilyPage {
     this.messages = [];
     this.tasks = [];
     this.doctorTasks = []; // 医生发布的任务
+    this.conversation = null; // 当前会话
     this.defaultTasks = [
       {
         id: 1,
@@ -53,12 +54,12 @@ class FamilyPage {
   // 初始化页面数据（从后端加载）
   async init() {
     try {
-      // 并行加载所有数据（包括医生任务）
-      const [tasksResult, completionsResult, messagesResult, doctorTasksResult] = await Promise.all([
+      // 并行加载所有数据（包括医生任务和会话）
+      const [tasksResult, completionsResult, doctorTasksResult, conversationsResult] = await Promise.all([
         window.authService.getTasks().catch(() => ({ data: [] })),
         window.authService.getTaskCompletions().catch(() => ({ data: [] })),
-        window.authService.getMessages().catch(() => ({ data: [] })),
-        window.authService.getPatientDoctorTasks().catch(() => ({ data: [] }))
+        window.authService.getPatientDoctorTasks().catch(() => ({ data: [] })),
+        window.authService.getConversations().catch(() => ({ data: [] }))
       ]);
 
       // 合并默认任务和自定义任务
@@ -66,60 +67,172 @@ class FamilyPage {
       this.tasks = [...this.defaultTasks, ...customTasks.filter(t => !t.is_default)];
 
       this.completedTasks = completionsResult.data || [];
-      this.messages = messagesResult.data || [];
       this.doctorTasks = doctorTasksResult.data || [];
 
-      // 如果没有消息，添加默认消息
-      if (this.messages.length === 0) {
-        this.messages = this.getDefaultMessages();
+      // 获取第一个会话（患儿通常只有一个医生会话）
+      const conversations = conversationsResult?.data || [];
+      if (conversations.length > 0) {
+        this.conversation = conversations[0];
+        // 加载会话消息
+        await this.loadConversationMessages();
       }
     } catch (error) {
       console.error('加载页面数据失败:', error);
       // 使用默认数据
       this.tasks = [...this.defaultTasks];
       this.completedTasks = [];
-      this.messages = this.getDefaultMessages();
       this.doctorTasks = [];
+      this.conversation = null;
+      this.messages = [];
     }
   }
 
-  // 获取默认消息
-  getDefaultMessages() {
-    return [
-      {
-        id: 1,
-        from: '李医生',
-        subject: '关于孩子的情绪变化',
-        preview: '您好,根据您的描述,孩子最近的情绪波动是正常的...',
-        content: '您好,根据您的描述,孩子最近的情绪波动是正常的。在医疗环境中,儿童出现焦虑、恐惧等情绪是很常见的反应。建议您:\n\n1. 保持耐心和理解,给予孩子足够的安全感\n2. 通过绘画、游戏等方式帮助孩子表达情绪\n3. 建立规律的作息,保持日常活动的稳定性\n4. 如有需要,可以预约心理咨询\n\n祝孩子早日康复!',
-        date: '2024-02-10 14:30',
-        is_read: false,
-        avatar: '👨‍⚕️'
-      },
-      {
-        id: 2,
-        from: '王护士',
-        subject: '明天的检查安排',
-        preview: '明天上午9点需要做常规检查,请提前做好准备...',
-        content: '明天上午9点需要做常规检查,请提前做好准备:\n\n1. 早上空腹,不要进食\n2. 穿着宽松舒适的衣服\n3. 提前15分钟到达\n4. 带上孩子喜欢的玩具或绘本\n\n如有任何问题,请随时联系我们。',
-        date: '2024-02-09 16:45',
-        is_read: false,
-        avatar: '👩‍⚕️'
-      },
-      {
-        id: 3,
-        from: '心理咨询师',
-        subject: '绘画作品分析反馈',
-        preview: '孩子的画作显示出积极的情绪变化,这是很好的信号...',
-        content: '孩子的画作显示出积极的情绪变化,这是很好的信号!\n\n从最近的作品中可以看到:\n- 色彩运用更加丰富明亮\n- 画面构图更加完整\n- 出现了更多积极的元素(太阳、花朵、笑脸等)\n\n这说明艺术疗法对孩子产生了积极影响。建议继续保持每天的创作习惯,让孩子通过艺术自由表达内心感受。',
-        date: '2024-02-08 10:20',
-        is_read: false,
-        avatar: '👨‍🏫'
-      }
-    ];
+  // 加载会话消息
+  async loadConversationMessages() {
+    if (!this.conversation) return;
+
+    try {
+      const response = await window.authService.getConversationMessages(this.conversation.id);
+      this.messages = response?.data || [];
+    } catch (error) {
+      console.error('加载会话消息失败:', error);
+      this.messages = [];
+    }
   }
 
-  // 渲染页面
+  // 渲染聊天区域
+  renderChatArea() {
+    if (!this.conversation) {
+      return `
+        <div class="chat-empty-state">
+          <div class="chat-empty-icon">💬</div>
+          <p>暂无会话</p>
+          <p class="hint">发送消息给医生开始沟通</p>
+          <button class="btn-start-chat" id="start-chat-btn">开始沟通</button>
+        </div>
+      `;
+    }
+
+    const doctor = this.conversation.doctor || {};
+    const doctorName = doctor.nickname || doctor.username || '医生';
+
+    return `
+      <div class="chat-header">
+        <div class="chat-header-avatar">👨‍⚕️</div>
+        <div class="chat-header-info">
+          <span class="chat-header-name">${doctorName}</span>
+          <span class="chat-header-status">在线</span>
+        </div>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        ${this.renderChatMessages()}
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-wrapper">
+          <textarea
+            id="chat-input"
+            class="chat-input"
+            placeholder="输入消息..."
+            rows="1"
+          ></textarea>
+          <button class="chat-send-btn" id="chat-send-btn">发送</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // 渲染聊天消息（医生端风格）
+  renderChatMessages() {
+    if (this.messages.length === 0) {
+      return `
+        <div class="chat-empty-messages">
+          <p>暂无消息记录</p>
+          <p class="hint">发送第一条消息开始对话</p>
+        </div>
+      `;
+    }
+
+    return this.messages.map(msg => {
+      const isSent = msg.sender_role === 'patient';
+      const time = new Date(msg.created_at).toLocaleString('zh-CN');
+
+      return `
+        <div class="chat-message ${isSent ? 'sent' : 'received'}">
+          <div class="message-bubble ${isSent ? 'sent' : 'received'}">
+            <div class="message-text">${msg.content.replace(/\n/g, '<br>')}</div>
+            <div class="message-time">${time}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 创建或获取会话
+  async createOrGetConversation() {
+    try {
+      const response = await window.authService.createConversation();
+      this.conversation = response?.data;
+      await this.loadConversationMessages();
+      return this.conversation;
+    } catch (error) {
+      console.error('创建会话失败:', error);
+      throw error;
+    }
+  }
+
+  // 处理聊天发送
+  async handleChatSend() {
+    const chatInput = this.container.querySelector('#chat-input');
+    const content = chatInput.value.trim();
+
+    if (!content) {
+      this.showNotification('请输入消息内容', 'warning');
+      return;
+    }
+
+    // 如果没有会话，先创建
+    if (!this.conversation) {
+      try {
+        await this.createOrGetConversation();
+      } catch (error) {
+        this.showNotification('创建会话失败，请稍后重试', 'error');
+        return;
+      }
+    }
+
+    try {
+      await window.authService.sendConversationMessage(this.conversation.id, {
+        content: content
+      });
+
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+
+      // 重新加载消息
+      await this.loadConversationMessages();
+
+      // 只更新消息区域
+      const chatMessages = this.container.querySelector('#chat-messages');
+      if (chatMessages) {
+        chatMessages.innerHTML = this.renderChatMessages();
+        // 滚动到底部
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      this.showNotification('消息发送成功! 📨', 'success');
+    } catch (error) {
+      console.error('发送消息失败:', error);
+      this.showNotification('发送失败: ' + error.message, 'error');
+    }
+  }
+
+  // 滚动到底部
+  scrollToBottom() {
+    const messages = this.container.querySelector('#chat-messages');
+    if (messages) {
+      messages.scrollTop = messages.scrollHeight;
+    }
+  }
   async render() {
     // 先加载数据
     await this.init();
@@ -170,14 +283,13 @@ class FamilyPage {
           </div>
         </section>
 
-        <!-- 安全沟通区部分 -->
+        <!-- 安全沟通区部分 - 与医生端风格一致 -->
         <section class="communication-section">
           <h2>安全沟通区</h2>
-          <p class="section-description">与医护人员安全私密地交流,获得专业指导</p>
+          <p class="section-description">与医护人员安全私密地交流，获得专业指导</p>
 
-          <div class="communication-area">
-            ${this.renderMessageForm()}
-            ${this.renderMessages()}
+          <div class="chat-container">
+            ${this.renderChatArea()}
           </div>
         </section>
 
@@ -257,23 +369,58 @@ class FamilyPage {
       });
     });
 
-    // 消息发送表单
-    const messageForm = this.container.querySelector('.message-form');
-    if (messageForm) {
-      messageForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        this.handleSendMessage();
+    // 聊天输入框自动调整高度
+    const chatInput = this.container.querySelector('#chat-input');
+    if (chatInput) {
+      chatInput.addEventListener('input', (e) => {
+        e.target.style.height = 'auto';
+        e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
+      });
+
+      // Enter发送，Shift+Enter换行
+      chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          this.handleChatSend();
+        }
       });
     }
 
-    // 消息项点击
-    const messageItems = this.container.querySelectorAll('.message-item');
-    messageItems.forEach(item => {
-      item.addEventListener('click', (e) => {
-        const messageId = parseInt(e.currentTarget.dataset.messageId);
-        this.showMessageModal(messageId);
+    // 发送按钮
+    const chatSendBtn = this.container.querySelector('#chat-send-btn');
+    if (chatSendBtn) {
+      chatSendBtn.addEventListener('click', () => {
+        this.handleChatSend();
       });
-    });
+    }
+
+    // 开始沟通按钮
+    const startChatBtn = this.container.querySelector('#start-chat-btn');
+    if (startChatBtn) {
+      startChatBtn.addEventListener('click', async () => {
+        try {
+          startChatBtn.disabled = true;
+          startChatBtn.textContent = '创建会话中...';
+
+          await this.createOrGetConversation();
+
+          // 重新渲染聊天区域
+          const chatContainer = this.container.querySelector('.chat-container');
+          if (chatContainer) {
+            chatContainer.innerHTML = this.renderChatArea();
+            this.bindEvents(); // 重新绑定事件
+            this.scrollToBottom();
+          }
+        } catch (error) {
+          this.showNotification('创建会话失败', 'error');
+          startChatBtn.disabled = false;
+          startChatBtn.textContent = '开始沟通';
+        }
+      });
+    }
+
+    // 滚动到底部
+    setTimeout(() => this.scrollToBottom(), 100);
   }
 
   // 渲染疗愈任务
@@ -1348,163 +1495,6 @@ class FamilyPage {
         <div class="video-placeholder">
           <div class="video-icon">🎬</div>
           <p>敬请期待</p>
-        </div>
-      </div>
-    `, '关闭');
-  }
-
-  // 渲染留言表单
-  renderMessageForm() {
-    return `
-      <div class="message-form-container">
-        <h3>发送消息</h3>
-        <form class="message-form">
-          <div class="form-group">
-            <label for="message-subject">主题</label>
-            <input
-              type="text"
-              id="message-subject"
-              class="form-input"
-              placeholder="请输入消息主题"
-              required
-            >
-          </div>
-          <div class="form-group">
-            <label for="message-content">内容</label>
-            <textarea
-              id="message-content"
-              class="form-textarea"
-              rows="5"
-              placeholder="在这里写下你想咨询的问题或想说的话..."
-              required
-            ></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary">
-            发送消息
-          </button>
-        </form>
-      </div>
-    `;
-  }
-
-  // 处理发送消息
-  async handleSendMessage() {
-    const subjectInput = this.container.querySelector('#message-subject');
-    const contentInput = this.container.querySelector('#message-content');
-
-    const subject = subjectInput.value.trim();
-    const content = contentInput.value.trim();
-
-    if (!subject || !content) {
-      this.showNotification('请填写完整的消息内容', 'warning');
-      return;
-    }
-
-    try {
-      await window.authService.sendMessage(subject, content);
-
-      subjectInput.value = '';
-      contentInput.value = '';
-
-      this.showNotification('消息发送成功! 医护人员会尽快回复 📨', 'success');
-      await this.render();
-    } catch (error) {
-      console.error('发送消息失败:', error);
-      this.showNotification('发送失败: ' + error.message, 'error');
-    }
-  }
-
-  // 渲染消息列表
-  renderMessages() {
-    // 按时间排序（最新在前）
-    const sortedMessages = [...this.messages].sort((a, b) =>
-      new Date(b.created_at) - new Date(a.created_at)
-    );
-
-    return `
-      <div class="messages-container">
-        <h3>💬 与医生的对话</h3>
-        <div class="messages-list">
-          ${sortedMessages.length === 0 ? `
-            <div class="empty-messages">
-              <p>暂无消息记录</p>
-              <p class="hint">发送消息给医生开始沟通</p>
-            </div>
-          ` : sortedMessages.map(msg => {
-            // 判断消息方向：新版用 sender_role，旧版用 is_sent
-            const isSent = msg.sender_role === 'patient' || msg.is_sent;
-            const isReceived = !isSent;
-
-            // 获取发送者名称
-            const fromName = isSent
-              ? '我'
-              : (msg.sender?.nickname || msg.sender?.username || msg.from || '医生');
-
-            // 获取消息内容
-            const content = msg.content || '';
-
-            return `
-              <div class="message-item ${isSent ? 'sent' : 'received'} ${!msg.is_read && isReceived ? 'unread' : ''}"
-                   data-message-id="${msg.id}">
-                <div class="message-avatar">${isSent ? '👤' : '👨‍⚕️'}</div>
-                <div class="message-content">
-                  <div class="message-header">
-                    <span class="message-from">${fromName}</span>
-                    <span class="message-date">${new Date(msg.created_at).toLocaleString('zh-CN')}</span>
-                  </div>
-                  ${msg.subject && !msg.sender_role ? `<h4 class="message-subject">${msg.subject}</h4>` : ''}
-                  <p class="message-preview">${content.substring(0, 80)}${content.length > 80 ? '...' : ''}</p>
-                </div>
-                ${!msg.is_read && isReceived ? '<span class="unread-badge">新</span>' : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  // 显示消息详情模态框
-  async showMessageModal(messageId) {
-    const message = this.messages.find(m => m.id === messageId);
-    if (!message) return;
-
-    // 判断消息方向
-    const isSent = message.sender_role === 'patient' || message.is_sent;
-    const isReceived = !isSent;
-
-    // 标记为已读（只标记接收的消息）
-    if (!message.is_read && isReceived) {
-      try {
-        await window.authService.markMessageRead(messageId);
-        message.is_read = true;
-      } catch (error) {
-        console.error('标记已读失败:', error);
-      }
-    }
-
-    // 获取发送者名称
-    const fromName = isSent
-      ? '我'
-      : (message.sender?.nickname || message.sender?.username || message.from || '医生');
-
-    // 获取消息内容
-    const content = message.content || '';
-
-    this.showModal(`
-      <div class="message-detail">
-        <div class="message-detail-header">
-          <div class="message-detail-avatar">${isSent ? '👤' : '👨‍⚕️'}</div>
-          <div class="message-detail-info">
-            <h3>${message.subject || (isSent ? '发给医生的消息' : '来自医生的消息')}</h3>
-            <p class="message-detail-meta">
-              <span>${isSent ? '发送给: 医生' : '来自: ' + fromName}</span>
-              <span>${new Date(message.created_at).toLocaleString('zh-CN')}</span>
-            </p>
-          </div>
-        </div>
-        <div class="message-detail-content">
-          ${content.split('\n').map(line => `<p>${line}</p>`).join('')}
         </div>
       </div>
     `, '关闭');

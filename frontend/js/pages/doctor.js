@@ -202,6 +202,8 @@ class DoctorPage {
                     background: linear-gradient(180deg, #FFF5F7 0%, #F0F8FF 50%, #FFFACD 100%);
                     display: flex;
                     flex-direction: column;
+                    overflow-x: hidden;
+                    max-width: 100vw;
                 }
 
                 /* ========================================

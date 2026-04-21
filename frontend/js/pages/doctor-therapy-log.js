@@ -549,6 +549,52 @@ class DoctorTherapyLogPage {
                     width: 14px;
                     height: 14px;
                 }
+
+                /* 响应式设计 */
+                @media (max-width: 768px) {
+                    html, body { overflow-x: hidden; max-width: 100vw; }
+                    .doctor-therapy-log-page { overflow-x: hidden; }
+                    .therapy-log-main { padding: 16px; overflow-x: hidden; }
+                    .page-title { font-size: 22px; }
+                    .page-subtitle { font-size: 13px; }
+                    .therapy-toolbar {
+                        flex-direction: column;
+                        gap: 12px;
+                        align-items: stretch;
+                    }
+                    .filter-group { flex-wrap: wrap; }
+                    .filter-select { flex: 1; min-width: 0; }
+                    .session-count { text-align: center; }
+                    .therapy-session-card {
+                        flex-direction: column;
+                        gap: 12px;
+                    }
+                    .session-thumbnail { width: 100%; height: 150px; }
+                    .session-header { flex-direction: column; gap: 8px; }
+                    .session-meta { flex-wrap: wrap; gap: 8px; }
+                    .session-actions { flex-direction: row; justify-content: flex-start; }
+                    .therapy-detail-modal .modal-content { width: 95%; max-height: 90vh; }
+                    .therapy-detail-modal .modal-body { padding: 16px; }
+                    .dialogue-message .message-content { max-width: 90%; }
+                }
+
+                @media (max-width: 480px) {
+                    .therapy-log-main { padding: 12px; }
+                    .page-title { font-size: 18px; }
+                    .page-title-section { margin-bottom: 16px; }
+                    .filter-select { padding: 6px 10px; font-size: 13px; }
+                    .therapy-session-card { padding: 12px; }
+                    .session-thumbnail { height: 120px; }
+                    .session-title { font-size: 14px; }
+                    .session-patient { font-size: 13px; }
+                    .session-meta { font-size: 12px; }
+                    .session-summary { font-size: 13px; }
+                    .btn-analyze { padding: 6px 12px; font-size: 12px; }
+                    .therapy-detail-modal .modal-header { padding: 12px 16px; }
+                    .therapy-detail-modal .modal-header h3 { font-size: 16px; }
+                    .dialogue-messages { padding: 10px; }
+                    .dialogue-message .message-content { font-size: 13px; padding: 8px 12px; }
+                }
             </style>
         `;
     }
