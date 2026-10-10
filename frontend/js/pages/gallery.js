@@ -115,7 +115,7 @@ class GalleryPage {
                     <div class="story-cards">
                         <div class="story-card" data-gallery-id="1">
                             <div class="story-card-cover">
-                                <img src="/picture/01.webp" alt="检查不可怕" />
+                                <img src="/picture/01.webp" alt="检查不可怕" onerror="this.src='/assets/cloud.webp'" />
                                 <div class="story-card-overlay">
                                     <h3 class="story-card-title">检查不可怕</h3>
                                     <p class="story-card-subtitle">点击翻开故事书 📖</p>
@@ -125,7 +125,7 @@ class GalleryPage {
 
                         <div class="story-card" data-gallery-id="2">
                             <div class="story-card-cover">
-                                <img src="/picture/11.webp" alt="治疗小勇士" />
+                                <img src="/picture/11.webp" alt="治疗小勇士" onerror="this.src='/assets/cloud.webp'" />
                                 <div class="story-card-overlay">
                                     <h3 class="story-card-title">治疗小勇士</h3>
                                     <p class="story-card-subtitle">点击翻开故事书 📖</p>
@@ -150,7 +150,7 @@ class GalleryPage {
                     <div class="icp-info">
                         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">晋ICP备2026002531号</a>
                         <a href="http://www.beian.gov.cn/portal/recordQuery?token=14020202003010" target="_blank" rel="noopener noreferrer" class="police-record">
-                            <img class="police-icon" src="/picture/beian-gongan.png" alt="公安备案图标">
+                            <img class="police-icon" src="/picture/beian-gongan.svg" alt="公安备案图标">
                             晋公网安备14020202003010号
                         </a>
                     </div>
@@ -1069,7 +1069,7 @@ class GalleryDetailPage {
         const viewerStartIndex = unlockedImages.findIndex(img => img.id === startImage.id);
 
         const imageData = unlockedImages.map(img => ({
-            src: img.image_url,
+            src: this._getResourceUrl(img.image_url),
             alt: img.title || '第' + img.image_order + '页'
         }));
 

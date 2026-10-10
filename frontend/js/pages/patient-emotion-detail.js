@@ -44,7 +44,10 @@ class PatientEmotionDetailPage {
                 <header class="detail-header">
                     <button class="back-btn" id="backBtn">← 返回</button>
                     <h1 id="pageTitle">患者情绪详情</h1>
-                    <div style="width: 60px;"></div>
+                    <button class="export-pdf-btn" id="exportPdfBtn">
+                        <span class="export-icon">📄</span>
+                        <span class="export-text">导出 PDF</span>
+                    </button>
                 </header>
 
                 <main class="detail-main">
@@ -110,6 +113,32 @@ class PatientEmotionDetailPage {
                     transition: all 0.3s; white-space: nowrap;
                 }
                 .back-btn:hover { background: #E9E9EB; }
+
+                /* 导出按钮 */
+                .export-pdf-btn {
+                    background: linear-gradient(135deg, #FF69B4, #FFB6C1);
+                    border: none;
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    font-size: 14px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    transition: all 0.3s;
+                    white-space: nowrap;
+                }
+                .export-pdf-btn:hover {
+                    background: linear-gradient(135deg, #FF1493, #FF69B4);
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+                }
+                .export-pdf-btn.loading {
+                    opacity: 0.7;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                }
 
                 /* 主内容 */
                 .detail-main { flex: 1; padding: 20px; max-width: 1000px; margin: 0 auto; width: 100%; overflow-x: hidden; }
@@ -543,6 +572,12 @@ class PatientEmotionDetailPage {
             });
         }
 
+        // 导出PDF按钮
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        if (exportPdfBtn) {
+            exportPdfBtn.addEventListener('click', () => this.exportToPDF());
+        }
+
         // 图表切换
         document.querySelectorAll('.chart-toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -552,6 +587,615 @@ class PatientEmotionDetailPage {
                 this.renderChart();
             });
         });
+    }
+
+    // ========================================
+    // PDF导出功能
+    // ========================================
+    async exportToPDF() {
+        const exportBtn = document.getElementById('exportPdfBtn');
+        const exportText = exportBtn.querySelector('.export-text');
+        const originalText = exportText.textContent;
+
+        // 显示加载状态
+        exportBtn.classList.add('loading');
+        exportText.textContent = '正在生成...';
+
+        let tempContainer = null;
+
+        try {
+            // 1. 动态加载 html2pdf.js
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
+
+            // 2. 获取当前图表canvas并转换为图片
+            const chartImageToday = this.generateChartImage('today');
+            const chartImageWeek = this.generateChartImage('week');
+
+            // 3. 创建临时容器（离屏渲染）
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-container';
+            tempContainer.style.cssText = `
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+                width: 800px;
+                background-color: #ffffff;
+                z-index: -1;
+                overflow: visible;
+            `;
+
+            // 4. 生成PDF内容
+            const patientName = this.patientData?.nickname || this.patientData?.username || '患者';
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('zh-CN');
+
+            tempContainer.innerHTML = `
+                <div class="pdf-content" style="padding: 30px; font-family: 'Microsoft YaHei', sans-serif;">
+                    <!-- 标题 -->
+                    <h1 style="text-align: center; color: #2C3E50; font-size: 24px; margin-bottom: 10px;">
+                        患者情绪趋势报告
+                    </h1>
+                    <p style="text-align: center; color: #666; font-size: 14px; margin-bottom: 30px;">
+                        患者：${patientName} &nbsp;|&nbsp; 生成日期：${dateStr}
+                    </p>
+
+                    <!-- 患者信息卡片 -->
+                    <div class="pdf-card" style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            👤 患者信息
+                        </h2>
+                        <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+                            <div style="flex: 1;">
+                                <p style="margin: 8px 0; color: #333;"><strong>姓名：</strong>${patientName}</p>
+                                <p style="margin: 8px 0; color: #333;"><strong>总记录数：</strong>${this.emotions.length} 条</p>
+                            </div>
+                            <div style="flex: 1;">
+                                <p style="margin: 8px 0; color: #333;"><strong>平均情绪分：</strong>${this.calculateAvgScore()}</p>
+                                <p style="margin: 8px 0; color: #333;"><strong>注册时间：</strong>${this.patientData?.created_at ? new Date(this.patientData.created_at).toLocaleDateString('zh-CN') : '--'}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 当天情绪趋势图 -->
+                    ${chartImageToday ? `
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📊 当天情绪趋势图
+                        </h2>
+                        <img src="${chartImageToday}" style="width: 100%; max-width: 700px; display: block; margin: 0 auto;">
+                    </div>
+                    ` : ''}
+
+                    <!-- 当天情绪趋势表 -->
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📋 当天情绪趋势
+                        </h2>
+                        ${this.generateTodayTableHTML()}
+                    </div>
+
+                    <!-- 本周情绪趋势图 -->
+                    ${chartImageWeek ? `
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📈 本周情绪趋势图
+                        </h2>
+                        <img src="${chartImageWeek}" style="width: 100%; max-width: 700px; display: block; margin: 0 auto;">
+                    </div>
+                    ` : ''}
+
+                    <!-- 本周情绪趋势表 -->
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📋 本周情绪趋势
+                        </h2>
+                        ${this.generateWeekTableHTML()}
+                    </div>
+
+                    <!-- 页脚 -->
+                    <div style="text-align: center; color: #999; font-size: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+                        <p>童心画语 - 华北理工大学</p>
+                        <p style="color: #ccc;">本报告由系统自动生成，仅供参考</p>
+                    </div>
+                </div>
+            `;
+
+            // 5. 添加到body
+            document.body.appendChild(tempContainer);
+
+            // 5. 样式固化
+            this.forceSolidStyles(tempContainer);
+
+            // 6. 配置参数
+            const options = {
+                margin: [15, 10, 15, 10],
+                filename: `${patientName}_情绪趋势报告_${this.formatDate(today)}.pdf`,
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 800
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                }
+            };
+
+            // 7. 生成PDF
+            await html2pdf().set(options).from(tempContainer.querySelector('.pdf-content')).save();
+
+            // 提示成功
+            if (typeof Notification !== 'undefined' && Notification.show) {
+                Notification.show('PDF导出成功', 'success');
+            }
+
+        } catch (error) {
+            console.error('导出PDF失败:', error);
+            alert('导出PDF失败，请稍后重试');
+        } finally {
+            // 8. 清理临时容器
+            if (tempContainer && tempContainer.parentNode) {
+                document.body.removeChild(tempContainer);
+            }
+            exportBtn.classList.remove('loading');
+            exportText.textContent = originalText;
+        }
+    }
+
+    // 生成当天情绪趋势表格HTML
+    generateTodayTableHTML() {
+        const today = new Date().toLocaleDateString('zh-CN');
+        const todayRecords = this.emotions.filter(e => {
+            const date = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+            return date === today;
+        });
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        const emotionScore = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        if (todayRecords.length === 0) {
+            return `<p style="text-align: center; color: #999; padding: 30px;">今天暂无情绪记录</p>`;
+        }
+
+        const rows = todayRecords.map(e => `
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                    ${new Date(e.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+                </td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                    ${emotionEmoji[e.emotion] || '😐'} ${e.emotion}
+                </td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                    ${emotionScore[e.emotion] || 3}
+                </td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">
+                    ${e.note || '--'}
+                </td>
+            </tr>
+        `).join('');
+
+        return `
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f5f5f5;">
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">时间</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">情绪</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">分数</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">备注</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <p style="color: #666; font-size: 12px; margin-top: 10px;">
+                📊 今日共 ${todayRecords.length} 条记录 | 平均分：${this.calculateAvgScoreForRecords(todayRecords)}
+            </p>
+        `;
+    }
+
+    // 生成本周情绪趋势表格HTML
+    generateWeekTableHTML() {
+        const now = new Date();
+        const currentDay = now.getDay();
+        const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() + mondayOffset);
+        weekStart.setHours(0, 0, 0, 0);
+
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        const weekRecords = this.emotions.filter(e => {
+            const date = new Date(e.created_at);
+            return date >= weekStart && date <= weekEnd;
+        });
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        const emotionScore = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        // 按日期分组统计
+        const dailyStats = {};
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(weekStart);
+            date.setDate(weekStart.getDate() + i);
+            const dateStr = date.toLocaleDateString('zh-CN');
+            dailyStats[dateStr] = {
+                date: dateStr,
+                weekday: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()],
+                records: [],
+                avgScore: null,
+                mainEmotion: null
+            };
+        }
+
+        weekRecords.forEach(e => {
+            const date = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+            if (dailyStats[date]) {
+                dailyStats[date].records.push(e);
+            }
+        });
+
+        // 计算每日统计
+        Object.values(dailyStats).forEach(day => {
+            if (day.records.length > 0) {
+                const scores = day.records.map(r => emotionScore[r.emotion] || 3);
+                day.avgScore = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+
+                // 找出主要情绪
+                const emotionCount = {};
+                day.records.forEach(r => {
+                    emotionCount[r.emotion] = (emotionCount[r.emotion] || 0) + 1;
+                });
+                day.mainEmotion = Object.entries(emotionCount).sort((a, b) => b[1] - a[1])[0][0];
+            }
+        });
+
+        const rows = Object.values(dailyStats).map(day => {
+            const mainEmotionDisplay = day.mainEmotion
+                ? `${emotionEmoji[day.mainEmotion] || '😐'} ${day.mainEmotion}`
+                : '--';
+            const recordCount = day.records.length;
+            const avgScore = day.avgScore || '--';
+
+            return `
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                        ${day.date}
+                    </td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                        ${day.weekday}
+                    </td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                        ${recordCount}
+                    </td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                        ${mainEmotionDisplay}
+                    </td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">
+                        ${avgScore}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        const weekStartStr = weekStart.toLocaleDateString('zh-CN');
+        const weekEndStr = weekEnd.toLocaleDateString('zh-CN');
+
+        return `
+            <p style="color: #666; font-size: 12px; margin-bottom: 10px;">
+                📅 统计周期：${weekStartStr} - ${weekEndStr}
+            </p>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f5f5f5;">
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">日期</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">星期</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">记录数</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">主要情绪</th>
+                        <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">平均分</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <p style="color: #666; font-size: 12px; margin-top: 10px;">
+                📊 本周共 ${weekRecords.length} 条记录 | 总平均分：${weekRecords.length > 0 ? this.calculateAvgScoreForRecords(weekRecords) : '--'}
+            </p>
+        `;
+    }
+
+    // 计算指定记录的平均分
+    calculateAvgScoreForRecords(records) {
+        if (records.length === 0) return '--';
+
+        const emotionValues = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        const total = records.reduce((sum, e) => {
+            return sum + (emotionValues[e.emotion] || 3);
+        }, 0);
+
+        return (total / records.length).toFixed(1);
+    }
+
+    // 生成图表图片用于PDF导出
+    generateChartImage(mode) {
+        // 创建临时canvas
+        const canvas = document.createElement('canvas');
+        canvas.width = 700;
+        canvas.height = 400;
+        const ctx = canvas.getContext('2d');
+
+        const emotionValues = {
+            '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1,
+            '疲惫': 2.5, '焦虑': 2
+        };
+
+        const emotionEmoji = {
+            '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨',
+            '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰'
+        };
+
+        // 根据模式过滤数据
+        let records = [];
+        let titleText = '';
+
+        if (mode === 'today') {
+            const today = new Date().toLocaleDateString('zh-CN');
+            records = this.emotions.filter(e => {
+                const date = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+                return date === today;
+            });
+            titleText = '今日情绪变化';
+        } else {
+            const now = new Date();
+            const currentDay = now.getDay();
+            const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+            const weekStart = new Date(now);
+            weekStart.setDate(now.getDate() + mondayOffset);
+            weekStart.setHours(0, 0, 0, 0);
+
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            weekEnd.setHours(23, 59, 59, 999);
+
+            records = this.emotions.filter(e => {
+                const date = new Date(e.created_at);
+                return date >= weekStart && date <= weekEnd;
+            });
+            titleText = '本周情绪变化';
+        }
+
+        const padding = { top: 50, right: 50, bottom: 80, left: 80 };
+        const chartWidth = 700 - padding.left - padding.right;
+        const chartHeight = 400 - padding.top - padding.bottom;
+
+        // 绘制白色背景
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, 700, 400);
+
+        // 绘制标题
+        ctx.fillStyle = '#5D4E6D';
+        ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(titleText, 350, 30);
+
+        // 如果没有记录
+        if (records.length === 0) {
+            ctx.fillStyle = '#999';
+            ctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
+            ctx.fillText(mode === 'today' ? '今天还没有情绪记录' : '本周还没有情绪记录', 350, 200);
+            return canvas.toDataURL('image/png');
+        }
+
+        // 准备数据
+        const dataPoints = records.map(r => ({
+            date: r.date || new Date(r.created_at).toLocaleDateString('zh-CN'),
+            time: new Date(r.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+            value: emotionValues[r.emotion] || 3,
+            emotion: r.emotion,
+            emoji: emotionEmoji[r.emotion] || '😐'
+        })).sort((a, b) => {
+            const dateA = new Date(a.date + ' ' + a.time);
+            const dateB = new Date(b.date + ' ' + b.time);
+            return dateA - dateB;
+        });
+
+        // 绘制网格线和Y轴标签
+        ctx.strokeStyle = '#E0E0E0';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#666';
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const yLabels = ['难过', '生气', '害怕', '平静', '兴奋', '开心'];
+        const yValues = [1, 1.5, 2, 3, 4.5, 5];
+
+        yValues.forEach((value, index) => {
+            const y = padding.top + chartHeight - ((value - 1) / 4) * chartHeight;
+
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(padding.left + chartWidth, y);
+            ctx.stroke();
+
+            ctx.fillText(yLabels[index], padding.left - 15, y);
+        });
+
+        // 绘制坐标轴
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top);
+        ctx.lineTo(padding.left, padding.top + chartHeight);
+        ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+        ctx.stroke();
+
+        // 绘制X轴标签
+        ctx.fillStyle = '#333';
+        ctx.font = 'bold 14px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('时间', 350, padding.top + chartHeight + 55);
+
+        // 绘制Y轴标签
+        ctx.save();
+        ctx.translate(20, 200);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText('情绪', 0, 0);
+        ctx.restore();
+
+        // 绘制阴影区域
+        ctx.fillStyle = 'rgba(255, 105, 180, 0.1)';
+        ctx.beginPath();
+
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            if (index === 0) {
+                ctx.moveTo(x, padding.top + chartHeight);
+                ctx.lineTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        });
+
+        ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
+        ctx.closePath();
+        ctx.fill();
+
+        // 绘制折线（粉色）
+        ctx.strokeStyle = '#FF69B4';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 绘制数据点和emoji
+        dataPoints.forEach((point, index) => {
+            const x = padding.left + (index / (dataPoints.length - 1 || 1)) * chartWidth;
+            const y = padding.top + chartHeight - ((point.value - 1) / 4) * chartHeight;
+
+            // 绘制圆点外圈
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制圆点
+            ctx.fillStyle = '#FF69B4';
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 绘制emoji
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(point.emoji, x, y - 12);
+
+            // 绘制X轴标签
+            ctx.font = '11px "Microsoft YaHei", sans-serif';
+            ctx.fillStyle = '#666';
+            ctx.textBaseline = 'top';
+            ctx.save();
+            ctx.translate(x, padding.top + chartHeight + 10);
+            ctx.rotate(-Math.PI / 4);
+            ctx.textAlign = 'right';
+            const label = mode === 'today' ? point.time : point.date.split('/').slice(1).join('/');
+            ctx.fillText(label, 0, 0);
+            ctx.restore();
+        });
+
+        return canvas.toDataURL('image/png');
+    }
+
+    // 样式固化方法
+    forceSolidStyles(rootElement) {
+        const allElements = rootElement.querySelectorAll('*');
+
+        allElements.forEach(el => {
+            el.style.setProperty('opacity', '1', 'important');
+            el.style.setProperty('overflow', 'visible', 'important');
+            el.style.setProperty('max-height', 'none', 'important');
+
+            const tagName = el.tagName.toLowerCase();
+            const className = el.className || '';
+
+            // 标题
+            if (tagName === 'h1' || tagName === 'h2' || tagName === 'h3') {
+                el.style.setProperty('color', '#2C3E50', 'important');
+                el.style.setProperty('font-weight', '700', 'important');
+            }
+
+            // 表格
+            if (tagName === 'table') {
+                el.style.setProperty('border-collapse', 'collapse', 'important');
+                el.style.setProperty('width', '100%', 'important');
+            }
+
+            if (tagName === 'th') {
+                el.style.setProperty('background-color', '#f5f5f5', 'important');
+                el.style.setProperty('color', '#333', 'important');
+                el.style.setProperty('font-weight', '600', 'important');
+            }
+
+            if (tagName === 'td') {
+                el.style.setProperty('color', '#333', 'important');
+            }
+
+            // 卡片
+            if (typeof className === 'string' && className.includes('pdf-card')) {
+                el.style.setProperty('background-color', '#ffffff', 'important');
+                el.style.setProperty('border', '1px solid #e9ecef', 'important');
+                el.style.setProperty('page-break-inside', 'avoid', 'important');
+                el.style.setProperty('break-inside', 'avoid', 'important');
+            }
+        });
+
+        rootElement.style.cssText = `
+            width: 800px;
+            overflow: visible;
+            background-color: #ffffff;
+            opacity: 1;
+        `;
+    }
+
+    // 辅助方法：格式化日期
+    formatDate(date) {
+        return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     }
 
     exportData() {

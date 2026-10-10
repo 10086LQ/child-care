@@ -99,7 +99,13 @@ class DoctorTherapyLogPage {
                     <div class="modal-content">
                         <div class="modal-header">
                             <h3>疗愈详情</h3>
-                            <button class="close-btn" id="closeModal">×</button>
+                            <div class="header-actions">
+                                <button class="export-text-btn" id="exportTextBtn" style="display: none;">
+                                    <span class="export-icon">📄</span>
+                                    <span class="export-text">导出报告</span>
+                                </button>
+                                <button class="close-btn" id="closeModal">×</button>
+                            </div>
                         </div>
                         <div class="modal-body" id="modalBody">
                             <!-- 将通过JS动态生成 -->
@@ -371,6 +377,41 @@ class DoctorTherapyLogPage {
                     border-radius: 50%;
                     font-size: 18px;
                     cursor: pointer;
+                }
+
+                .header-actions {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                }
+
+                .export-text-btn {
+                    background: linear-gradient(135deg, #667eea, #764ba2);
+                    border: none;
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    font-size: 14px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    transition: all 0.2s;
+                }
+
+                .export-text-btn:hover {
+                    opacity: 0.9;
+                    transform: translateY(-1px);
+                }
+
+                .export-text-btn.loading {
+                    opacity: 0.7;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                }
+
+                .export-icon {
+                    font-size: 16px;
                 }
 
                 .therapy-detail-modal .modal-body {
@@ -846,6 +887,15 @@ class DoctorTherapyLogPage {
                 this.analyses[sessionId] = analysis;
             }
 
+            // 控制导出按钮显示/隐藏，并绑定事件
+            const exportBtn = document.getElementById('exportTextBtn');
+            if (exportBtn) {
+                // 只有在有分析报告时才显示导出按钮
+                exportBtn.style.display = analysis ? 'flex' : 'none';
+                // 绑定导出事件
+                exportBtn.onclick = () => this.exportAnalysisToPDF(session, analysis);
+            }
+
         } catch (error) {
             console.error('获取会话详情失败:', error);
             modalBody.innerHTML = '<p style="text-align:center;color:#F56C6C;">加载失败，请稍后重试</p>';
@@ -897,6 +947,297 @@ class DoctorTherapyLogPage {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // 导出分析报告为PDF（使用html2pdf.js）
+    async exportAnalysisToPDF(session, analysis) {
+        const exportBtn = document.getElementById('exportTextBtn');
+        const exportText = exportBtn?.querySelector('.export-text');
+        const originalText = exportText?.textContent;
+
+        let tempContainer = null;
+
+        try {
+            // 显示加载状态
+            if (exportBtn) exportBtn.classList.add('loading');
+            if (exportText) exportText.textContent = '正在生成...';
+
+            // 1. 动态加载 html2pdf.js
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
+
+            // 2. 构建PDF内容
+            const patientName = session.user?.nickname || session.user?.username || '未知患者';
+            const date = session.created_at ? new Date(session.created_at).toLocaleString('zh-CN') : '未知时间';
+
+            // 创建临时容器
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-container';
+            tempContainer.style.cssText = `
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+                width: 700px;
+                background-color: #ffffff;
+                z-index: -1;
+                overflow: visible;
+            `;
+
+            // 构建HTML内容
+            const pdfContent = document.createElement('div');
+            pdfContent.className = 'therapy-analysis-pdf';
+            pdfContent.innerHTML = `
+                <div class="pdf-header" style="text-align: center; padding: 20px 0; border-bottom: 2px solid #667eea;">
+                    <h1 style="font-size: 28px; font-weight: 700; color: #000000; margin: 0;">
+                        🌱 AI叙事疗愈分析报告
+                    </h1>
+                    <p style="font-size: 14px; color: #6b7280; margin-top: 8px;">
+                        童心画语 - 华北理工大学
+                    </p>
+                </div>
+
+                <div class="pdf-section" style="padding: 20px 0;">
+                    <h2 style="font-size: 18px; font-weight: 700; color: #667eea; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+                        📋 基本信息
+                    </h2>
+                    <div class="info-grid" style="display: grid; grid-template-columns: 140px auto; gap: 10px;">
+                        <div style="font-weight: 600; color: #374151;">患者姓名：</div>
+                        <div style="color: #1f2937;">${patientName}</div>
+                        <div style="font-weight: 600; color: #374151;">疗愈时间：</div>
+                        <div style="color: #1f2937;">${date}</div>
+                        <div style="font-weight: 600; color: #374151;">会话状态：</div>
+                        <div style="color: ${session.status === 'active' ? '#f59e0b' : '#10b981'}; font-weight: 600;">
+                            ${session.status === 'active' ? '⚡ 进行中' : '✅ 已完成'}
+                        </div>
+                        <div style="font-weight: 600; color: #374151;">消息数量：</div>
+                        <div style="color: #1f2937;">${session.messages?.length || 0} 条</div>
+                    </div>
+                </div>
+
+                ${session.drawing?.image_data ? `
+                    <div class="pdf-section" style="padding: 20px 0;">
+                        <h2 style="font-size: 18px; font-weight: 700; color: #667eea; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+                            🎨 画作信息
+                        </h2>
+                        <div style="text-align: center; padding: 20px; background: #f3f4f6; border-radius: 12px;">
+                            <img src="${session.drawing.image_data}" style="max-width: 400px; max-height: 300px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${session.messages && session.messages.length > 0 ? `
+                    <div class="pdf-section" style="padding: 20px 0;">
+                        <h2 style="font-size: 18px; font-weight: 700; color: #667eea; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+                            💬 对话记录
+                        </h2>
+                        ${session.messages.map(msg => `
+                            <div class="message-block" style="margin-bottom: 16px; page-break-inside: avoid; break-inside: avoid;">
+                                <div style="font-size: 14px; font-weight: 600; color: ${msg.role === 'ai' ? '#667eea' : '#10b981'}; margin-bottom: 6px;">
+                                    ${msg.role === 'ai' ? '🌱 小语' : '👤 患者'}
+                                </div>
+                                <div style="padding: 12px 16px; border-radius: 12px; font-size: 15px; line-height: 1.7; background-color: ${msg.role === 'ai' ? '#f3f4f6' : '#e8f5e9'}; border: 1px solid #d1d5db;">
+                                    ${this.escapeHtml(msg.content)}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                ${analysis ? `
+                    <div class="pdf-section" style="padding: 20px 0;">
+                        <h2 style="font-size: 18px; font-weight: 700; color: #667eea; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb;">
+                            📊 AI分析报告
+                        </h2>
+
+                        <div class="analysis-item" style="margin-bottom: 16px; page-break-inside: avoid; break-inside: avoid;">
+                            <div style="font-weight: 600; color: #374151; margin-bottom: 8px;">情绪状态：</div>
+                            <div style="padding: 12px; background: #f3f4f6; border-radius: 8px; color: #1f2937;">
+                                ${analysis.emotional_state || '未分析'}
+                            </div>
+                        </div>
+
+                        <div class="analysis-item" style="margin-bottom: 16px; page-break-inside: avoid; break-inside: avoid;">
+                            <div style="font-weight: 600; color: #374151; margin-bottom: 8px;">关键主题：</div>
+                            <div style="padding: 12px; background: #fef3c7; border-radius: 8px; color: #92400e;">
+                                ${(() => {
+                                    let themes = [];
+                                    try {
+                                        themes = JSON.parse(analysis.key_themes || '[]');
+                                    } catch (e) {
+                                        themes = [];
+                                    }
+                                    return themes.length > 0 ? themes.join('、') : '暂无';
+                                })()}
+                            </div>
+                        </div>
+
+                        <div class="analysis-item" style="margin-bottom: 16px; page-break-inside: avoid; break-inside: avoid;">
+                            <div style="font-weight: 600; color: #374151; margin-bottom: 8px;">叙事模式：</div>
+                            <div style="padding: 12px; background: #f3f4f6; border-radius: 8px; color: #1f2937;">
+                                ${analysis.narrative_pattern || '未分析'}
+                            </div>
+                        </div>
+
+                        <div class="analysis-item" style="margin-bottom: 16px; page-break-inside: avoid; break-inside: avoid;">
+                            <div style="font-weight: 600; color: #374151; margin-bottom: 8px;">干预建议：</div>
+                            <div style="padding: 12px; background: #e0f2fe; border-radius: 8px; color: #075985; line-height: 1.7;">
+                                ${analysis.suggestions || '暂无建议'}
+                            </div>
+                        </div>
+
+                        <div class="analysis-item" style="page-break-inside: avoid; break-inside: avoid;">
+                            <div style="font-weight: 600; color: #374151; margin-bottom: 8px;">风险等级：</div>
+                            <div style="display: inline-block; padding: 8px 20px; border-radius: 20px; font-weight: 700;
+                                background-color: ${analysis.risk_level === 'high' ? '#fee2e2' : analysis.risk_level === 'medium' ? '#fef3c7' : '#d1fae5'};
+                                color: ${analysis.risk_level === 'high' ? '#dc2626' : analysis.risk_level === 'medium' ? '#d97706' : '#059669'};">
+                                ${analysis.risk_level === 'high' ? '⚠️ 高风险' : analysis.risk_level === 'medium' ? '⚡ 中风险' : '✅ 低风险'}
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="pdf-footer" style="margin-top: 24px; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; text-align: center; color: white;">
+                    <p style="font-size: 12px; margin: 0;">
+                        报告生成时间：${new Date().toLocaleString('zh-CN')} | 童心画语情绪疗愈系统
+                    </p>
+                </div>
+            `;
+
+            // 3. 样式固化
+            this.forceSolidStylesForPDF(pdfContent);
+
+            // 4. 放入临时容器并添加到body
+            tempContainer.appendChild(pdfContent);
+            document.body.appendChild(tempContainer);
+
+            // 5. 配置PDF参数
+            const options = {
+                margin: [15, 10, 15, 10],
+                filename: `疗愈分析报告_${patientName}_${this.formatDate(new Date())}.pdf`,
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: {
+                    scale: 3,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 700,
+                    scrollY: 0,
+                    scrollX: 0
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: 'css', avoid: '.message-block, .analysis-item' }
+            };
+
+            // 6. 生成PDF
+            await html2pdf().set(options).from(pdfContent).save();
+
+            this.showToast('PDF报告已成功导出 📄');
+
+        } catch (error) {
+            console.error('导出PDF失败:', error);
+            this.showToast('导出PDF失败，请稍后重试 😢');
+        } finally {
+            // 清理临时容器
+            if (tempContainer && tempContainer.parentNode) {
+                document.body.removeChild(tempContainer);
+            }
+            // 恢复按钮状态
+            if (exportBtn) exportBtn.classList.remove('loading');
+            if (exportText) exportText.textContent = originalText;
+        }
+    }
+
+    /**
+     * 样式固化方法 - PDF导出专用
+     * 解决PDF导出时颜色变淡、布局错乱等问题
+     */
+    forceSolidStylesForPDF(rootElement) {
+        const allElements = rootElement.querySelectorAll('*');
+
+        allElements.forEach(el => {
+            // 强制透明度为1，解决颜色变淡问题
+            el.style.setProperty('opacity', '1', 'important');
+            el.style.setProperty('overflow', 'visible', 'important');
+            el.style.setProperty('max-height', 'none', 'important');
+
+            const tagName = el.tagName.toLowerCase();
+            const className = el.className || '';
+
+            // 标题样式固化
+            if (tagName === 'h1' || tagName === 'h2' || tagName === 'h3') {
+                el.style.setProperty('font-weight', '700', 'important');
+            }
+
+            // 消息块和内容块样式固化
+            if (className.includes('message-block') || className.includes('analysis-item')) {
+                el.style.setProperty('page-break-inside', 'avoid', 'important');
+                el.style.setProperty('break-inside', 'avoid', 'important');
+            }
+
+            // 图片样式固化
+            if (tagName === 'img') {
+                el.style.setProperty('max-width', '400px', 'important');
+                el.style.setProperty('max-height', '300px', 'important');
+            }
+        });
+
+        // 最后：强制容器背景纯白
+        rootElement.style.cssText = `
+            width: 700px;
+            overflow: visible;
+            background-color: #ffffff;
+            opacity: 1;
+            padding: 20px;
+        `;
+    }
+
+    /**
+     * 显示提示消息
+     * @param {string} message - 提示消息
+     */
+    showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-message';
+        toast.textContent = message;
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        `;
+        document.body.appendChild(toast);
+
+        // 显示动画
+        setTimeout(() => {
+            toast.style.opacity = '1';
+        }, 10);
+
+        // 3秒后移除
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    document.body.removeChild(toast);
+                }
+            }, 300);
+        }, 3000);
+    }
+
+    // 格式化日期
+    formatDate(date) {
+        return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     }
 
     destroy() {

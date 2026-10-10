@@ -152,7 +152,7 @@ class ProfilePage {
                         <div class="icp-info">
                             <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">晋ICP备2026002531号</a>
                             <a href="http://www.beian.gov.cn/portal/recordQuery?token=14020202003010" target="_blank" rel="noopener noreferrer" class="police-record">
-                                <img class="police-icon" src="/picture/beian-gongan.png" alt="公安备案图标">
+                                <img class="police-icon" src="/picture/beian-gongan.svg" alt="公安备案图标" onerror="this.style.display='none'">
                                 晋公网安备14020202003010号
                             </a>
                         </div>

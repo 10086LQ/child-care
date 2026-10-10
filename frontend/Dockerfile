@@ -28,7 +28,7 @@ WORKDIR /app
 # python3, make, g++: 编译工具
 # zlib-dev: zlib 开发库（optipng 等图像处理工具需要）
 # autoconf, automake, libtool: 自动配置工具（gifsicle 等需要）
-RUN apk add --no-cache tzdata python3 make g++ zlib-dev autoconf automake libtool nasm
+RUN apk add --no-cache tzdata python3 make g++ zlib-dev autoconf automake libtool nasm libpng-dev build-base git
 
 # 设置时区为亚洲/上海
 ENV TZ=Asia/Shanghai
@@ -46,7 +46,7 @@ COPY package*.json ./
 # ========================================
 # npm install 会根据 package.json 安装所有依赖
 # --legacy-peer-deps 参数解决依赖版本冲突问题
-RUN npm install --legacy-peer-deps
+RUN npm install --legacy-peer-deps --ignore-scripts
 
 # ========================================
 # 复制所有源代码

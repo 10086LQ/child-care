@@ -652,6 +652,77 @@ class AssessmentRecordsPage {
                     transform: rotate(90deg) scale(0.95);
                 }
 
+                /* ========================================
+                   导出PDF按钮样式
+                   ======================================== */
+                .ai-analysis-header .header-actions {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                }
+
+                .ai-analysis-header .export-pdf-btn {
+                    background: rgba(255, 255, 255, 0.2);
+                    border: 1px solid rgba(255, 255, 255, 0.3);
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    font-size: 14px;
+                    cursor: pointer;
+                    transition: all 0.25s ease;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    backdrop-filter: blur(4px);
+                    font-weight: 500;
+                }
+
+                .ai-analysis-header .export-pdf-btn:hover {
+                    background: rgba(255, 255, 255, 0.95);
+                    border-color: transparent;
+                    color: #667eea;
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                    transform: scale(1.05);
+                }
+
+                .ai-analysis-header .export-pdf-btn:active {
+                    transform: scale(0.95);
+                }
+
+                .ai-analysis-header .export-pdf-btn.loading {
+                    opacity: 0.7;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                }
+
+                .ai-analysis-header .export-pdf-btn .export-icon {
+                    font-size: 16px;
+                }
+
+                .ai-analysis-header .export-pdf-btn .export-text {
+                    white-space: nowrap;
+                }
+
+                /* ========================================
+                   PDF导出专用样式（打印时应用）
+                   ======================================== */
+                .pdf-export-mode .ai-analysis-header .header-actions {
+                    display: none;
+                }
+
+                .pdf-export-mode .ai-analysis-header {
+                    padding: 24px;
+                    justify-content: center;
+                }
+
+                .pdf-export-mode .ai-analysis-header h3 {
+                    font-size: 22px;
+                }
+
+                .pdf-export-mode .ai-analysis-body {
+                    padding: 32px;
+                }
+
                 .ai-analysis-body {
                     padding: 24px;
                     overflow-y: auto;
@@ -1177,7 +1248,13 @@ class AssessmentRecordsPage {
             <div class="ai-analysis-content">
                 <div class="ai-analysis-header">
                     <h3>🤖 AI智能解读报告</h3>
-                    <button class="close-btn">&times;</button>
+                    <div class="header-actions">
+                        <button class="export-pdf-btn" id="exportPdfBtn">
+                            <span class="export-icon">📄</span>
+                            <span class="export-text">导出 PDF</span>
+                        </button>
+                        <button class="close-btn">&times;</button>
+                    </div>
                 </div>
                 <div class="ai-analysis-body" id="aiAnalysisBody">
                     <div class="loading-state">
@@ -1200,6 +1277,11 @@ class AssessmentRecordsPage {
             if (e.target === modal) {
                 modal.remove();
             }
+        });
+
+        // 导出PDF按钮事件
+        modal.querySelector('#exportPdfBtn').addEventListener('click', async () => {
+            await this.exportToPDF(modal, bodyElement);
         });
 
         try {
@@ -1386,6 +1468,550 @@ class AssessmentRecordsPage {
                 ` : ''}
             </div>
         `;
+    }
+
+    // ========================================
+    // 导出PDF功能（DOM遍历暴力固化法）
+    // ========================================
+    async exportToPDF(modal, bodyElement) {
+        const exportBtn = modal.querySelector('#exportPdfBtn');
+        const exportText = exportBtn.querySelector('.export-text');
+        const originalText = exportText.textContent;
+
+        // 显示加载状态
+        exportBtn.classList.add('loading');
+        exportText.textContent = '正在生成...';
+
+        let tempContainer = null;
+
+        try {
+            // 动态加载 html2pdf.js
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
+
+            // 获取要导出的内容元素
+            const contentElement = modal.querySelector('.ai-analysis-content');
+
+            // ========================================
+            // 创建临时容器（用于离屏渲染）
+            // ========================================
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-container';
+            tempContainer.style.cssText = `
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+                width: 700px;
+                background-color: #ffffff;
+                z-index: -1;
+                overflow: visible;
+            `;
+
+            // 深拷贝内容元素
+            const clone = contentElement.cloneNode(true);
+
+            // ========================================
+            // 第一步：移除header中的按钮，保留标题
+            // ========================================
+            const header = clone.querySelector('.ai-analysis-header');
+            if (header) {
+                const headerActions = header.querySelector('.header-actions');
+                if (headerActions) {
+                    headerActions.remove();
+                }
+            }
+
+            // ========================================
+            // 第二步：DOM深度遍历暴力固化样式
+            // ========================================
+            this.forceSolidStyles(clone);
+
+            // ========================================
+            // 第三步：将克隆节点放入临时容器
+            // ========================================
+            tempContainer.appendChild(clone);
+            document.body.appendChild(tempContainer);
+
+            // ========================================
+            // 配置 html2pdf 选项（最高质量）
+            // ========================================
+            const options = {
+                margin: [15, 10, 15, 10],
+                filename: `AI智能解读报告_${this.formatDate(new Date())}.pdf`,
+                image: {
+                    type: 'jpeg',
+                    quality: 1.0
+                },
+                html2canvas: {
+                    scale: 3,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 700,
+                    scrollY: 0,
+                    scrollX: 0,
+                    allowTaint: true,
+                    foreignObjectRendering: false
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: {
+                    mode: 'css',
+                    before: '.html2pdf__page-break--before',
+                    after: '.html2pdf__page-break--after',
+                    avoid: '.html2pdf__page-break--avoid'
+                }
+            };
+
+            // 生成PDF
+            await html2pdf().set(options).from(clone).save();
+
+        } catch (error) {
+            console.error('导出PDF失败:', error);
+            alert('导出PDF失败，请稍后重试');
+        } finally {
+            // 清理临时容器
+            if (tempContainer && tempContainer.parentNode) {
+                document.body.removeChild(tempContainer);
+            }
+            // 恢复按钮状态
+            exportBtn.classList.remove('loading');
+            exportText.textContent = originalText;
+        }
+    }
+
+    // ========================================
+    // DOM遍历暴力固化样式方法（核心！）
+    // ========================================
+    forceSolidStyles(rootElement) {
+        // ========================================
+        // 第一步：布局降级预处理（关键！解决分页斩断）
+        // html2canvas无法正确计算flex/grid布局的分页位置
+        // 必须强制降级为block布局
+        // ========================================
+
+        // 1. 强制降级外层容器为block布局
+        rootElement.style.setProperty('display', 'block', 'important');
+
+        // 2. 找到所有可能使用flex/grid的容器并强制降级
+        const flexGridContainers = rootElement.querySelectorAll('[class*="flex"], [class*="grid"], [style*="flex"], [style*="grid"]');
+        flexGridContainers.forEach(container => {
+            const className = container.className || '';
+
+            // 跳过需要保持flex的内部布局（如卡片头部、信息行、趋势统计）
+            if (className.includes('card-header') ||
+                className.includes('info-row') ||
+                className.includes('trend-stats') ||
+                className.includes('stat-item') ||
+                className.includes('trend-summary')) {
+                // 这些小范围的flex布局可以保留，不影响分页
+                return;
+            }
+
+            // 其他容器强制降级为block
+            container.style.setProperty('display', 'block', 'important');
+            container.style.setProperty('flex-direction', 'column', 'important');
+            container.style.setProperty('flex-wrap', 'nowrap', 'important');
+            container.style.setProperty('gap', '20px', 'important');  // 补充因flex丢失的间距
+        });
+
+        // 3. 特殊处理：分析结果容器强制block
+        const analysisResult = rootElement.querySelector('.analysis-result');
+        if (analysisResult) {
+            analysisResult.style.cssText = `
+                display: block;
+                overflow: visible;
+                height: auto;
+                max-height: none;
+                padding: 0;
+                background-color: #ffffff;
+                opacity: 1;
+                gap: 20px;
+            `;
+        }
+
+        // 4. body容器强制block
+        const bodyContainer = rootElement.querySelector('.ai-analysis-body');
+        if (bodyContainer) {
+            bodyContainer.style.cssText = `
+                padding: 32px;
+                max-height: none;
+                height: auto;
+                overflow: visible;
+                display: block;
+                background-color: #ffffff;
+                opacity: 1;
+            `;
+        }
+
+        // ========================================
+        // 第二步：遍历所有元素，固化样式
+        // ========================================
+        const allElements = rootElement.querySelectorAll('*');
+
+        allElements.forEach(el => {
+            // 强制透明度为1
+            el.style.setProperty('opacity', '1', 'important');
+            el.style.setProperty('overflow', 'visible', 'important');
+            el.style.setProperty('max-height', 'none', 'important');
+
+            const tagName = el.tagName.toLowerCase();
+            const className = el.className || '';
+
+            // ========================================
+            // 处理header区域（保持flex居中）
+            // ========================================
+            if (className.includes('ai-analysis-header')) {
+                el.style.cssText = `
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 24px;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: #ffffff;
+                    border-radius: 16px 16px 0 0;
+                    opacity: 1;
+                    overflow: visible;
+                `;
+                const h3 = el.querySelector('h3');
+                if (h3) {
+                    h3.style.setProperty('color', '#ffffff', 'important');
+                    h3.style.setProperty('font-weight', '600', 'important');
+                }
+                return;
+            }
+
+            // ========================================
+            // 处理卡片（核心！防截断 + 布局降级）
+            // ========================================
+            if (className.includes('result-card') || className.includes('info-card') ||
+                className.includes('summary-card') || className.includes('findings-card') ||
+                className.includes('suggestions-card') || className.includes('trend-card')) {
+
+                // 根据卡片类型设置不同背景
+                let bgColor = '#ffffff';
+                if (className.includes('info-card')) bgColor = '#f3f4f6';
+                else if (className.includes('summary-card')) bgColor = '#fef3c7';
+                else if (className.includes('findings-card')) bgColor = '#dbeafe';
+                else if (className.includes('suggestions-card')) bgColor = '#d1fae5';
+                else if (className.includes('trend-card')) bgColor = '#ede9fe';
+
+                // ★关键★ 强制block布局 + 防截断样式
+                el.style.cssText = `
+                    display: block;
+                    overflow: visible;
+                    height: auto;
+                    max-height: none;
+                    margin-bottom: 20px;
+                    background-color: ${bgColor};
+                    border: 2px solid #d1d5db;
+                    border-radius: 12px;
+                    padding: 20px;
+                    opacity: 1;
+                    box-shadow: none;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 处理卡片头部（保持flex，但添加防截断）
+            // ========================================
+            if (className.includes('card-header')) {
+                el.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin-bottom: 16px;
+                    padding-bottom: 12px;
+                    border-bottom: 1px solid #e5e7eb;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                const cardTitle = el.querySelector('.card-title');
+                if (cardTitle) {
+                    cardTitle.style.setProperty('color', '#000000', 'important');
+                    cardTitle.style.setProperty('font-weight', '700', 'important');
+                    cardTitle.style.setProperty('font-size', '16px', 'important');
+                }
+                const cardIcon = el.querySelector('.card-icon');
+                if (cardIcon) {
+                    cardIcon.style.setProperty('color', '#374151', 'important');
+                    cardIcon.style.setProperty('font-size', '20px', 'important');
+                }
+                return;
+            }
+
+            // ========================================
+            // 处理卡片内容体（强制block）
+            // ========================================
+            if (className.includes('card-body')) {
+                el.style.cssText = `
+                    display: block;
+                    overflow: visible;
+                    height: auto;
+                    opacity: 1;
+                    background-color: transparent;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 处理信息行（保持flex居中 + 防截断）
+            // ========================================
+            if (className.includes('info-row')) {
+                el.style.cssText = `
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 8px 0;
+                    border-bottom: 1px solid #f3f4f6;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                const label = el.querySelector('.info-label');
+                if (label) {
+                    label.style.setProperty('color', '#1f2937', 'important');
+                    label.style.setProperty('font-weight', '600', 'important');
+                    label.style.setProperty('font-size', '14px', 'important');
+                }
+                const value = el.querySelector('.info-value');
+                if (value) {
+                    value.style.setProperty('color', '#000000', 'important');
+                    value.style.setProperty('font-weight', '600', 'important');
+                    value.style.setProperty('font-size', '14px', 'important');
+                }
+                return;
+            }
+
+            // ========================================
+            // 处理分数/风险等级
+            // ========================================
+            if (className.includes('score-') || className.includes('risk-')) {
+                let color = '#000000';
+                let bgColor = '#ffffff';
+                if (className.includes('low')) {
+                    color = '#16a34a';
+                    bgColor = '#dcfce7';
+                } else if (className.includes('medium')) {
+                    color = '#ca8a04';
+                    bgColor = '#fef9c3';
+                } else if (className.includes('high')) {
+                    color = '#dc2626';
+                    bgColor = '#fee2e2';
+                }
+                el.style.setProperty('color', color, 'important');
+                el.style.setProperty('background-color', bgColor, 'important');
+                el.style.setProperty('font-weight', '700', 'important');
+                el.style.setProperty('padding', '4px 12px', 'important');
+                el.style.setProperty('border-radius', '6px', 'important');
+                el.style.setProperty('opacity', '1', 'important');
+                el.style.setProperty('display', 'inline-block', 'important');
+                return;
+            }
+
+            // ========================================
+            // 处理列表项（防截断）
+            // ========================================
+            if (tagName === 'li') {
+                el.style.cssText = `
+                    display: block;
+                    color: #1f2937;
+                    font-weight: 500;
+                    font-size: 14px;
+                    line-height: 1.6;
+                    margin-bottom: 10px;
+                    padding-left: 20px;
+                    opacity: 1;
+                    overflow: visible;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 处理摘要文本
+            // ========================================
+            if (className.includes('summary-text')) {
+                el.style.cssText = `
+                    display: block;
+                    color: #1f2937;
+                    font-weight: 500;
+                    font-size: 14px;
+                    line-height: 1.8;
+                    opacity: 1;
+                    background-color: transparent;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 处理趋势统计块（保持flex + 防截断）
+            // ========================================
+            if (className.includes('trend-stats')) {
+                el.style.cssText = `
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 16px;
+                    margin-top: 16px;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            if (className.includes('stat-item')) {
+                el.style.cssText = `
+                    display: block;
+                    flex: 1;
+                    min-width: 120px;
+                    text-align: center;
+                    padding: 12px;
+                    background-color: #f9fafb;
+                    border-radius: 8px;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                const label = el.querySelector('.stat-label');
+                if (label) {
+                    label.style.setProperty('color', '#374151', 'important');
+                    label.style.setProperty('font-weight', '500', 'important');
+                    label.style.setProperty('font-size', '12px', 'important');
+                }
+                const value = el.querySelector('.stat-value');
+                if (value) {
+                    value.style.setProperty('color', '#000000', 'important');
+                    value.style.setProperty('font-weight', '700', 'important');
+                    value.style.setProperty('font-size', '18px', 'important');
+                }
+                return;
+            }
+
+            if (className.includes('trend-summary')) {
+                el.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin-bottom: 12px;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                const label = el.querySelector('.trend-label');
+                if (label) {
+                    label.style.setProperty('color', '#1f2937', 'important');
+                    label.style.setProperty('font-weight', '600', 'important');
+                }
+                const value = el.querySelector('.trend-value');
+                if (value) {
+                    value.style.setProperty('color', '#000000', 'important');
+                    value.style.setProperty('font-weight', '700', 'important');
+                }
+                return;
+            }
+
+            // ========================================
+            // 处理分析时间
+            // ========================================
+            if (className.includes('analysis-time')) {
+                el.style.cssText = `
+                    display: block;
+                    text-align: center;
+                    color: #6b7280;
+                    font-size: 12px;
+                    margin-top: 20px;
+                    padding-top: 16px;
+                    border-top: 1px solid #e5e7eb;
+                    opacity: 1;
+                    page-break-inside: avoid;
+                    break-inside: avoid;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 处理列表容器（ul/ol强制block）
+            // ========================================
+            if (tagName === 'ul' || tagName === 'ol') {
+                el.style.cssText = `
+                    display: block;
+                    list-style-type: disc;
+                    padding-left: 0;
+                    margin: 0;
+                    opacity: 1;
+                    overflow: visible;
+                `;
+                el.classList.add('html2pdf__page-break--avoid');
+                return;
+            }
+
+            // ========================================
+            // 通用文本元素暴力固化
+            // ========================================
+            if (tagName === 'p' || tagName === 'span' || tagName === 'div') {
+                if (!el.style.color || el.style.color === '') {
+                    el.style.setProperty('color', '#1f2937', 'important');
+                }
+                el.style.setProperty('font-weight', '500', 'important');
+                el.style.setProperty('display', 'block', 'important');
+                el.style.setProperty('opacity', '1', 'important');
+            }
+
+            if (tagName === 'h1' || tagName === 'h2' || tagName === 'h3' || tagName === 'h4') {
+                el.style.setProperty('color', '#000000', 'important');
+                el.style.setProperty('font-weight', '700', 'important');
+                el.style.setProperty('display', 'block', 'important');
+                el.style.setProperty('opacity', '1', 'important');
+                el.style.setProperty('page-break-inside', 'avoid', 'important');
+                el.style.setProperty('break-inside', 'avoid', 'important');
+            }
+        });
+
+        // ========================================
+        // 最后：强制根容器背景纯白 + block布局
+        // ========================================
+        rootElement.style.cssText = `
+            width: 700px;
+            max-height: none;
+            height: auto;
+            overflow: visible;
+            display: block;
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: none;
+            opacity: 1;
+        `;
+    }
+
+    // 格式化日期（用于文件名）
+    formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}${month}${day}`;
     }
 
     // 格式化日期时间

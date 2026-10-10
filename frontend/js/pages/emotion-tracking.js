@@ -63,6 +63,10 @@ class EmotionTrackingPage {
                     <!-- 搜索 -->
                     <div class="toolbar">
                         <input type="text" id="searchInput" placeholder="搜索患者..." class="search-input">
+                        <button class="export-pdf-btn" id="exportPdfBtn">
+                            <span class="export-icon">📄</span>
+                            <span class="export-text">导出报告</span>
+                        </button>
                     </div>
 
                     <!-- 患者卡片列表 -->
@@ -116,9 +120,35 @@ class EmotionTrackingPage {
                 .attention-reason { font-size: 13px; color: #FF6B6B; margin-left: auto; background: #FFF0F0; padding: 4px 10px; border-radius: 8px; }
 
                 /* 工具栏 */
-                .toolbar { margin-bottom: 20px; }
+                .toolbar { margin-bottom: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
                 .search-input { padding: 12px 20px; border: 2px solid #FFB6C1; border-radius: 25px; font-size: 15px; width: 100%; max-width: 320px; background: white; transition: all 0.2s; }
                 .search-input:focus { outline: none; border-color: #FF69B4; box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.1); }
+
+                /* 导出按钮 */
+                .export-pdf-btn {
+                    background: linear-gradient(135deg, #FF69B4, #FFB6C1);
+                    border: none;
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 25px;
+                    font-size: 14px;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    transition: all 0.3s;
+                    white-space: nowrap;
+                }
+                .export-pdf-btn:hover {
+                    background: linear-gradient(135deg, #FF1493, #FF69B4);
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 12px rgba(255, 105, 180, 0.3);
+                }
+                .export-pdf-btn.loading {
+                    opacity: 0.7;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                }
 
                 /* 患者网格 */
                 .patient-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
@@ -603,6 +633,9 @@ class EmotionTrackingPage {
             }
         });
 
+        // 导出PDF按钮
+        document.getElementById('exportPdfBtn')?.addEventListener('click', () => this.exportToPDF());
+
         document.getElementById('exportBtn')?.addEventListener('click', () => this.exportAsCSV());
     }
 
@@ -633,6 +666,325 @@ class EmotionTrackingPage {
         if (typeof Notification !== 'undefined' && Notification.show) {
             Notification.show('数据已导出', 'success');
         }
+    }
+
+    // ========================================
+    // PDF导出功能
+    // ========================================
+    async exportToPDF() {
+        const exportBtn = document.getElementById('exportPdfBtn');
+        const exportText = exportBtn.querySelector('.export-text');
+        const originalText = exportText.textContent;
+
+        exportBtn.classList.add('loading');
+        exportText.textContent = '正在生成...';
+
+        let tempContainer = null;
+
+        try {
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
+
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-container';
+            tempContainer.style.cssText = `
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+                width: 800px;
+                background-color: #ffffff;
+                z-index: -1;
+                overflow: visible;
+            `;
+
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('zh-CN');
+            const todayStats = this.getTodayEmotionStats();
+            const weekStats = this.getWeekEmotionStats();
+
+            tempContainer.innerHTML = `
+                <div class="pdf-content" style="padding: 30px; font-family: 'Microsoft YaHei', sans-serif;">
+                    <h1 style="text-align: center; color: #2C3E50; font-size: 24px; margin-bottom: 10px;">
+                        情绪追踪综合报告
+                    </h1>
+                    <p style="text-align: center; color: #666; font-size: 14px; margin-bottom: 30px;">
+                        生成日期：${dateStr}
+                    </p>
+
+                    <div class="pdf-card" style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📊 概览统计
+                        </h2>
+                        <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+                            <div style="flex: 1; text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                                <div style="font-size: 28px; font-weight: 700; color: #FF69B4;">${this.stats.total_count || 0}</div>
+                                <div style="font-size: 13px; color: #666; margin-top: 5px;">总记录数</div>
+                            </div>
+                            <div style="flex: 1; text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                                <div style="font-size: 28px; font-weight: 700; color: #FF69B4;">${this.stats.today_count || 0}</div>
+                                <div style="font-size: 13px; color: #666; margin-top: 5px;">今日记录</div>
+                            </div>
+                            <div style="flex: 1; text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                                <div style="font-size: 28px; font-weight: 700; color: #FF6B6B;">${this.attentionPatients.length}</div>
+                                <div style="font-size: 13px; color: #666; margin-top: 5px;">需关注患者</div>
+                            </div>
+                            <div style="flex: 1; text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                                <div style="font-size: 28px; font-weight: 700; color: #FF69B4;">${this.stats.avg_score || '--'}</div>
+                                <div style="font-size: 13px; color: #666; margin-top: 5px;">平均情绪分</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📋 当天情绪趋势
+                        </h2>
+                        ${this.generateTodayTableHTMLForList(todayStats)}
+                    </div>
+
+                    <div class="pdf-card" style="background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+                        <h2 style="color: #2C3E50; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF69B4; padding-bottom: 10px;">
+                            📈 本周情绪趋势
+                        </h2>
+                        ${this.generateWeekTableHTMLForList(weekStats)}
+                    </div>
+
+                    ${this.attentionPatients.length > 0 ? `
+                        <div class="pdf-card" style="background: #FFF5F5; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #FFB6B6;">
+                            <h2 style="color: #FF6B6B; font-size: 16px; margin: 0 0 15px 0; border-bottom: 2px solid #FF6B6B; padding-bottom: 10px;">
+                                ⚠️ 需关注患者 (${this.attentionPatients.length}人)
+                            </h2>
+                            ${this.generateAttentionTableHTML()}
+                        </div>
+                    ` : ''}
+
+                    <div style="text-align: center; color: #999; font-size: 12px; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+                        <p>童心画语 - 华北理工大学</p>
+                        <p style="color: #ccc;">本报告由系统自动生成，仅供参考</p>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(tempContainer);
+            this.forceSolidStylesForList(tempContainer);
+
+            const options = {
+                margin: [15, 10, 15, 10],
+                filename: `情绪追踪综合报告_${this.formatDate(today)}.pdf`,
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 800
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                }
+            };
+
+            await html2pdf().set(options).from(tempContainer.querySelector('.pdf-content')).save();
+
+            if (typeof Notification !== 'undefined' && Notification.show) {
+                Notification.show('PDF导出成功', 'success');
+            }
+
+        } catch (error) {
+            console.error('导出PDF失败:', error);
+            alert('导出PDF失败，请稍后重试');
+        } finally {
+            if (tempContainer && tempContainer.parentNode) {
+                document.body.removeChild(tempContainer);
+            }
+            exportBtn.classList.remove('loading');
+            exportText.textContent = originalText;
+        }
+    }
+
+    getTodayEmotionStats() {
+        const today = new Date().toLocaleDateString('zh-CN');
+        return this.allEmotions.filter(e => {
+            const date = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+            return date === today;
+        });
+    }
+
+    getWeekEmotionStats() {
+        const now = new Date();
+        const currentDay = now.getDay();
+        const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() + mondayOffset);
+        weekStart.setHours(0, 0, 0, 0);
+
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+
+        return this.allEmotions.filter(e => {
+            const date = new Date(e.created_at);
+            return date >= weekStart && date <= weekEnd;
+        });
+    }
+
+    generateTodayTableHTMLForList(todayRecords) {
+        const emotionEmoji = { '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨', '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰' };
+        const emotionScore = { '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1, '疲惫': 2.5, '焦虑': 2 };
+
+        if (todayRecords.length === 0) {
+            return '<p style="text-align: center; color: #999; padding: 30px;">今天暂无情绪记录</p>';
+        }
+
+        const patientRecords = {};
+        todayRecords.forEach(e => {
+            const patientName = e.patient?.nickname || e.patient?.username || '未知患者';
+            if (!patientRecords[patientName]) patientRecords[patientName] = [];
+            patientRecords[patientName].push(e);
+        });
+
+        const rows = Object.entries(patientRecords).map(([name, records]) => {
+            const avgScore = (records.reduce((sum, r) => sum + (emotionScore[r.emotion] || 3), 0) / records.length).toFixed(1);
+            const emotionCount = {};
+            records.forEach(r => emotionCount[r.emotion] = (emotionCount[r.emotion] || 0) + 1);
+            const mainEmotion = Object.entries(emotionCount).sort((a, b) => b[1] - a[1])[0][0];
+
+            return `<tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${name}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${records.length}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${emotionEmoji[mainEmotion] || '😐'} ${mainEmotion}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${avgScore}</td>
+            </tr>`;
+        }).join('');
+
+        return `<table style="width: 100%; border-collapse: collapse;">
+            <thead><tr style="background: #f5f5f5;">
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: left;">患者姓名</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">记录数</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">主要情绪</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">平均分</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <p style="color: #666; font-size: 12px; margin-top: 10px;">📊 今日共 ${todayRecords.length} 条记录，涉及 ${Object.keys(patientRecords).length} 位患者</p>`;
+    }
+
+    generateWeekTableHTMLForList(weekRecords) {
+        const now = new Date();
+        const currentDay = now.getDay();
+        const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() + mondayOffset);
+
+        const emotionEmoji = { '开心': '😊', '兴奋': '🤩', '平静': '😌', '害怕': '😨', '生气': '😠', '难过': '😢', '疲惫': '😴', '焦虑': '😰' };
+        const emotionScore = { '开心': 5, '兴奋': 4.5, '平静': 3, '害怕': 2, '生气': 1.5, '难过': 1, '疲惫': 2.5, '焦虑': 2 };
+
+        if (weekRecords.length === 0) {
+            return '<p style="text-align: center; color: #999; padding: 30px;">本周暂无情绪记录</p>';
+        }
+
+        const dailyStats = [];
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(weekStart);
+            date.setDate(weekStart.getDate() + i);
+            const dateStr = date.toLocaleDateString('zh-CN');
+            const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+
+            const dayRecords = weekRecords.filter(e => {
+                const recordDate = e.date || new Date(e.created_at).toLocaleDateString('zh-CN');
+                return recordDate === dateStr;
+            });
+
+            let mainEmotion = null;
+            if (dayRecords.length > 0) {
+                const counts = {};
+                dayRecords.forEach(r => counts[r.emotion] = (counts[r.emotion] || 0) + 1);
+                mainEmotion = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+            }
+
+            dailyStats.push({
+                date: dateStr, weekday, count: dayRecords.length,
+                avgScore: dayRecords.length > 0 ? (dayRecords.reduce((sum, r) => sum + (emotionScore[r.emotion] || 3), 0) / dayRecords.length).toFixed(1) : '--',
+                mainEmotion
+            });
+        }
+
+        const rows = dailyStats.map(day => `<tr>
+            <td style="padding: 10px; border-bottom: 1px solid #eee;">${day.date}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${day.weekday}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${day.count}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${day.mainEmotion ? emotionEmoji[day.mainEmotion] + ' ' + day.mainEmotion : '--'}</td>
+            <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${day.avgScore}</td>
+        </tr>`).join('');
+
+        const weekStartStr = weekStart.toLocaleDateString('zh-CN');
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        const weekEndStr = weekEnd.toLocaleDateString('zh-CN');
+
+        return `<p style="color: #666; font-size: 12px; margin-bottom: 10px;">📅 统计周期：${weekStartStr} - ${weekEndStr}</p>
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead><tr style="background: #f5f5f5;">
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: left;">日期</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">星期</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">记录数</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">主要情绪</th>
+                <th style="padding: 12px; border-bottom: 2px solid #ddd; text-align: center;">平均分</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <p style="color: #666; font-size: 12px; margin-top: 10px;">📊 本周共 ${weekRecords.length} 条记录</p>`;
+    }
+
+    generateAttentionTableHTML() {
+        const rows = this.attentionPatients.map(p => {
+            const patient = p.patient || {};
+            return `<tr>
+                <td style="padding: 10px; border-bottom: 1px solid #ffc0c0;">${patient.nickname || patient.username || '未知'}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #ffc0c0;">${p.alert_detail || '--'}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #ffc0c0; text-align: center;">
+                    <span style="background: #FF6B6B; color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px;">${p.avg_score || '--'}分</span>
+                </td>
+            </tr>`;
+        }).join('');
+
+        return `<table style="width: 100%; border-collapse: collapse;">
+            <thead><tr style="background: #FFE0E0;">
+                <th style="padding: 12px; border-bottom: 2px solid #FF9999; text-align: left;">患者姓名</th>
+                <th style="padding: 12px; border-bottom: 2px solid #FF9999; text-align: left;">关注原因</th>
+                <th style="padding: 12px; border-bottom: 2px solid #FF9999; text-align: center;">情绪分</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    forceSolidStylesForList(rootElement) {
+        const allElements = rootElement.querySelectorAll('*');
+        allElements.forEach(el => {
+            el.style.setProperty('opacity', '1', 'important');
+            el.style.setProperty('overflow', 'visible', 'important');
+            el.style.setProperty('max-height', 'none', 'important');
+
+            const tagName = el.tagName.toLowerCase();
+            if (tagName === 'h1' || tagName === 'h2' || tagName === 'h3') {
+                el.style.setProperty('color', '#2C3E50', 'important');
+                el.style.setProperty('font-weight', '700', 'important');
+            }
+            if (tagName === 'table') el.style.setProperty('border-collapse', 'collapse', 'important');
+            if (tagName === 'th') {
+                el.style.setProperty('background-color', '#f5f5f5', 'important');
+                el.style.setProperty('color', '#333', 'important');
+                el.style.setProperty('font-weight', '600', 'important');
+            }
+            if (tagName === 'td') el.style.setProperty('color', '#333', 'important');
+        });
+        rootElement.style.cssText = 'width: 800px; overflow: visible; background-color: #ffffff; opacity: 1;';
+    }
+
+    formatDate(date) {
+        return date.getFullYear() + String(date.getMonth() + 1).padStart(2, '0') + String(date.getDate()).padStart(2, '0');
     }
 
     destroy() {}

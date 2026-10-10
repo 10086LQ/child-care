@@ -336,6 +336,12 @@ class PortfolioPage {
             overlay.innerHTML = `
                 <div class="therapy-record-dialog">
                     <div class="therapy-record-header">
+                        <div class="header-actions">
+                            <button class="export-pdf-btn" id="exportPdfBtn">
+                                <span class="export-icon">📄</span>
+                                <span class="export-text">导出 PDF</span>
+                            </button>
+                        </div>
                         <div class="ai-avatar">🌱</div>
                         <div class="header-info">
                             <h3>${title}</h3>
@@ -343,6 +349,7 @@ class PortfolioPage {
                         </div>
                         <button class="close-btn" id="therapy-record-close">×</button>
                     </div>
+                    <div class="therapy-record-content" id="therapy-record-content">
                     <div class="therapy-record-messages">
                         ${session.messages && session.messages.length > 0
                             ? session.messages.map(msg => `
@@ -360,6 +367,7 @@ class PortfolioPage {
                             ${session.emotion_tag ? `<span class="emotion-tag">${session.emotion_tag}</span>` : ''}
                         </div>
                     ` : ''}
+                    </div>
                     <div class="therapy-record-footer">
                         <p>✅ 已保存 · 医生可以看到你的分享</p>
                     </div>
@@ -420,6 +428,40 @@ class PortfolioPage {
                         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
                         gap: 16px;
                         position: relative;
+                    }
+
+                    /* 导出按钮容器 */
+                    .header-actions {
+                        position: absolute;
+                        top: 16px;
+                        left: 16px;
+                        z-index: 10;
+                    }
+
+                    /* 导出PDF按钮样式 */
+                    .export-pdf-btn {
+                        background: rgba(255, 255, 255, 0.2);
+                        border: 1px solid rgba(255, 255, 255, 0.3);
+                        color: white;
+                        padding: 8px 16px;
+                        border-radius: 20px;
+                        font-size: 14px;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 6px;
+                        transition: all 0.3s ease;
+                    }
+
+                    .export-pdf-btn:hover {
+                        background: rgba(255, 255, 255, 0.95);
+                        color: #667eea;
+                    }
+
+                    .export-pdf-btn.loading {
+                        opacity: 0.7;
+                        cursor: not-allowed;
+                        pointer-events: none;
                     }
 
                     .therapy-record-header .ai-avatar {
@@ -613,6 +655,14 @@ class PortfolioPage {
 
             document.body.appendChild(overlay);
 
+            // 绑定导出PDF按钮事件
+            const exportBtn = overlay.querySelector('#exportPdfBtn');
+            if (exportBtn) {
+                exportBtn.addEventListener('click', async () => {
+                    await this.exportTherapyToPDF(overlay, title, session);
+                });
+            }
+
             // 绑定关闭事件
             document.getElementById('therapy-record-close')?.addEventListener('click', () => {
                 overlay.remove();
@@ -626,6 +676,208 @@ class PortfolioPage {
             console.error('获取疗愈记录失败:', error);
             this.showToast('获取疗愈记录失败 😢');
         }
+    }
+
+    /**
+     * 导出疗愈记录为PDF
+     * @param {HTMLElement} overlay - 弹窗容器
+     * @param {string} title - 作品标题
+     * @param {object} session - 会话数据
+     */
+    async exportTherapyToPDF(overlay, title, session) {
+        console.log('开始导出PDF...', { title, session });
+
+        const exportBtn = overlay.querySelector('#exportPdfBtn');
+        if (!exportBtn) {
+            console.error('找不到导出按钮');
+            this.showToast('找不到导出按钮 😢');
+            return;
+        }
+
+        const exportText = exportBtn.querySelector('.export-text');
+        const originalText = exportText.textContent;
+
+        // 显示加载状态
+        exportBtn.classList.add('loading');
+        exportText.textContent = '正在生成...';
+
+        let tempContainer = null;
+
+        try {
+            // 1. 动态加载 html2pdf.js
+            console.log('正在加载html2pdf.js...');
+            const html2pdfModule = await import('html2pdf.js');
+            const html2pdf = html2pdfModule.default || html2pdfModule;
+            console.log('html2pdf.js加载成功:', html2pdf);
+
+            // 2. 获取要导出的内容元素
+            const contentElement = overlay.querySelector('.therapy-record-content');
+            if (!contentElement) {
+                throw new Error('找不到内容元素');
+            }
+
+            // 3. 创建临时容器（离屏渲染）
+            tempContainer = document.createElement('div');
+            tempContainer.id = 'pdf-export-container';
+            tempContainer.style.cssText = `
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+                width: 700px;
+                background-color: #ffffff;
+                z-index: -1;
+                overflow: visible;
+            `;
+
+            // 4. 创建PDF专用内容（不包含原弹窗的复杂样式）
+            const pdfContent = document.createElement('div');
+            pdfContent.className = 'therapy-pdf-content';
+            pdfContent.innerHTML = `
+                <div class="pdf-header">
+                    <h1 style="font-size: 24px; font-weight: 700; color: #000000; margin-bottom: 8px;">
+                        🌱 疗愈对话记录
+                    </h1>
+                    <h2 style="font-size: 18px; font-weight: 600; color: #374151; margin-bottom: 12px;">
+                        ${title}
+                    </h2>
+                    <p style="font-size: 14px; color: #6b7280; margin-bottom: 24px;">
+                        导出时间：${new Date().toLocaleString('zh-CN')}
+                    </p>
+                </div>
+                <div class="pdf-messages">
+                    ${session.messages && session.messages.length > 0
+                        ? session.messages.map(msg => `
+                            <div class="pdf-message ${msg.role === 'ai' ? 'ai' : 'patient'}" style="margin-bottom: 16px;">
+                                <div class="message-role" style="font-size: 12px; font-weight: 600; color: ${msg.role === 'ai' ? '#667eea' : '#764ba2'}; margin-bottom: 6px;">
+                                    ${msg.role === 'ai' ? '🌱 小语' : '👤 患儿'}
+                                </div>
+                                <div class="message-content" style="padding: 14px 18px; border-radius: 12px; font-size: 15px; line-height: 1.7; background-color: ${msg.role === 'ai' ? '#f3f4f6' : '#e8f4fd'}; border: 1px solid #d1d5db;">
+                                    ${this.escapeHtml(msg.content)}
+                                </div>
+                            </div>
+                        `).join('')
+                        : '<p style="text-align:center;color:#909399;padding:40px;">暂无对话记录</p>'
+                    }
+                </div>
+                ${session.summary ? `
+                    <div class="pdf-summary" style="margin-top: 24px; padding: 20px; background-color: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px;">
+                        <h3 style="font-size: 16px; font-weight: 700; color: #92400e; margin-bottom: 12px;">📝 会话摘要</h3>
+                        <p style="font-size: 14px; color: #78350f; line-height: 1.7;">${this.escapeHtml(session.summary)}</p>
+                        ${session.emotion_tag ? `
+                            <div style="display: inline-block; margin-top: 12px; padding: 6px 16px; background: linear-gradient(135deg, #FFB6D9 0%, #A8D8EA 100%); color: #5D4E6D; border-radius: 20px; font-size: 13px; font-weight: 500;">
+                                ${session.emotion_tag}
+                            </div>
+                        ` : ''}
+                    </div>
+                ` : ''}
+                <div class="pdf-footer" style="margin-top: 24px; padding: 16px; background-color: #e8f5e9; border-radius: 8px; text-align: center;">
+                    <p style="font-size: 12px; color: #4CAF50;">✅ 已保存 · 童心画语情绪疗愈系统</p>
+                </div>
+            `;
+
+            // 5. 调用样式固化方法
+            this.forceSolidStylesForTherapy(pdfContent);
+
+            // 6. 放入临时容器并添加到body
+            tempContainer.appendChild(pdfContent);
+            document.body.appendChild(tempContainer);
+
+            // 7. 配置参数
+            const options = {
+                margin: [15, 10, 15, 10],
+                filename: `疗愈记录_${title}_${this.formatDate(new Date())}.pdf`,
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: {
+                    scale: 3,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    windowWidth: 700,
+                    scrollY: 0,
+                    scrollX: 0
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: 'css', avoid: '.pdf-message, .pdf-summary' }
+            };
+
+            // 8. 生成PDF
+            console.log('开始生成PDF文件...');
+            console.log('PDF配置:', options);
+            console.log('PDF内容:', pdfContent.innerHTML);
+
+            await html2pdf().set(options).from(pdfContent).save();
+
+            console.log('PDF生成成功！');
+            this.showToast('PDF 已成功导出 📄');
+
+        } catch (error) {
+            console.error('导出PDF失败:', error);
+            this.showToast('导出PDF失败，请稍后重试 😢');
+        } finally {
+            // 9. 清理临时容器
+            if (tempContainer && tempContainer.parentNode) {
+                document.body.removeChild(tempContainer);
+            }
+            exportBtn.classList.remove('loading');
+            exportText.textContent = originalText;
+        }
+    }
+
+    /**
+     * 样式固化方法 - 疗愈记录专用
+     * 解决PDF导出时颜色变淡、布局错乱等问题
+     */
+    forceSolidStylesForTherapy(rootElement) {
+        const allElements = rootElement.querySelectorAll('*');
+
+        allElements.forEach(el => {
+            // 强制透明度为1，解决颜色变淡问题
+            el.style.setProperty('opacity', '1', 'important');
+            el.style.setProperty('overflow', 'visible', 'important');
+            el.style.setProperty('max-height', 'none', 'important');
+
+            const tagName = el.tagName.toLowerCase();
+            const className = el.className || '';
+
+            // 标题样式固化
+            if (tagName === 'h1' || tagName === 'h2' || tagName === 'h3') {
+                el.style.setProperty('font-weight', '700', 'important');
+            }
+
+            // 消息块样式固化
+            if (className.includes('pdf-message')) {
+                el.style.setProperty('page-break-inside', 'avoid', 'important');
+                el.style.setProperty('break-inside', 'avoid', 'important');
+            }
+
+            // 摘要区域样式固化
+            if (className.includes('pdf-summary')) {
+                el.style.setProperty('page-break-inside', 'avoid', 'important');
+                el.style.setProperty('break-inside', 'avoid', 'important');
+            }
+        });
+
+        // 最后：强制容器背景纯白
+        rootElement.style.cssText = `
+            width: 700px;
+            overflow: visible;
+            background-color: #ffffff;
+            opacity: 1;
+            padding: 20px;
+        `;
+    }
+
+    /**
+     * 格式化日期为文件名格式
+     * @param {Date} date - 日期对象
+     * @returns {string} 格式化后的日期字符串
+     */
+    formatDate(date) {
+        return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
     }
 
     /**

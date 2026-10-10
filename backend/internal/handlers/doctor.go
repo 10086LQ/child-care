@@ -829,6 +829,11 @@ func SetupDoctorRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 				var user models.User
 				db.First(&user, userID)
 
+				// 跳过非患者用户（医生、管理员等不应该出现在患者统计中）
+				if user.Role != models.RolePatient {
+					continue
+				}
+
 				// 检查是否需要关注
 				alertType := ""
 				alertDetail := ""

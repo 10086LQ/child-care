@@ -30,7 +30,7 @@ ENV TZ=Asia/Shanghai
 # ========================================
 # 安装 Air（Go 热重载工具）
 # ========================================
-RUN go install github.com/cosmtrek/air@v1.51.0
+RUN GOPROXY=https://goproxy.cn,direct GOSUMDB=off go install github.com/cosmtrek/air@v1.51.0
 
 # ========================================
 # 先复制 go.mod 和 go.sum（如果有）
@@ -56,7 +56,7 @@ EXPOSE 8080
 # ========================================
 # 设置环境变量
 # ========================================
-ENV CGO_ENABLED=1 GOOS=linux GOARCH=amd64 GOTOOLCHAIN=auto
+ENV CGO_ENABLED=1 GOOS=linux GOTOOLCHAIN=auto
 
 # ========================================
 # 启动 Air 热重载服务

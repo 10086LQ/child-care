@@ -1,5 +1,8 @@
 // 临床支持页面 - 完整功能实现
 
+// 情绪档案区只展示最近的记录，完整历史通过“查看全部记录”打开列表查看。
+const VISIBLE_EMOTION_RECORDS_LIMIT = 3;
+
 // 文字转语音工具类（点读功能）
 class TextToSpeech {
   constructor() {
@@ -153,7 +156,7 @@ class ClinicalPage {
             </div>
             <button class="test-records-btn" id="emotion-records-btn">
               <span class="btn-icon">📋</span>
-              <span class="btn-text">情绪记录</span>
+              <span class="btn-text">查看全部记录</span>
             </button>
           </div>
 
@@ -690,7 +693,14 @@ class ClinicalPage {
       `;
     }
 
-    return emotions.map(emotion => `
+    // 接口按创建时间倒序返回，取副本后排序可以保证这里始终展示最新三条，
+    // 同时不改变完整数据集（趋势图、日历和记录列表仍使用全部记录）。
+    const visibleEmotions = emotions
+      .slice()
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      .slice(0, VISIBLE_EMOTION_RECORDS_LIMIT);
+
+    return visibleEmotions.map(emotion => `
       <div class="emotion-card" data-id="${emotion.id}">
         <div class="emotion-header">
           <span class="emotion-emoji">${emotion.emoji || this.getEmotionEmoji(emotion.emotion)}</span>
